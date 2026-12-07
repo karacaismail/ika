@@ -60,3 +60,11 @@ IKA_FT_ADRES=... IKA_FT_KULLANICI=ika IKA_FT_PAROLA=... node altyapi/freqtrade/d
 Deneme 13 denetim yapar. Örneğin yeni alımı durdurur ve botu yeniden başlatır.
 
 Deneme gerçek parayla çalışan sunucuda çalışmayı reddeder.
+
+## Sanal işlem denemesi
+
+`dene-islem.mjs` dosyası satış yolunu sanal bir işlemle dener. Deneme bir alım açar, önce yarısını, sonra tamamını satar.
+
+Bu deneme için sunucudaki `config.json` dosyasında `force_entry_enable` değeri `true` olmalıdır. Deneme bitince değeri yeniden `false` yapın.
+
+Bu deneme de gerçek parayla çalışan sunucuda çalışmayı reddeder.
