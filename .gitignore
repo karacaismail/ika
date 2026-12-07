@@ -1,0 +1,15 @@
+# Derleme çıktıları ve kurulan paketler
+cikti/
+site/
+node_modules/
+ui.js
+# Test çıktıları
+test-results/
+playwright-report/
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+# Gizli bilgi bu depoya girmez
+.env
+.env.*
+*.pem
+*.key

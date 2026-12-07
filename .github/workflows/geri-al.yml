@@ -1,0 +1,37 @@
+# Siteyi sunucuda duran eski bir sürüme döndürür. Elle çalıştırılır.
+name: Önceki sürüme dön
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: Dönülecek sürümün commit kimliği. Sunucudaki "surumler" klasöründe durmalıdır.
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  geri-al:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: production
+      url: https://${{ vars.SITE_DOMAIN }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: altyapi
+      - name: Sürümü değiştir
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+          SURUM: ${{ inputs.surum }}
+        run: sh altyapi/gonder.sh --geri "${SURUM}"

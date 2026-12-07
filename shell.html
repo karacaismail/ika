@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>IKA yönetim paneli</title>
+<!--FONT_LICENSE-->
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Ana menü">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">IKA<span class="brand-sub">Otonom alım satım</span></span></div>
+    <nav aria-label="Bölümler"><ul class="nav" data-nav></ul></nav>
+    <div class="side-foot" data-sidefoot></div>
+  </aside>
+
+  <div class="main">
+    <header class="mobilebar">
+      <button type="button" class="btn btn-quiet menu-btn" data-act="menu" aria-haspopup="dialog" aria-controls="drawer">
+        <svg class="icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Menü
+      </button>
+      <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">IKA</span></span>
+      <span data-botpill></span>
+    </header>
+    <header class="topbar">
+      <div class="status-row" data-status></div>
+      <div class="meta" data-dataage></div>
+    </header>
+    <main class="page" id="page">
+      <section class="view" data-view="ozet" aria-labelledby="h-ozet"></section>
+      <section class="view" data-view="kararlar" aria-labelledby="h-kararlar" hidden></section>
+      <section class="view" data-view="coinler" aria-labelledby="h-coinler" hidden></section>
+      <section class="view" data-view="fiyat" aria-labelledby="h-fiyat" hidden></section>
+      <section class="view" data-view="emirler" aria-labelledby="h-emirler" hidden></section>
+      <section class="view" data-view="olaylar" aria-labelledby="h-olaylar" hidden></section>
+      <section class="view" data-view="kurallar" aria-labelledby="h-kurallar" hidden></section>
+      <section class="view" data-view="editor" aria-labelledby="h-editor" hidden></section>
+      <section class="view" data-view="akis" aria-labelledby="h-akis" hidden></section>
+      <section class="view" data-view="strateji" aria-labelledby="h-strateji" hidden></section>
+      <section class="view" data-view="ayarlar" aria-labelledby="h-ayarlar" hidden></section>
+    </main>
+    <div class="savebar" data-savebar hidden></div>
+  </div>
+</div>
+
+<dialog class="drawer" id="drawer" aria-label="Menü">
+  <div class="drawer-body">
+    <div class="drawer-top">
+      <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">IKA<span class="brand-sub">Otonom alım satım</span></span></span>
+      <button type="button" class="btn btn-quiet" data-act="drawer-close">Kapat</button>
+    </div>
+    <nav aria-label="Bölümler"><ul class="nav" data-nav></ul></nav>
+    <div class="side-foot" data-sidefoot></div>
+  </div>
+</dialog>
+
+<dialog class="modal" id="dlg" aria-labelledby="dlg-title">
+  <div class="dialog-body" data-dlgbody></div>
+</dialog>
+
+<div class="toast" role="status" aria-live="polite" data-toast></div>
+
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*UI*/
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+/* ---------- Görsel kural editörü ----------
+   Editör tam ekran bir çalışma alanıdır. Renkler token'dan gelir. Odak çevreleyen halka değildir. Yazı 14 px altına inmez. */
+.ed-mount { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.ed-loading { color: var(--color-ink-soft); }
+.ed-msg { position: sticky; top: var(--space-2); z-index: 5; box-shadow: var(--shadow-raised); }
+.ed-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+@media (min-width: 40rem) { .ed-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .ed-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ed-field .input { width: 100%; min-height: var(--hit-min); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: var(--color-field-bg); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-field-line); font: inherit; transition: box-shadow var(--motion-duration) var(--motion-ease); }
+.ed-field .input::placeholder { color: var(--color-ink-soft); }
+.ed-table th[scope="row"] { color: var(--color-ink); font-weight: var(--font-weight-medium); min-width: 14rem; }
+.ed-table td { min-width: 8rem; }
+.ed-rule-id { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-strong); }
+.cs-caret { color: var(--color-ink-soft); flex: none; }
+.rs-content { z-index: 60; min-width: var(--radix-select-trigger-width); max-width: min(26rem, calc(100vw - 1rem)); max-height: min(20rem, var(--radix-select-content-available-height)); overflow: hidden; background: var(--color-field-bg); border-radius: var(--radius-control); box-shadow: var(--shadow-raised), inset 0 0 0 1px var(--color-field-line); padding: var(--space-1); }
+.rs-content [data-radix-select-viewport] { max-height: inherit; }
+.rs-item { display: flex; align-items: center; min-height: var(--hit-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); color: var(--color-ink); cursor: pointer; overflow-wrap: break-word; transition: background-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease); }
+.rs-item[data-highlighted] { background: var(--color-action-2); color: var(--color-on-action-2); }
+.rs-item[data-state="checked"] { background: var(--color-action); color: var(--color-on-action); }
+.rs-item:focus { outline: none; }
+.ed-field { display: grid; gap: var(--space-1); min-width: 0; }
+.ed-field p { margin: 0; }
+html.ed-open { overflow: hidden; }
+
+/* Çalışma alanı */
+.ed-ws { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-family); overflow: hidden; }
+.ed-ws[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.ed-ws > .ed-top { grid-row: 1; } .ed-ws > .ed-ask { grid-row: 2; } .ed-ws > .ed-body { grid-row: 3; }
+.ed-ws::backdrop { background: var(--color-scrim); }
+.ed-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "back title save"; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); padding-top: max(var(--space-2), env(safe-area-inset-top)); background: var(--color-surface); box-shadow: var(--shadow-node); position: relative; z-index: 6; }
+.ed-top > .ed-icon-btn { grid-area: back; }
+.ed-top-title { grid-area: title; min-width: 0; }
+.ed-top-title h2 { margin: 0; font-size: var(--font-size-title); line-height: 1.3; overflow-wrap: break-word; }
+.ed-top-title p { margin: 0; font-size: var(--font-size-small); color: var(--color-ink-soft); }
+.ed-top .ed-save { grid-area: save; }
+@media (min-width: 48rem) {
+  .ed-top { padding-inline: var(--space-4); }
+}
+.ed-icon-btn { display: inline-grid; place-items: center; width: var(--hit-min); height: var(--hit-min); flex: none; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-ink); cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease); }
+.ed-ic { width: 1.25rem; height: 1.25rem; flex: none; }
+.ed-status { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--color-ink-soft); }
+.ed-status-bad { color: var(--color-danger); }
+.ed-dot { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; flex: none; }
+.ed-status-ok .ed-dot { color: var(--color-success); }
+.ed-status-bad .ed-dot { color: var(--color-danger); }
+.ed-status-human .ed-dot { color: var(--color-human); }
+.ed-status-wait .ed-dot { color: var(--color-info); }
+.ed-ask { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-surface-raised); position: relative; z-index: 6; }
+.ed-ask p { margin: 0; }
+
+.ed-body { position: relative; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.ed-stage { position: relative; min-height: 0; min-width: 0; }
+.ed-stage .react-flow { touch-action: none; }
+
+/* Akış alanı: React Flow değişkenleri token'a bağlanır */
+.ed-ws .react-flow {
+  --xy-background-color: var(--color-canvas); --xy-background-pattern-dots-color: var(--color-canvas-dot);
+  --xy-edge-stroke: var(--color-edge); --xy-edge-stroke-width: 2; --xy-edge-stroke-selected: var(--color-action);
+  --xy-connectionline-stroke: var(--color-action); --xy-connectionline-stroke-width: 2;
+  --xy-node-color: var(--color-ink); --xy-node-border: 0; --xy-node-background-color: transparent;
+  --xy-selection-background-color: var(--color-action-2); --xy-selection-border: 0;
+  font-family: var(--font-family);
+}
+.ed-edge-merge .react-flow__edge-path { stroke: var(--color-edge-soft); stroke-dasharray: 5 7; }
+.ed-edge-flow .react-flow__edge-path { stroke: var(--color-edge); }
+
+/* Kutular */
+.ed-node { position: relative; width: 17rem; display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border-radius: var(--radius-node); background: var(--color-node); color: var(--color-ink); box-shadow: var(--shadow-node); cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease), box-shadow var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease); }
+.ed-node-head, .ed-panel-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ed-tile { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: var(--radius-control); background: var(--tile-bg); color: var(--tile-ink); }
+.ed-tile .ed-ic { width: 1.125rem; height: 1.125rem; }
+.ed-node-kind { flex: 1; min-width: 0; font-size: var(--font-size-small); font-weight: var(--font-weight-strong); color: var(--color-ink-soft); }
+.ed-node-text { font-size: var(--font-size-body); line-height: 1.4; overflow-wrap: break-word; }
+.ed-chip { display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-raised); color: var(--color-ink-soft); font-size: var(--font-size-small); white-space: nowrap; }
+.ed-chip-not { color: var(--color-warning); }
+.ed-k-event { --tile-bg: var(--color-tile-event); --tile-ink: var(--color-brand); }
+.ed-k-core { --tile-bg: var(--color-tile-core); --tile-ink: var(--color-warning); }
+.ed-k-leaf, .ed-k-ref { --tile-bg: var(--color-tile-logic); --tile-ink: var(--color-info); }
+.ed-k-ika { --tile-bg: var(--color-tile-ika); --tile-ink: var(--color-info); }
+.ed-k-human { --tile-bg: var(--color-tile-human); --tile-ink: var(--color-human); }
+.ed-k-act { --tile-bg: var(--color-tile-act); --tile-ink: var(--color-success); }
+.ed-node.is-sel { background: var(--color-action-2); color: var(--color-on-action-2); box-shadow: var(--shadow-float); }
+.ed-node.is-sel .ed-node-kind { color: var(--color-on-action-2); }
+.react-flow__node.dragging .ed-node { box-shadow: var(--shadow-float); }
+.ed-node-add { position: absolute; right: calc(var(--space-3) * -1); bottom: calc(var(--space-3) * -1); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: var(--color-action); color: var(--color-on-action); box-shadow: var(--shadow-node); cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease); }
+.ed-node-add::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+/* Bağlantı noktası: görünen nokta küçük, dokunma alanı 44 px */
+.ed-ws .react-flow__handle.ed-handle { width: .75rem; height: .75rem; border: 0; border-radius: 50%; background: var(--color-edge); opacity: 0; pointer-events: none; }
+.ed-ws .react-flow__handle.ed-handle.is-live { opacity: 1; pointer-events: all; background: var(--color-action); }
+.ed-ws .react-flow__handle.ed-handle.is-live::before { content: ""; position: absolute; inset: calc((.75rem - var(--hit-min) / var(--ed-zoom, 1)) / 2); border-radius: 50%; }
+.ed-ws .react-flow.is-far .react-flow__handle.ed-handle.is-live { opacity: 0; pointer-events: none; }
+.ed-ws .react-flow__handle.connectingfrom, .ed-ws .react-flow__handle.clickconnecting { background: var(--color-action-hover); width: 1rem; height: 1rem; }
+.ed-ws .react-flow__handle.connectionindicator.valid { background: var(--color-ink); }
+
+/* Yüzen denetim çubuğu */
+.ed-tools { position: absolute; z-index: 5; left: 50%; bottom: calc(3.5rem + var(--space-3) + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: var(--space-2); max-width: calc(100% - var(--space-4)); padding: var(--space-1); overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-surface); background: var(--color-surface-raised); box-shadow: var(--shadow-float); }
+.ed-tool-group { display: flex; gap: 2px; flex: none; }
+.ed-tool-group + .ed-tool-group { padding-left: var(--space-2); box-shadow: inset 1px 0 0 var(--color-line); }
+.ed-tool { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: var(--hit-min); min-height: var(--hit-min); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-ink); font: inherit; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease); }
+.ed-tool:disabled { color: var(--color-disabled-ink); cursor: default; }
+.ed-tool-text { display: none; }
+@media (min-width: 48rem) { .ed-tool-text { display: inline; } .ed-tool { padding: 0 var(--space-3); } }
+.ed-toast { position: absolute; z-index: 7; left: 50%; top: var(--space-3); transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--space-6)); margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-raised); color: var(--color-ink); box-shadow: var(--shadow-float); font-size: var(--font-size-small); }
+
+/* Ayar paneli: dar ekranda alttan açılan çekmece */
+.ed-panel { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: 64%; border-radius: var(--radius-surface) var(--radius-surface) 0 0; background: var(--color-surface); box-shadow: var(--shadow-bar); transform: translateY(calc(100% - 3.5rem - env(safe-area-inset-bottom))); transition: transform var(--motion-duration) var(--motion-ease); }
+.ed-panel.is-open { transform: none; }
+.ed-sheet-handle { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: 0 var(--space-4); border: 0; background: transparent; color: var(--color-ink); font: inherit; font-weight: var(--font-weight-medium); text-align: left; cursor: pointer; border-radius: inherit; }
+.ed-sheet-handle .ed-ic { transition: transform var(--motion-duration) var(--motion-ease); }
+.ed-panel.is-open .ed-sheet-handle .ed-ic { transform: rotate(180deg); }
+.ed-grab { width: 2.25rem; height: .3rem; border-radius: var(--radius-pill); background: var(--color-line); }
+.ed-panel-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom)); display: grid; gap: var(--space-4); align-content: start; }
+@media (min-width: 64rem) {
+  .ed-body { grid-template-columns: minmax(0, 1fr) 24rem; }
+  .ed-panel { position: relative; max-height: none; border-radius: 0; transform: none; box-shadow: none; }
+  .ed-sheet-handle { display: none; }
+  .ed-panel-body { padding-top: var(--space-4); }
+  .ed-tools { bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+  .ed-panel { grid-template-rows: minmax(0, 1fr); }
+}
+.ed-insp { display: grid; gap: var(--space-4); align-content: start; }
+.ed-panel-head h3 { flex: 1; margin: 0; font-size: var(--font-size-title); }
+.ed-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+@media (min-width: 30rem) { .ed-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ed-act-block { display: grid; gap: var(--space-2); }
+.ed-act-title { margin: 0; font-size: var(--font-size-small); font-weight: var(--font-weight-strong); color: var(--color-ink-soft); }
+.ed-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.ed-act { display: flex; align-items: center; gap: var(--space-2); min-height: var(--hit-min); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: var(--color-action-2); color: var(--color-on-action-2); font: inherit; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); text-align: left; cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease); }
+.ed-act span { min-width: 0; overflow-wrap: break-word; }
+.ed-act[aria-pressed="true"] { background: var(--color-action); color: var(--color-on-action); }
+.ed-act-danger { background: transparent; color: var(--color-danger); justify-content: center; }
+.ed-state { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-raised); font-size: var(--font-size-small); }
+.ed-state p, .ed-state ul { margin: 0; }
+.ed-state ul { padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.ed-state-h { font-weight: var(--font-weight-strong); }
+.ed-bad { color: var(--color-danger); }
+.ed-core-list { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.ed-outline, .ed-outline ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.ed-outline ul { padding-left: var(--space-5); }
+.ed-outline-item { display: flex; align-items: flex-start; gap: var(--space-2); width: 100%; min-height: var(--hit-min); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-ink); font: inherit; font-size: var(--font-size-small); text-align: left; cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease); }
+.ed-outline-item .ed-ic { color: var(--color-info); margin-top: 1px; }
+.ed-outline-item span { min-width: 0; overflow-wrap: break-word; }
+.ed-outline-item[aria-current="true"] { background: var(--color-action); color: var(--color-on-action); }
+.ed-outline-item[aria-current="true"] .ed-ic { color: inherit; }
+
+@media (hover: hover) {
+  .ed-node:hover { background: var(--color-node-hover); }
+  .ed-node.is-sel:hover { background: var(--color-action-2-hover); }
+  .ed-icon-btn:hover, .ed-tool:not(:disabled):hover, .ed-outline-item:hover { background: var(--color-action-2); color: var(--color-on-action-2); }
+  .ed-act:hover { background: var(--color-action-2-hover); }
+  .ed-act[aria-pressed="true"]:hover, .ed-outline-item[aria-current="true"]:hover, .ed-node-add:hover { background: var(--color-action-hover); color: var(--color-on-action); }
+  .ed-act-danger:hover { background: var(--color-action-2); color: var(--color-danger); }
+}
+
+/* Yalnız simgeli düğmede alt çizgi görünmez. Klavye odağı simgenin altında düz bir çizgiyle gösterilir. Çizgi köşelere değmez. */
+.ed-tool, .ed-icon-btn { position: relative; }
+html.kbd .ed-tool:focus-visible::after, html.kbd .ed-icon-btn:focus-visible::after, html.kbd .ed-node-add:focus-visible::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 5px; height: 3px; border-radius: 0; background: var(--color-focus-ink); }
+
+/* ---------- Görünüm 3: kâğıt kartlar ve mantık kavşakları ----------
+   Sabit akış (olay, temel koşul, karar, iş) koyu kalır. Düzenlenen koşullar açık kâğıttır. */
+.ed-node.ed-k-leaf, .ed-node.ed-k-ref, .ed-gate { --tile-bg: var(--color-paper-tile); --tile-ink: var(--color-paper-logic); background: var(--color-paper); color: var(--color-paper-ink); }
+.ed-node.ed-k-leaf .ed-node-kind, .ed-node.ed-k-ref .ed-node-kind { color: var(--color-paper-soft); }
+.ed-node.ed-k-leaf .ed-chip, .ed-node.ed-k-ref .ed-chip, .ed-gate .ed-chip { background: var(--color-paper-tile); color: var(--color-paper-logic); }
+.ed-gate { width: 16rem; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-5) var(--space-2) var(--space-2); border-radius: var(--radius-pill); }
+.ed-gate-op { display: grid; place-items: center; min-width: 3.5rem; height: 3.5rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-paper-tile); color: var(--color-paper-logic); font-size: var(--font-size-title); font-weight: var(--font-weight-strong); letter-spacing: .02em; }
+.ed-gate-text { display: grid; gap: 2px; min-width: 0; font-size: var(--font-size-small); line-height: 1.35; }
+.ed-gate-kind { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-strong); font-size: var(--font-size-body); }
+.ed-gate .ed-node-add { right: calc(var(--space-2) * -1); bottom: calc(var(--space-2) * -1); }
+.ed-node.ed-k-leaf.is-sel, .ed-node.ed-k-ref.is-sel, .ed-gate.is-sel { background: var(--color-action); color: var(--color-on-action); }
+.ed-node.ed-k-leaf.is-sel .ed-node-kind, .ed-node.ed-k-ref.is-sel .ed-node-kind { color: var(--color-on-action); }
+.ed-gate.is-sel .ed-gate-op, .ed-node.ed-k-leaf.is-sel .ed-tile, .ed-node.ed-k-ref.is-sel .ed-tile { background: var(--color-paper); color: var(--color-paper-logic); }
+.ed-node.is-sel .ed-node-add { background: var(--color-paper-ink); color: var(--color-paper); }
+/* Sabit akış kutuları daha ince ve sakin durur */
+.ed-node.ed-k-event:not(.is-sel), .ed-node.ed-k-core:not(.is-sel), .ed-node.ed-k-ika:not(.is-sel), .ed-node.ed-k-human:not(.is-sel), .ed-node.ed-k-act:not(.is-sel) { box-shadow: none; }
+
+/* Panel: sekmeler alt çizgili, işlem düğmeleri sade satırlar */
+.ed-panel { background: var(--color-surface); }
+.ed-act { background: transparent; color: var(--color-ink); padding-inline: var(--space-2); }
+.ed-act .ed-ic { color: var(--color-action); }
+.ed-act[aria-pressed="true"] .ed-ic { color: inherit; }
+.ed-acts { gap: 0 var(--space-2); }
+.ed-act-danger, .ed-act-danger .ed-ic { color: var(--color-danger); }
+.ed-act-block + .ed-act-block { padding-top: var(--space-3); box-shadow: inset 0 1px 0 var(--color-line); }
+@media (hover: hover) {
+  .ed-node.ed-k-leaf:hover, .ed-node.ed-k-ref:hover, .ed-gate:hover { background: var(--color-paper-hover); }
+  .ed-node.ed-k-leaf.is-sel:hover, .ed-node.ed-k-ref.is-sel:hover, .ed-gate.is-sel:hover { background: var(--color-action-hover); }
+  .ed-act:hover { background: var(--color-action-2); color: var(--color-on-action-2); }
+  .ed-act.ed-act-danger:hover { color: var(--color-danger); }
+  .ed-node.is-sel .ed-node-add:hover { background: var(--color-paper-logic); color: var(--color-paper); }
+}
+.ed-gate .ed-chip-not, .ed-node.ed-k-leaf .ed-chip-not, .ed-node.ed-k-ref .ed-chip-not { background: var(--color-paper-ink); color: var(--color-paper); }
+html.kbd .ed-act:focus-visible .ed-ic { color: inherit; }
+
+/* ---------- Sadeleştirme ----------
+   Durum, başlığın altında düz bir satırdır. Düğme değildir. */
+/* Bağlantı noktaları yalnız bir kutu seçiliyken görünür. Ekran sade kalır. */
+.ed-stage:not(.has-sel) .react-flow__handle.ed-handle.is-live { opacity: 0; pointer-events: none; }
+.ed-more summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--hit-min); cursor: pointer; list-style: none; color: var(--color-ink); font-weight: var(--font-weight-strong); }
+.ed-more summary::-webkit-details-marker { display: none; }
+.ed-more summary .ed-ic { transform: rotate(90deg); transition: transform var(--motion-duration) var(--motion-ease); }
+.ed-more[open] summary .ed-ic { transform: rotate(180deg); }
+.ed-more[open] { display: grid; gap: var(--space-3); }
+
+/* Örnekte dene: akışın beş adımı editörün panelinde. Ayrım boşlukla ve yüzey tonuyla kurulur. */
+.ed-flow-sum { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-raised); }
+.ed-flow-sum p { margin: 0; }
+.ed-flow-cmp { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.ed-flow-cmp > li { display: grid; gap: var(--space-1); justify-items: start; }
+.ed-flow { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.ed-flow > li { display: grid; gap: var(--space-1); min-width: 0; }
+.ed-flow h5 { margin: 0; font-size: var(--font-size-body); font-weight: var(--font-weight-strong); }
+.ed-flow p { margin: 0; overflow-wrap: break-word; }
+.ed-flow-rules { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-2); }
+.ed-flow-rules ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); color: var(--color-ink-soft); }
+.ed-flow-rules > li.is-mine > span { font-weight: var(--font-weight-strong); }

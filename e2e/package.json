@@ -1,0 +1,11 @@
+{
+  "name": "ika-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "sh ../derle.sh ../cikti && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

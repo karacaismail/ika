@@ -1,0 +1,8 @@
+{
+  "name": "ika-uygulama",
+  "private": true,
+  "type": "module",
+  "description": "IKA yeni düzen arayüzü. Modüllere bölünmüş kaynak tek dosyada toplanır.",
+  "scripts": { "build": "node build.mjs ../cikti/ika-uygulama.js" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

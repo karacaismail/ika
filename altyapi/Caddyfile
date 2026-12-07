@@ -1,0 +1,17 @@
+{$SITE_DOMAIN} {
+	root * /srv/ika/yayin
+	encode zstd gzip
+	file_server
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	# Panel dosyalarının adı sürümle değişmez. Tarayıcı her açılışta yeni sürümü sorar.
+	header Cache-Control "no-cache"
+}

@@ -1,0 +1,96 @@
+# Her gönderimde paneli derler ve bütün testleri çalıştırır.
+# Ana dala gelen ve testi geçen sürüm siteye gider.
+name: Derle, test et, yayınla
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Derleme ve testler
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Paneli derle ve birim testlerini çalıştır
+        run: sh derle.sh ./cikti
+      - name: Tarayıcıları kur
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium webkit
+      - name: Tarayıcı testlerini çalıştır
+        working-directory: e2e
+        run: npx playwright test
+      - name: Başarısız testin izini sakla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-izleri
+          path: e2e/test-results
+          retention-days: 7
+      - name: Yayın klasörünü hazırla
+        run: sh site.sh ./cikti ./site "${GITHUB_SHA}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+          retention-days: 14
+          if-no-files-found: error
+
+  deploy-denemesi:
+    name: Deploy yolunun denemesi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: altyapi
+      # Deneme geçici kaplarda çalışır. Gerçek sunucuya dokunmaz.
+      - run: sh altyapi/dene.sh
+
+  deploy:
+    name: Siteye gönder
+    needs: [test, deploy-denemesi]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://${{ vars.SITE_DOMAIN }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: altyapi
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Sunucuya gönder ve sürümü değiştir
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+        run: sh altyapi/gonder.sh ./site "${GITHUB_SHA}"

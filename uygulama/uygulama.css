@@ -1,0 +1,127 @@
+/* ---------- Ana bileşenlerin yerleşimi ----------
+   Telefon önce gelir. Bütün değerler panelin tokenlarındandır. Ayrım önce boşlukla kurulur.
+   Geniş düzen 64rem (1024 CSS px) ve üstünde açılır. 1280 CSS px masaüstünde içerik 80rem genişliğe kadar yayılır. */
+
+.u-pagehead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.u-pagehead h1 { min-width: 0; }
+.u-lead { display: grid; gap: var(--space-2); }
+.u-lead .level { margin-left: var(--space-2); }
+.u-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.u-empty { color: var(--color-ink-soft); }
+
+/* Izgara: telefonda tek sütun. Sütunların içindeki bloklar alt alta durur. */
+.u-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
+.u-col { display: grid; gap: var(--space-5); min-width: 0; align-content: start; }
+
+/* Gösterge kartları: telefonda tek sütun, 36rem üstünde iki, 80rem üstünde dört sütun. */
+.u-kpis { gap: var(--space-4); }
+.u-kpi { min-width: 0; }
+.u-kpi .kpi-value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-1); overflow-wrap: anywhere; }
+.u-kpi .t-answer { font-size: var(--font-size-body); }
+.u-kpi .meter span, .u-kpi .meter.is-bad span { background: var(--color-ink-soft); }
+.u-band { min-width: 0; }
+
+/* Bekleyen kararlar: telefonda alt alta. */
+.u-ask-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+
+/* Bölüm içindeki tablo bölümün kenarına kadar uzanır. */
+.t-block.u-flush { padding: 0; gap: 0; overflow: hidden; }
+.t-block.u-flush > .t-rows { padding: var(--space-3); }
+.t-block.u-flush > .u-head { padding: var(--space-5) var(--space-5) var(--space-3); }
+.u-table { min-width: 0; --u-col-name: 10rem; --u-col-text: 16rem; }
+/* Okunabilir en az sütun genişliği. Kelime ortadan bölünmez. */
+.u-table .u-w-name { min-width: var(--u-col-name); }
+.u-table .u-w-text { min-width: var(--u-col-text); }
+/* Tabloda etiket alt satıra geçebilir. Uzun karar düzeyi adı sütunu genişletmez. */
+.u-table .level { white-space: normal; }
+/* Hücrede başlık ve altındaki notlar alt alta durur. */
+.u-cell-stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.u-cell-stack .small { font-weight: var(--font-weight-body); }
+.u-table table.data th, .u-table table.data td { vertical-align: top; }
+.u-table table.data th[scope="row"] { font-size: var(--font-size-body); font-weight: var(--font-weight-strong); color: var(--color-ink); white-space: normal; }
+.u-table .coin-cell { min-width: 9rem; }
+.u-table .btn-row { flex-wrap: wrap; }
+.u-cell-link { color: inherit; text-decoration: none; display: inline-flex; min-height: var(--hit-min); align-items: center; }
+/* Satırda yalnız ilk hücre bağlantıdır. Bu yüzden fare yalnız bağlantının zeminini değiştirir. */
+.u-cell-link { padding-inline: var(--space-2); margin-inline: calc(-1 * var(--space-2)); border-radius: var(--radius-control); }
+@media (hover: hover) { .u-cell-link:hover { background: var(--color-surface-raised); color: var(--color-action-ink); } }
+
+/* Bölüm içindeki açılır grup bir ton yukarıdadır. Böylece iki yüzey birbirinden ayrılır. */
+.t-block .t-group { background: var(--color-surface-raised); }
+
+/* Karar düzeyleri: geniş ekranda etiket, açıklama ve sayı alt alta durur. */
+.u-levels li { justify-items: start; }
+
+/* Geniş ekranda "Diğer" sayfası altı kart olur. */
+.u-tiles .t-rows { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); }
+.u-tiles .t-row { min-height: 6rem; background: var(--color-surface); }
+.u-tiles .t-row-title { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Yan menüdeki alt sayfalar. Telefonda bu liste çizilmez. */
+.u-nav-group { display: grid; gap: var(--space-1); }
+.t-tabs .u-nav-sub { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); display: grid; gap: var(--space-1); }
+
+/* Satırın iş düğmeleri. Kural tablosunda alt alta durur. Coin tablosunda sığdığı kadar yan yana durur.
+   Telefonda kartın altında tek düğme vardır. */
+.u-row-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.u-row-acts .btn { flex: 1 1 auto; white-space: nowrap; }
+.u-table .u-row-acts { flex-direction: column; align-items: stretch; }
+/* Tablodaki düğme yazısı kelime arasından sarılır. Böylece tablo 1280 pikselde yana taşmaz. */
+.u-table .u-row-acts .btn { white-space: normal; }
+.u-table .u-w-acts { min-width: var(--u-col-acts); }
+.u-table .u-w-acts .u-row-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.u-table .u-w-acts .u-row-acts .btn { white-space: normal; min-width: 0; }
+.u-table { --u-col-acts: 17rem; }
+.t-rows > li > .u-row-acts { padding-top: var(--space-2); }
+.modal .u-row-acts { flex-direction: column; align-items: stretch; }
+
+/* Tablonun üstündeki süzgeç ve notlar. */
+.u-table-tools { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-3); }
+
+/* Karar düzeyi kartları. Kart bir düğmedir. Seçili kart yüzey tonuyla ve yazıyla belli olur. */
+.u-level-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
+.u-level-card { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; text-align: left; width: 100%; height: 100%; min-height: var(--hit-min); border: 0; cursor: pointer;
+  background: var(--color-surface); border-radius: var(--radius-surface); padding: var(--space-4); display: grid; gap: var(--space-2); align-content: start; justify-items: start; }
+.u-level-card .level { white-space: normal; }
+.u-band { display: grid; gap: var(--space-3); }
+.t-group .u-level-card, .u-level-card[aria-pressed="true"] { background: var(--color-surface-raised); }
+.u-level-card[aria-pressed="true"] .u-level-on { font-weight: var(--font-weight-strong); color: var(--color-action-ink); }
+/* Seçili kart klavye odağında eylem rengine boyanır. İçindeki bütün yazılar o zeminde okunur renge geçer. */
+html.kbd .u-level-card[aria-pressed="true"]:focus-visible * { color: inherit; background-color: transparent; }
+@media (hover: hover) { .u-level-card:hover { background: var(--color-surface-raised); } }
+
+/* Bağlantı formu. Alanlar alt alta durur. Geniş ekranda form okunur genişlikte kalır. */
+.u-form { display: grid; gap: var(--space-4); max-width: 32rem; }
+
+/* Durum sayfasındaki bekleyen kararlar. */
+.u-pending { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+
+@media (min-width: 36rem) {
+  .u-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 64rem) {
+  .t-main { max-width: 80rem; padding-bottom: var(--space-10); gap: var(--space-6); }
+  .u-grid-main { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .u-grid-half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .u-ask-grid { grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); }
+  .u-level-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .t-block { padding: var(--space-5); }
+  .t-block.u-flush { padding: 0; }
+  .u-status .t-answer { font-size: var(--font-size-page); }
+  /* Geniş ekranda yan menü sayfayla birlikte kaymaz. */
+  .t-tabs { max-height: calc(100dvh - var(--t-top-h, 5.5rem)); overflow-y: auto; }
+  .t-tabs > ul { overflow-x: visible; }
+}
+
+@media (min-width: 80rem) {
+  .u-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Zorunlu renk modunda arka plan renkleri silinir. Anahtarın açık ya da kapalı olduğu yine görünür. */
+@media (forced-colors: active) {
+  .switch-track { border: 1px solid CanvasText; }
+  .switch-thumb { background: CanvasText; }
+  .switch[aria-checked="true"] .switch-track { background: Highlight; }
+  .switch[aria-checked="true"] .switch-thumb { background: HighlightText; }
+}

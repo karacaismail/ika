@@ -1,0 +1,275 @@
+# IKA yeni düzen: arayüzün yapısı
+
+Bu belge yeni düzen taslağının kaynak yapısını anlatır.
+Taslağın çıktısı `ika-taslak.html` dosyasıdır.
+Eski panel (`ika-panel.html`) bu yapıyı kullanmaz. Eski panel yerinde kalır.
+
+## Amaç
+
+Arayüz önce telefona göre kurulur. En dar ekran 320 CSS px genişliğindedir.
+Geniş ekranda aynı arayüz daha çok bilgiyi aynı anda gösterir.
+Geniş düzen 64rem genişlikte açılır. Bu, 1024 CSS px demektir.
+Masaüstü ölçüsü 1280 CSS px genişliktir.
+
+Yapı üç sorunu çözer:
+
+1. Eski taslak tek bir dosyaydı. Her ekran ve her iş o dosyadaydı.
+2. Masaüstünde ekran yalnız bir sütundu. Tablo, gösterge kartı ve iki sütun yoktu.
+3. Aynı parça her ekranda yeniden yazılıyordu. Örneğin ölçü çubuğu ve satır listesi.
+
+## Katmanlar
+
+Kaynak `uygulama/src` klasöründedir. Klasörler şunlardır:
+
+- `core` klasörü çekirdektir. Bileşen tabanı, durum deposu ve modül kaydı buradadır. Ekran genişliği ve denetleyici de buradadır.
+- `domain` klasöründe model vardır. `IkaModel` sınıfı kural motorunu sarar. Arayüz motoru yalnız bu sınıf üzerinden görür.
+- `services` klasöründe ortak servisler vardır. Pencere, bildirim, paket yükleyici ve klavye odağı buradadır.
+- `ui` klasörü ana bileşen kütüphanesidir. Modüller bileşeni yalnız `ui/index.js` dosyasından alır.
+- `features` klasöründe modüller vardır. Her bölümün kendi klasörü vardır.
+- `main.js` giriş noktasıdır. Parçalar yalnız burada birleşir.
+
+## Rollerin dağılımı
+
+Yapı MVC ve MVVM düzenini birlikte kullanır.
+
+- Model `IkaModel` sınıfıdır. Model örnek durumu ve kural kaydını tutar. Sık kullanılan hesaplar da modeldedir.
+- Her modülde bir görünüm modeli sınıfı vardır. Örnek `DurumViewModel` sınıfıdır. Bu sınıf motorun durumundan düz veri çıkarır. Sınıf HTML üretmez. Bu yüzden testte tarayıcı gerekmez.
+- Görünüm, görünüm modelini okur. Sonra bileşenlerle HTML üretir.
+- Denetleyici `App` sınıfıdır. Denetleyici adresi okur ve doğru ekranı çizer. Tıklanan işi doğru modüle gönderir.
+- Her iş modülün `actions()` yöntemindedir. İş modeli değiştirir. Sonra `ctx.render()` ile ekranı yeniden çizdirir.
+
+## Modül kuralları
+
+Her modül `Feature` sınıfından türer. Modül iki şey verir:
+
+- `views()` yöntemi ekranları verir. Örnek ekran adı `durum` olur.
+- `actions()` yöntemi işleri verir. Örnek iş adı `resume` olur.
+
+Modüller birbirini içe aktarmaz.
+Ortak araçlar `ctx` nesnesiyle gelir. Örnek: `ctx.toast()` ve `ctx.dialog`.
+Aynı ekran ya da iş iki modülde kayıtlı olursa kayıt hata verir.
+Birden çok modülü ilgilendiren iş `main.js` dosyasındaki ortak modüldedir. Örnek: "Örneği baştan başlat".
+"Örneği baştan başlat" her modülün ekran seçimini de sıfırlar. Örneğin "Kararlar" yeniden "Bekleyen" sekmesiyle açılır. Eski taslak yalnız kayıt süzgecini sıfırlıyordu.
+
+Modül çizimden önce ve sonra iş yapabilir. Bunun için `install(app)` yöntemini yazar.
+Örnek: grafik ve editör kabı sayfa yeniden çizilince kaybolmaz. Kap çizimden önce sayfadan çıkar ve sonra geri konur.
+
+## Ana bileşenler
+
+Bileşenler `Component` sınıfından türer. Bileşen yalnız kendine verilen özelliklerden HTML üretir.
+Bileşen durumu değiştirmez. Düğme yalnız iş adını (`data-act`) ve değerini (`data-arg`) taşır.
+Şablona giren her yazı kaçışlanır. Bu iş `html` şablonuyla yapılır.
+
+| Bileşen | Görev | Geniş ekranda |
+| --- | --- | --- |
+| `PageHeader` | Sayfanın tek başlığı ve geri bağlantısı | Sağda düğme alabilir |
+| `Section` | Ayrı içerik bloğu | Daha geniş iç boşluk |
+| `Grid` | Sütun düzeni | İki sütun olur |
+| `Disclosure` | Açılır grup | İstenirse açık bölüm olur |
+| `Kpi`, `KpiGrid` | Gösterge kartı | Dört sütun olur |
+| `Measure`, `Meter` | Sınırı olan ölçü | Aynı kalır |
+| `DataTable` | Veri listesi | Tablo olur |
+| `RowLinks` | Bağlantı satırları | Aynı kalır |
+| `Feed` | Kısa olay akışı | Aynı kalır |
+| `AllocationBar` | Paranın dağılımı | Aynı kalır |
+| `Steps` | Sıralı adımlar | Aynı kalır |
+| `ConditionTree` | Koşul ağacı | Aynı kalır |
+| `Segmented` | Süzgeç düğmeleri | Aynı kalır |
+| `Switch` | Açma kapama anahtarı | Aynı kalır |
+| `ChoiceGroup` | Tek seçimli liste | Aynı kalır |
+| `StateMark`, `LevelTag`, `BotPill` | Durum işaretleri | Aynı kalır |
+
+## Ekrana uyum
+
+Ekranın genişliğini `Viewport` sınıfı okur. Sınıf yalnız alanın genişliğine bakar.
+Cihaz adına ve tarayıcı adına bakılmaz.
+Genişlik değişince ekran yeniden çizilir. Süzgeç seçimi korunur.
+Ayar alanına yazılan değer çizimden önce kaydedilir. Odak aynı düğmeye, alana ya da bağlantıya döner.
+Tablo kabına taşınca odak alır. Taşmayan tablo fazladan Tab durağı olmaz.
+
+Veri tablosu iki görünümü aynı anda sayfaya koymaz.
+Telefonda her satır bir karttır. Geniş ekranda satırlar tablodur.
+Her satır `data-row` özelliğini taşır. Testler satırı bu adla bulur.
+
+Telefonda menü alttaki beş sekmedir.
+Geniş ekranda menü soldadır. "Diğer" bölümünün altı sayfası da menüde görünür.
+
+## Derleme
+
+1. `uygulama/build.mjs` modülleri tek bir betikte toplar. Araç esbuild 0.28.2 sürümüdür.
+2. `taslak/derle.py` bu betiği, motoru ve stilleri tek bir HTML dosyasına koyar.
+3. `derle.sh` bütün derlemeyi ve denetimleri sırayla çalıştırır.
+
+Yeni bağımlılık eklenmedi. Arayüz çatısı (framework) kullanılmadı.
+
+## Testler
+
+- `uygulama.test.mjs` dosyası çekirdeği, bileşenleri ve görünüm modellerini dener. Bu testte tarayıcı gerekmez.
+- `e2e/taslak.spec.js` dosyası ekranı Chromium ve WebKit ailesinde dener. Genişlik 320 ve 1280 CSS px olur.
+- Firefox testi kullanıcı kararıyla çalıştırılmaz.
+
+## Yeni modül eklemek
+
+1. `features` altında yeni bir klasör açın.
+2. Görünüm modeli sınıfını yazın. Önce onun testini yazın.
+3. `Feature` sınıfından türeyen modülü yazın. Ekranı `views()`, işleri `actions()` verir.
+4. Modülü `main.js` dosyasında kayda ekleyin.
+5. Ekran yeni bir adresse adresi `taslak/yardim.js` dosyasındaki listeye ekleyin.
+
+## Tablo sütununun genişliği
+
+`DataTable` sütununa `size` değeri verilebilir. Değer `name` ya da `text` olur.
+
+Bu değer sütuna okunabilir bir en az genişlik verir. Tablo sığmazsa sütun daralmaz. Tablo kendi alanında yana kayar.
+
+## Tık kuralı
+
+Kullanıcı bir sayfadadır. Sayfadaki her iş en çok bir tıkla başlar. Telefonda sınır iki dokunuştur.
+
+Onay penceresindeki son tık sayılmaz. Para ile ilgili işlerde onay kalır.
+
+Bu kuralı üç karar sağlar:
+
+1. Geniş ekranda içerik açık durur. Açılır grup (`Disclosure`) geniş ekranda `wideOpen` ile açık bir bölüm olur.
+2. İş, nesnenin yanında durur. Geniş ekranda coin ve kural işleri tablo satırındadır.
+3. Telefonda satırın işleri "İşlemler" penceresindedir. `DataTable` bileşeninin `actions` özelliği kartın altına bu düğmeyi koyar.
+
+Kuralı `e2e/tik.spec.js` dosyası denetler. Dosyada her iş ve adımları yazılıdır. Bir iş sınırı aşarsa test başarısız olur.
+
+Aynı dosya geniş ekranda kapalı grup da arar. Kapalı grup bulursa test başarısız olur.
+
+Yeni bir iş eklerseniz bu dosyaya bir satır ekleyin. Satıra işin adını yazın. Sayfasını ve düğmenin seçicisini de yazın.
+
+Bütün kapıyı `sh kapi.sh` komutu çalıştırır.
+
+## Canlı bağlantı
+
+Panel iki veriyle çalışır: örnek veri ve canlı veri.
+
+- `services/freqtrade.js` dosyası işlem sunucusuyla konuşur. Başka hiçbir dosya sunucuya istek atmaz.
+- `domain/live.js` dosyası sunucunun cevabını panelin durumuna çevirir.
+- `features/baglanti` modülü giriş sayfasını çizer ve veriyi düzenli okur.
+
+Parola saklanmaz. Tarayıcıda yalnız sunucu adresi ve yenileme anahtarı durur.
+
+Canlı bağlantıda yalnız okuma işleri çalışır. Bu işler `domain/live.js` içindeki `LIVE_ALLOWED` listesindedir.
+
+Listede olmayan her iş kapalıdır. Yeni yazılan iş de kendiliğinden kapalıdır. Bir işi Freqtrade'e bağlayınca o işi listeye ekleyin.
+
+Motor da kendini korur. Canlı bağlantıda `submitRule` ve `submitDraft` değişiklik yapmaz. Editör bu yüzden canlıda kural kaydedemez.
+
+Şifresiz "http" adresi yalnız yerel ağda ve Tailscale ağında kabul edilir. Kural `services/freqtrade.js` içindeki `privateHost` işlevindedir.
+
+Her isteğin süresi 10 saniyedir. Okur bir alana yazarken ekran yeniden çizilmez.
+
+Ölçülmeyen sağlık satırı `na` değerini taşır. Panel o satır için "sorun yok" demez.
+
+## Gerçek komutlar
+
+Canlı bağlantıda bazı düğmeler Freqtrade'e komut gönderir. Bu düğmelerin adları `domain/live.js` içindeki `LIVE_COMMANDS` listesindedir.
+
+- `liveCommand` işlevi yalnız planı kurar. İşlev istek göndermez.
+- `features/baglanti` içindeki `command` işlevi planı gönderir. Sonra durumu sunucudan yeniden okur.
+- `commandReport` işlevi sonucu düz cümleyle anlatır.
+
+Panel sonucu tahmin etmez. Panel emin olmadığı sonucu "bilinmiyor" diye söyler.
+
+Şu kurallar korunmalıdır:
+
+- Riski artıran iş önce onay ister. Örneğin yeni alımı açmak onay ister.
+- Onay penceresinde odak "Vazgeç" düğmesinde başlar.
+- Pencere açıldıktan sonraki ilk yarım saniyede gelen onay sayılmaz.
+- Satış düğmesi işlemin kimliğini ve miktarını taşır. İşlem değiştiyse panel satış göndermez.
+- Veri kaynağı değişince açık pencere kapanır. Örnek veriyle açılan pencere canlıda iş yapmaz.
+- Panel hiçbir komutu kendiliğinden yeniden göndermez.
+
+## Gerçek olaylar
+
+Kural düzeni üç parçadır: olay, koşul ve iş. Bu bölüm ilk parçayı anlatır.
+
+- `domain/live-events.js` dosyası iki okuma arasındaki farka bakar ve olay üretir.
+- Olayın `ev` alanı motorun olay adıdır. Örneğin `STOP_MISSING` adıdır.
+- `features/baglanti` içindeki `emit` işlevi olayı kayda yazar. Sorun bildiren olayı ekranda da duyurur.
+
+Bu dosya kural çalıştırmaz ve istek göndermez. Kurallar sonraki adımda bu olaylara bağlanacak.
+
+## Kuralın gerçek olaya bağlanması
+
+Kod `uygulama/src/domain/live-rules.js` dosyasındadır. Dosya hiçbir istek göndermez, yalnız planı kurar.
+
+- `liveReact` olayı kurala verir. Motor kuralı durumun bir kopyasında çalıştırır. Gerçek durum değişmez.
+- `freshFacts` olayın bilgisini güncel durumdan yeniden kurar. Koşul kalktıysa sonuç boştur.
+- `diffEffects` kopya ile gerçek durumun farkını okur. `effectsPlan` farkı Freqtrade isteğine çevirir.
+- IKA'nın kendi planına yalnız üç istek girer: `/pause`, `/locks` ve `/trades/{id}/reload`.
+- `/forceexit` isteği yalnız kararınızdan sonra gider. `liveReact` satış için karar açar.
+- `/start` ve `DELETE /locks/{id}` yalnız `liveResolve` içinden, sizin kararınızla gider.
+- `hold` açıkken bütün işler sorulur. Panel bağlanırken ve uzun aradan sonra `hold` açıktır.
+- `LIVE_RUN.K11` satılacak fazlayı güncel durumdan hesaplar. Bu satış bütün coini satmaz.
+
+Gönderim `features/baglanti/index.js` dosyasındadır.
+
+- `drain` olayları sırayla işler. `handle` her olaydan önce durumu yeniden okur.
+- `alone` tarayıcının `navigator.locks` kilidini kullanır. Kilit yoksa iş kilitsiz yürür.
+- Gönderim bayrağını yalnız `execute` tutar.
+- IKA'nın durdurması tarayıcıda `ika-canli-durdurma-v1` anahtarıyla hatırlanır.
+
+Testler `canli-kural.test.mjs` ve `e2e/canli.spec.js` dosyalarındadır.
+
+## Sınır ve ayarın canlıya bağlanması
+
+- `liveCommand` içindeki `lower` ve `lower-go` coin sınırını azaltır. Plan `cap` alanını taşır.
+- `execute` sınırı komuttan önce değiştirir. Satış tamamlanmazsa rapor bunu söyler.
+- `lower-go` isteği işlem numarasını, miktarı ve gösterilen tutarı taşır. `grew` tutarın büyüdüğünü denetler.
+- `raise` pay artırma isteğini `CAP_RAISE` olayıyla kurala verir.
+- `liveDraft` ayar taslağını durumun bir kopyasında işler. Motora `copy` seçeneğini verir.
+- `settingEvents` sınır ya da ayar değişince doğan olayları üretir.
+- Karar kartı gösterdiği satış tutarını `liveEvent.usdt` alanında saklar.
+- Motordaki `heldCoins` canlıda yalnız açık işlemi olan coinleri sayar.
+
+Testler `canli-ayar.test.mjs` dosyasındadır.
+
+## Canlı kayıt ve yedek
+
+Kod `uygulama/src/domain/live-store.js` dosyasındadır.
+
+- `exportLive` durumun saklanan kısmını verir. `importLive` kaydı denetleyerek yükler.
+- Anahtar sunucuya göredir: `ika-canli-kayit-v1:` ve sunucu adresi.
+- Bekleyen kararlar (`queue`) saklanmaz ve yüklenmez. Verilmiş kararlar düğmesiz yüklenir.
+- `IkaModel.saveLive` kaydı yazar. Kayıt değişmediyse yazmaz.
+- `IkaModel.pullLive` ve `otherLive` başka sekmenin kaydını alır. Bir iş gönderilirken kayıt alınmaz.
+- `applyLive` içindeki `capMemo` listeden çıkan coinin sınırını hatırlar.
+- `makeBackup` yedek dosyasını üretir. `readBackup` dosyayı denetler ve riski artıran değişiklikleri listeler.
+- Geri yükleme kaydı tarayıcıya yazar ve sayfayı yeniler. Panel kaydı olağan denetimle okur.
+
+Testler `canli-kayit.test.mjs` dosyasındadır.
+
+## Şimdi yapılacak iş kartı ve koşullu düğmeler
+
+- `durum-viewmodel.js` içindeki `nextJob` tek işi seçer. Sıra şudur: bağlantı, alarm, durmuş IKA, korumasız işlem, bekleyen karar, iş yok.
+- Kart riski artıran iş önermez. Kartta en çok bir düğme vardır.
+- `durum-odak` işi odağı sayfadaki ilk karar düğmesine taşır.
+- Canlı bağlantıda çalışmayan düğme çizilmez. `e2e/canli.spec.js` içindeki "hiçbir sayfada çalışmayan düğme yoktur" testi bunu denetler.
+- Yeni bir düğme eklerseniz düğmenin işini `LIVE_ALLOWED` ya da `LIVE_COMMANDS` listesine ekleyin. Ya da düğmeyi canlıda çizmeyin.
+
+Testler `simdi.test.mjs` dosyasındadır.
+
+## Sonuçlar ve kalan Freqtrade işleri
+
+- `snapshot` üç ek isteği hataya dayanıklı okur: `/trades`, `/performance` ve `/blacklist`. Okunamayan veri `null` olur.
+- `applyLive` şunları üretir: `closed`, `perf`, `profitSum`, `blacklist` ve `ftLocks`.
+- `features/gecmis/sonuc.js` sonuçların görünüm modelini ve iki görünümünü taşır.
+- `liveCommand` üç yeni işi bilir: `kara-al`, `kara-cikar` ve `ayar-okut`. Son ikisi onay ister.
+- IKA'nın otomatik planı bu üç isteği hiç göndermez.
+
+Testler `canli-sonuc.test.mjs` ve `canli-kalan.test.mjs` dosyalarındadır.
+
+## Canlıda kural düzenleme
+
+- Dört editör kuralı `E.submitRule` ile kaydeder. Motor canlı durumda kaydı `IkaEngine.liveRule` yoluna verir. Yol yoksa motor kaydı reddeder.
+- `BaglantiFeature.ruleSubmit` bu yoldur. Yol `live-rules.js` içindeki `liveRule` işini çağırır.
+- `liveRule` taslağı durumun kopyasında işler. `adopt` kural kayıtlarını gerçek duruma geçirir.
+- `liveResolve` içindeki `apply_rule` sunucuya istek göndermez.
+- Kart açıldıktan sonra kural sürümü değiştiyse `liveResolve` kartı kapatır ve iş göndermez.
+- Kurallar başka sekmede değişirse `main.js` canlıda sayfayı yeniler.
+
+Testler `canli-kural-kayit.test.mjs` dosyasındadır.

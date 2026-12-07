@@ -1,0 +1,132 @@
+/* ---------- Yeni düzen taslağı ----------
+   Renk, boşluk ve yazı yalnız panelin tokenlarından gelir. Ayrım önce boşlukla kurulur. */
+.t-app { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.t-top { position: sticky; top: 0; z-index: 20; background: var(--color-bg); padding: var(--space-3) var(--gutter) var(--space-2); padding-top: calc(var(--space-3) + env(safe-area-inset-top)); display: grid; gap: var(--space-1); }
+.t-top-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.t-top-row .brand { margin-right: auto; }
+.t-top-row .brand-name { font-size: var(--font-size-title); }
+.t-stop { min-width: 0; padding-inline: var(--space-3); }
+.t-strip { color: var(--color-ink-soft); }
+
+.t-main { min-width: 0; padding: var(--space-4) var(--gutter) calc(5.5rem + env(safe-area-inset-bottom)); display: grid; gap: var(--space-5); align-content: start; max-width: 46rem; width: 100%; }
+.t-main h1 { font-size: var(--font-size-page); }
+.t-back { justify-self: start; }
+
+/* Odaktaki alan üst ve alt çubuğun altında kalmaz. Çubuk yükseklikleri betikle ölçülür. */
+html { scroll-padding-top: calc(var(--t-top-h, 6rem) + var(--space-2)); scroll-padding-bottom: calc(var(--t-tabs-h, 4rem) + 7rem); }
+
+/* Alttaki beş sekme. Masaüstünde yan menü olur. */
+.t-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--color-surface-raised); box-shadow: var(--shadow-bar); padding-bottom: env(safe-area-inset-bottom); }
+/* Yazı çok büyüyünce sekmeler küçülmez. Sekme çubuğu kendi içinde kayar. Sayfa yana taşmaz. */
+.t-tabs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr)); overflow-x: auto; overscroll-behavior-x: contain; }
+.t-tab { position: relative; width: 100%; min-height: 3.75rem; display: grid; justify-items: center; align-content: center; gap: .125rem; padding: var(--space-1); border: 0; background: transparent; color: var(--color-ink-soft); font: inherit; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease); }
+.t-tab[aria-current="page"] { background: var(--color-action-2); color: var(--color-on-action-2); }
+.t-badge { position: absolute; top: var(--space-1); left: calc(50% + .5rem); min-width: 1.25rem; padding: 0 .3rem; border-radius: var(--radius-pill); background: var(--color-action); color: var(--color-on-action); font-size: var(--font-size-small); line-height: 1.25rem; text-align: center; }
+@media (hover: hover) { .t-tab:hover { color: var(--color-ink); } .t-tab[aria-current="page"]:hover { color: var(--color-on-action-2); } }
+
+/* Bloklar: her içerik türü ayrı bir yüzeydir. */
+.t-block { background: var(--color-surface); border-radius: var(--radius-surface); padding: var(--space-4); display: grid; gap: var(--space-3); min-width: 0; }
+.t-block h2 { font-size: var(--font-size-title); }
+.t-answer { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); }
+.t-answer.is-ok { color: var(--color-success); }
+.t-answer.is-bad { color: var(--color-danger); }
+.t-answer.is-human { color: var(--color-human); }
+.t-big { font-size: var(--font-size-kpi); font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.t-big .unit { font-size: var(--font-size-body); color: var(--color-ink-soft); margin-left: var(--space-1); }
+.t-measure { display: grid; gap: var(--space-1); }
+.t-measure-top { display: flex; justify-content: space-between; gap: var(--space-3); }
+.t-measure-top strong { font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
+
+/* Satır listesi: her satır tek bir dokunma alanıdır. */
+.t-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.t-row { width: 100%; min-height: var(--hit-min); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion-duration) var(--motion-ease); }
+.t-row-main { display: grid; gap: .125rem; min-width: 0; }
+.t-row-title { font-weight: var(--font-weight-strong); overflow-wrap: break-word; }
+.t-row-sub { font-size: var(--font-size-small); color: var(--color-ink-soft); }
+.t-row-side { text-align: right; display: grid; gap: .125rem; justify-items: end; font-variant-numeric: tabular-nums; }
+.t-row .icon { color: var(--color-ink-soft); }
+@media (hover: hover) { .t-row:hover { background: var(--color-surface-raised); } }
+
+.t-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.t-facts li { display: grid; gap: .125rem; }
+.t-facts .k { font-size: var(--font-size-small); color: var(--color-ink-soft); }
+.t-ask-body { display: grid; gap: var(--space-2); }
+.t-chart-slot { min-height: 10rem; display: grid; place-items: center; text-align: center; padding: var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-raised); color: var(--color-ink-soft); }
+.t-group { background: var(--color-surface); border-radius: var(--radius-surface); }
+.t-group > summary { min-height: var(--hit-min); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); cursor: pointer; font-weight: var(--font-weight-strong); list-style: none; border-radius: var(--radius-surface); }
+.t-group > summary::-webkit-details-marker { display: none; }
+.t-group > summary .icon { transition: transform var(--motion-duration) var(--motion-ease); }
+.t-group[open] > summary .icon { transform: rotate(180deg); }
+.t-group-body { padding: 0 var(--space-4) var(--space-4); display: grid; gap: var(--space-4); }
+.t-savebar { position: sticky; bottom: calc(var(--t-tabs-h, 4rem) + var(--space-1)); z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-surface); background: var(--color-surface-raised); box-shadow: var(--shadow-bar); }
+.t-cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.t-cmp th, .t-cmp td { padding: var(--space-2) var(--space-2) var(--space-2) 0; text-align: left; vertical-align: top; }
+.t-cmp thead th { font-size: var(--font-size-small); color: var(--color-ink-soft); font-weight: var(--font-weight-medium); }
+.t-cmp tbody tr + tr > * { border-top: 1px solid var(--color-line); }
+
+@media (min-width: 64rem) {
+  .t-app { grid-template-columns: 15.5rem minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .t-top { grid-column: 1 / -1; padding-inline: var(--space-6); }
+  .t-tabs { position: sticky; top: 5.5rem; align-self: start; box-shadow: none; background: transparent; padding: var(--space-4); }
+  .t-tabs ul { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .t-tab { grid-auto-flow: column; justify-content: start; justify-items: start; gap: var(--space-3); min-height: var(--hit-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); font-size: var(--font-size-body); }
+  .t-badge { position: static; }
+  .t-main { padding: var(--space-4) var(--space-6) var(--space-10); }
+  .t-savebar { bottom: var(--space-4); }
+  html { scroll-padding-bottom: 7rem; }
+}
+/* Düğme gibi görünen bağlantıların altı çizili olmaz. Klavye odağının alt çizgisi yine görünür. */
+a.btn, .t-tab, .t-row { text-decoration: none; }
+
+/* Büyük yazıda da sayfa yana taşmaz. Alan kendi doğal genişliğiyle sayfayı itmez. Büyük sayı ile birimi alt satıra geçebilir. */
+.t-main > * { min-width: 0; }
+.t-main .input-wrap input { width: 0; }
+.t-big { display: flex; flex-wrap: wrap; align-items: baseline; }
+/* Son çare: çok büyük yazıda uzun başlık kelimesi satıra sığmazsa bölünür. Normal boyda kelime bölünmez. */
+.t-main h1, .t-main h2 { overflow-wrap: break-word; }
+.t-group > summary { overflow-wrap: anywhere; }
+
+/* Kısa ekranda kaydetme çubuğu yapışmaz. Böylece alanlara yer kalır. */
+@media (max-height: 30rem) { .t-savebar { position: static; } .t-top { position: static; } html { scroll-padding-top: var(--space-2); } }
+
+/* Coin sayfasında grafik bloğun kenarına kadar uzanır. */
+@media (max-width: 29.99rem) { .t-block .gr-chart { margin-inline: calc(-1 * var(--space-4)); } }
+.t-block .gr-mount { min-width: 0; }
+/* Editörün kabı kural sayfasında boş durur. Yeni kural ekranında hızlı ekleme bölümü bu kabın içindedir. */
+.t-edhost:empty { display: none; }
+.t-edpark > .t-edhost { position: absolute; }
+
+/* Stratejinin adımları sıralıdır. Her adım ayrı bir parçadır. */
+.t-steps { list-style: none; margin: 0; padding-left: 0; display: grid; gap: var(--space-4); }
+.t-steps h3 { font-size: var(--font-size-body); font-weight: var(--font-weight-strong); }
+.t-steps > li { display: grid; gap: var(--space-2); }
+.t-steps ul { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); }
+
+/* Coin sayfasındaki işler: her iş türü ayrı bir parçadır. Ayrım boşlukla kurulur. */
+.t-act { display: grid; gap: var(--space-2); }
+.t-act h3 { font-size: var(--font-size-body); font-weight: var(--font-weight-strong); }
+.t-act + .t-act { padding-top: var(--space-2); }
+
+/* ---------- Bugünkü panelden taşınan parçalar ---------- */
+/* Durum işareti: renk yalnız çizgidedir. Zemin renksiz kalır. Yanında her zaman yazı vardır. */
+.t-mark { width: 1.25rem; height: 1.25rem; flex: none; }
+.t-mark.is-ok { color: var(--color-success); }
+.t-mark.is-warn { color: var(--color-warning); }
+.t-mark.is-bad { color: var(--color-danger); }
+.t-mark.is-na { color: var(--color-ink-soft); }
+.t-health li { grid-template-columns: auto 1fr; column-gap: var(--space-2); align-items: start; }
+.t-health li > :not(.t-mark) { grid-column: 2; }
+.t-health .k { display: flex; align-items: center; gap: var(--space-1); }
+.t-glyph { width: 1rem; height: 1rem; flex: none; }
+.t-list { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.t-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.t-feed li { display: grid; gap: .125rem; }
+.t-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.t-opts li { display: grid; gap: var(--space-1); justify-items: start; }
+.t-coin-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.t-coin-head p { margin: 0; }
+.t-group-body .alloc-bar { margin-bottom: var(--space-3); }
+.t-row-title .coin-cell { display: inline-flex; }
+.rule-tree { margin-top: var(--space-2); }
+/* Ölçünün dolgusu durum rengi taşımaz. Sınır dolunca ölçünün altında "Sınır doldu." yazar. */
+.t-measure .meter span, .t-measure .meter.is-bad span { background: var(--color-ink-soft); }

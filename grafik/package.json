@@ -1,0 +1,10 @@
+{
+  "name": "ika-grafik",
+  "private": true,
+  "type": "module",
+  "description": "IKA panelinin canlı fiyat grafiği. Panel bu paketi yalnız Fiyat bölümü açılınca yükler.",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "lightweight-charts": "5.3.0"
+  }
+}

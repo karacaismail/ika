@@ -1,0 +1,28 @@
+/* ---------- Canlı fiyat grafiği ---------- */
+.gr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.gr-controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
+.gr-pick { display: grid; gap: var(--space-2); min-width: 0; }
+.gr-pick-label { font-size: var(--font-size-small); color: var(--color-ink-soft); font-weight: var(--font-weight-medium); }
+.gr-statusrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.gr-status { margin: 0; font-size: var(--font-size-small); color: var(--color-ink-soft); }
+.gr-status.is-live { color: var(--color-success); }
+.gr-status.is-warn { color: var(--color-warning); }
+.gr-status.is-bad { color: var(--color-danger); }
+.gr-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.gr-pair { color: var(--color-ink-soft); }
+.gr-last { font-size: var(--font-size-kpi); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.gr-ohlc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--font-size-small); }
+.gr-ohlc div { display: flex; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.gr-ohlc .gr-when { grid-column: 1 / -1; justify-content: flex-start; }
+.gr-ohlc dt { color: var(--color-ink-soft); }
+.gr-ohlc dd { margin: 0; font-variant-numeric: tabular-nums; }
+.gr-chart { position: relative; height: clamp(16rem, 55vh, 30rem); min-width: 0; touch-action: pan-y; }
+.gr-note { margin: 0; }
+.gr-note a { color: var(--color-action-ink); }
+/* Dar ekranda grafik kartın kenarına kadar uzanır. Grafiğin zemini kartla aynıdır. */
+@media (max-width: 29.99rem) { .gr-chart { margin-inline: calc(-1 * var(--space-5)); } }
+@media (min-width: 22rem) { .gr-ohlc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 40rem) {
+  .gr-ohlc { grid-template-columns: auto repeat(4, minmax(0, 1fr)); }
+  .gr-ohlc .gr-when { grid-column: auto; }
+}
