@@ -84,12 +84,9 @@ Depo sahibi şu gizli değerleri `production` ortamına yazar:
 | `DEPLOY_KNOWN_HOSTS` | Sunucunun adresi ve `kur.sh` betiğinin yazdığı kimlik satırı. |
 | `DEPLOY_PORT` | SSH kapısı. Kapı 22 ise bu değer boş kalabilir. |
 
-Depo sahibi şu iki değişkeni de yazar:
+Depo sahibi site adresini `production` ortamındaki `SITE_DOMAIN` değişkenine yazar. Örnek değer `panel.ornek.com` adresidir.
 
-| Ad | Değer |
-| --- | --- |
-| `SITE_DOMAIN` | Site adresi. Örnek: `panel.ornek.com` |
-| `DEPLOY_ENABLED` | `true` |
+Depo sahibi en son `DEPLOY_ENABLED` değişkenine `true` yazar. Bu değişken ortamda değil, deponun kendi değişkenlerinde durur.
 
 `DEPLOY_ENABLED` değeri `true` olmadan siteye hiçbir şey gitmez. Testler yine çalışır.
 
