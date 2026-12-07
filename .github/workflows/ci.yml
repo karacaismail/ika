@@ -54,6 +54,16 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  strateji:
+    name: Strateji testleri
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: freqtrade
+      - name: Testleri Freqtrade imajında çalıştır
+        run: docker run --rm --entrypoint python3 -v "$PWD/freqtrade:/t:ro" -w /t freqtradeorg/freqtrade:stable -m unittest test_ika_sinyal test_ika_koruma
+
   deploy-denemesi:
     name: Deploy yolunun denemesi
     runs-on: ubuntu-24.04
@@ -67,7 +77,7 @@ jobs:
 
   deploy:
     name: Siteye gönder
-    needs: [test, deploy-denemesi]
+    needs: [test, strateji, deploy-denemesi]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

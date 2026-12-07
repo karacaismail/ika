@@ -10,7 +10,7 @@ install -d -m 755 "$KOK"
 install -d -o 1000 -g 1000 -m 750 "$KOK/user_data" "$KOK/user_data/strategies" "$KOK/user_data/logs"
 install -m 644 "$SRC/docker-compose.yml" "$KOK/docker-compose.yml"
 install -o 1000 -g 1000 -m 640 "$SRC/config.json" "$KOK/user_data/config.json"
-install -o 1000 -g 1000 -m 640 "$SRC/IkaStrateji.py" "$SRC/ika_koruma.py" "$KOK/user_data/strategies/"
+install -o 1000 -g 1000 -m 640 "$SRC/IkaStrateji.py" "$SRC/ika_koruma.py" "$SRC/ika_sinyal.py" "$KOK/user_data/strategies/"
 if [ ! -s "$KOK/.env" ]; then
   umask 077
   {

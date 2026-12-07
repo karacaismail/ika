@@ -1,17 +1,22 @@
 """IKA stratejisi. Bu dosya Freqtrade'in "user_data/strategies" klasörüne konur.
 "ika_koruma.py" dosyası da aynı klasöre konur.
 
-Bu sürüm yalnız koruma kurallarını taşır. Alım sinyali bilerek boştur, bu yüzden strateji tek başına alım yapmaz.
-Alım sinyalini kullanıcı belirler.
+"ika_sinyal.py" dosyası da aynı klasöre konur.
 
-Bu dosya gerçek bir Freqtrade kurulumunda henüz denenmedi.
+Alım kuralı "Düşüşte al" kuralıdır. Kuralı hesap sahibi seçti. Kural kâr sözü vermez.
+Korumalar Freqtrade'in içinde çalışır. Bu yüzden panel kapalıyken de çalışır.
+
+Bu dosya gerçek parayla henüz denenmedi.
 """
 import logging
+
+import talib.abstract as ta
 
 from freqtrade.persistence import Trade
 from freqtrade.strategy import IStrategy
 
 from ika_koruma import alim_izni, ayar_oku, izinli_tutar
+from ika_sinyal import dususte_al, korumalar, satis
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +31,14 @@ class IkaStrateji(IStrategy):
     order_types = {"entry": "limit", "exit": "limit", "stoploss": "market", "stoploss_on_exchange": True}
     # Kâr hedefiyle kendiliğinden satış kapalıdır.
     minimal_roi = {"0": 100}
+    # 200 mumluk ortalama için önce 200 mum gerekir.
+    startup_candle_count = 210
+    use_exit_signal = True
+
+    @property
+    def protections(self):
+        """7/24 korumalar. Freqtrade bu listeyi kendi içinde uygular."""
+        return [{k: v for k, v in x.items() if k != "ad"} for x in korumalar(self.config.get("ika"))]
 
     def _ayar(self):
         return ayar_oku(self.config.get("ika"))
@@ -48,15 +61,18 @@ class IkaStrateji(IStrategy):
             return None
 
     def populate_indicators(self, dataframe, metadata):
+        dataframe["rsi"] = ta.RSI(dataframe, timeperiod=14)
+        dataframe["ema200"] = ta.EMA(dataframe, timeperiod=200)
         return dataframe
 
     def populate_entry_trend(self, dataframe, metadata):
-        # Alım sinyali yok. Sinyali kullanıcı belirleyecek.
         dataframe["enter_long"] = 0
+        dataframe.loc[dususte_al(dataframe), ["enter_long", "enter_tag"]] = (1, "dususte_al")
         return dataframe
 
     def populate_exit_trend(self, dataframe, metadata):
         dataframe["exit_long"] = 0
+        dataframe.loc[satis(dataframe), ["exit_long", "exit_tag"]] = (1, "rsi_yuksek")
         return dataframe
 
     def custom_stake_amount(self, pair, current_time, current_rate, proposed_stake, min_stake, max_stake,

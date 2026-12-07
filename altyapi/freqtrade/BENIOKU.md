@@ -9,7 +9,8 @@ Bu klasör Freqtrade'i sunucuya kurar. Panel Freqtrade'e bu kurulumun adresinden
 - Tailscale adresi HTTPS ile dışarı verir. Adres yalnız Tailscale ağından açılır.
 - Freqtrade yalnız panelin site adresinden gelen istekleri kabul eder.
 - Bot deneme modunda başlar. Deneme modunda bütün işlemler sanaldır.
-- Strateji alım sinyali üretmez. Bu yüzden bot kendiliğinden alım yapmaz.
+- Bot kendiliğinden alım ve satım yapar. Kuralı aşağıdaki "Alım ve satım kuralı" bölümü anlatır.
+- Korumalar botun içinde çalışır. Bu yüzden korumalar panel kapalıyken de çalışır.
 
 ## Dosyalar
 
@@ -18,6 +19,7 @@ Bu klasör Freqtrade'i sunucuya kurar. Panel Freqtrade'e bu kurulumun adresinden
 | `docker-compose.yml` | Freqtrade servisini tanımlar. |
 | `config.json` | Botun ayarıdır. Bu dosyada gizli bilgi yoktur. |
 | `kur.sh` | Freqtrade'i kurar ya da günceller. |
+| `canli.sh` | Botu gerçek paraya geçirir ya da sanal moda geri alır. |
 | `dene.mjs` | Panelin bağlantı kodunu gerçek sunucuya karşı dener. |
 
 ## Kurulum adımları
@@ -26,7 +28,7 @@ Sunucu yöneticisi bu adımları yapar.
 
 1. Sunucuda `/opt/ika-freqtrade/kaynak` klasörünü açın.
 2. Bu klasördeki dosyaları o klasöre kopyalayın.
-3. Depodaki `freqtrade/IkaStrateji.py` ve `freqtrade/ika_koruma.py` dosyalarını da aynı klasöre kopyalayın.
+3. Depodaki `freqtrade/IkaStrateji.py`, `freqtrade/ika_koruma.py` ve `freqtrade/ika_sinyal.py` dosyalarını da aynı klasöre kopyalayın.
 4. `sh /opt/ika-freqtrade/kaynak/kur.sh` komutunu root olarak çalıştırın.
 5. `tailscale serve --bg --https=8443 http://127.0.0.1:18090` komutunu çalıştırın.
 
@@ -40,14 +42,67 @@ Betik parolaları ilk çalışmada üretir. Parolalar `/opt/ika-freqtrade/.env` 
 4. Kullanıcı adına `ika` yazın.
 5. Parolayı sunucudaki `.env` dosyasından okuyun ve yazın.
 
+## Alım ve satım kuralı
+
+Kuralın adı "Düşüşte al" kuralıdır. Kuralı hesap sahibi seçti.
+Kural bir ders kitabı örneğidir. Kural kâr sözü vermez ve zarar ettirebilir.
+
+Bot her saat başı üç coine bakar. Coinler BTC, ETH ve BNB coinleridir.
+
+- Bot şu iki koşul birlikte sağlanınca alır. RSI 30'un altındadır. Fiyat 200 saatlik ortalamanın üstündedir.
+- Bot RSI 70'in üstüne çıkınca satar.
+- Fiyat alıştan sonra yüzde 8 düşerse borsa koruyucu satışı yapar.
+- Bot bir alımda 20 USDT harcar. Bot aynı anda en çok 3 işlem açar.
+
+RSI, fiyatın son 14 saatte ne kadar hızlı düştüğünü ya da çıktığını gösteren bir sayıdır.
+
+Satış kuralını hesap sahibi seçmedi. Satış kuralı, alım kuralının ders kitabındaki karşılığıdır.
+
+## 7/24 korumalar
+
+Bu korumalar botun içinde çalışır. Panel kapalıyken de çalışır.
+
+| Koruma | Ne yapar |
+| --- | --- |
+| Bekleme | Bot bir coini sattıktan sonra o coini 2 saat almaz. |
+| Art arda zarar | Bir coin 24 saatte 2 kez koruyucu satışla kapanırsa bot o coini 12 saat almaz. |
+| Günlük kayıp | Son 24 saatin kaybı yüzde 2'yi aşarsa bot 24 saat alım yapmaz. |
+| Tepeden düşüş | Son 7 günün düşüşü yüzde 10'u aşarsa bot 7 gün alım yapmaz. |
+| Coin sınırı | Bot bir coine paranın en çok yüzde 25'ini koyar. |
+| USDT kontrolü | USDT 0,98 doların altına düşerse bot alım yapmaz. |
+
+Korumalar yalnız alımı durdurur. Açık işlemin koruyucu satışı borsada durmaya devam eder.
+
+İki yüzde sınırı `config.json` dosyasındaki `ika` bölümünden değişir.
+Alan adları `gunluk_kayip_yuzde` ve `tepeden_dusus_yuzde` adlarıdır.
+
+## Geçmiş veriyle deneme
+
+Kural 1 Ocak 2026 ile 7 Aralık 2026 arasındaki veriyle denendi. Başlangıç parası 1000 USDT idi.
+
+- Bot 21 işlem yaptı. 18 işlem kârla, 3 işlem zararla kapandı.
+- Toplam sonuç artı 4,09 USDT oldu. Bu sonuç paranın yüzde 0,41'idir.
+- Aynı dönemde üç coinin fiyatı ortalama yüzde 48 düştü.
+
+Geçmiş sonuç gelecek için söz değildir. Bu deneme gerçek emirle yapılmadı.
+
 ## Gerçek paraya geçiş
 
 Bu adımı yalnız hesap sahibi yapar.
 
-1. Borsada yalnız alım satım izni olan bir anahtar üretin. Anahtara para çekme izni vermeyin.
-2. Anahtarı `/opt/ika-freqtrade/.env` dosyasındaki iki satıra yazın.
-3. `config.json` dosyasında `dry_run` değerini `false` yapın.
-4. `docker compose up -d` komutuyla servisi yeniden kurun.
+1. Borsada yeni bir anahtar üretin. Anahtara yalnız okuma ve spot işlem izni verin.
+2. Anahtara para çekme izni vermeyin.
+3. Anahtarı sunucunun IP adresiyle sınırlayın.
+4. Borsadaki spot hesabınızda USDT bulunsun. Bot en çok 60 USDT kullanır.
+5. Sunucuya root olarak bağlanın.
+6. `sh /opt/ika-freqtrade/kaynak/canli.sh gercek` komutunu çalıştırın.
+7. Betik onay ister. `GERCEK` yazın.
+8. Betik anahtarı ve gizli anahtarı sorar. İkisini yapıştırın. Yazdığınız ekranda görünmez.
+
+Betik sanal işlem kaydını ayırır ve botu gerçek parayla yeniden başlatır.
+
+Sanal moda dönmek için `sh /opt/ika-freqtrade/kaynak/canli.sh sanal` komutunu çalıştırın.
+Açık gerçek işlem varsa betik durur. Önce o işlemleri panelden satın.
 
 Anahtar depoya, sohbete ve e-postaya yazılmaz.
 
