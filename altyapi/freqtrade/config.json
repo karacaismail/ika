@@ -1,0 +1,35 @@
+{
+  "bot_name": "ika",
+  "trading_mode": "spot",
+  "dry_run": true,
+  "dry_run_wallet": 1000,
+  "stake_currency": "USDT",
+  "stake_amount": 20,
+  "max_open_trades": 3,
+  "tradable_balance_ratio": 0.99,
+  "fiat_display_currency": "USD",
+  "initial_state": "running",
+  "force_entry_enable": false,
+  "cancel_open_orders_on_exit": false,
+  "unfilledtimeout": { "entry": 10, "exit": 10, "exit_timeout_count": 0, "unit": "minutes" },
+  "entry_pricing": { "price_side": "same", "use_order_book": true, "order_book_top": 1 },
+  "exit_pricing": { "price_side": "same", "use_order_book": true, "order_book_top": 1 },
+  "exchange": {
+    "name": "binance",
+    "key": "",
+    "secret": "",
+    "pair_whitelist": ["BTC/USDT", "ETH/USDT", "BNB/USDT"],
+    "pair_blacklist": []
+  },
+  "pairlists": [{ "method": "StaticPairList" }],
+  "api_server": {
+    "enabled": true,
+    "listen_ip_address": "0.0.0.0",
+    "listen_port": 8080,
+    "verbosity": "error",
+    "enable_openapi": false,
+    "CORS_origins": ["https://para.karacaismail.com"]
+  },
+  "ika": { "max_coin_yuzde": 25 },
+  "internals": { "process_throttle_secs": 5 }
+}
