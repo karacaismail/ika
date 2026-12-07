@@ -28,4 +28,6 @@ node renk-denetimi.mjs "$OUT/ika-panel-eski.html"
 python3 taslak/derle.py "$OUT/ika-panel.html"
 node renk-denetimi.mjs "$OUT/ika-panel.html"
 node sozluk.cjs "$OUT/ika-sozluk.json"
+# Nöbetçi sunucuda çalışır. Site bu dosyayı yayımlamaz.
+(cd uygulama && node build-nobetci.mjs "$OUT/ika-nobetci.mjs")
 node --test *.test.cjs *.test.mjs

@@ -11,6 +11,10 @@ install -d -o 1000 -g 1000 -m 750 "$KOK/user_data" "$KOK/user_data/strategies" "
 install -m 644 "$SRC/docker-compose.yml" "$KOK/docker-compose.yml"
 install -o 1000 -g 1000 -m 640 "$SRC/config.json" "$KOK/user_data/config.json"
 install -o 1000 -g 1000 -m 640 "$SRC/IkaStrateji.py" "$SRC/ika_koruma.py" "$SRC/ika_sinyal.py" "$KOK/user_data/strategies/"
+# Nöbetçi derlenmiş tek dosyadır. Dosyayı "sh derle.sh" üretir.
+install -d -m 755 "$KOK/nobetci"
+install -d -o 1000 -g 1000 -m 700 "$KOK/nobetci-veri"
+install -m 644 "$SRC/ika-nobetci.mjs" "$KOK/nobetci/ika-nobetci.mjs"
 if [ ! -s "$KOK/.env" ]; then
   umask 077
   {
@@ -26,4 +30,7 @@ if [ ! -s "$KOK/.env" ]; then
 fi
 chmod 600 "$KOK/.env"
 cd "$KOK" && docker compose pull -q && docker compose up -d
+# Nöbetçinin kodu değiştiyse kap yeni kodu yeniden başlayınca okur.
+docker compose restart nobetci
 echo "Freqtrade çalışıyor. Yerel adres: http://127.0.0.1:18090"
+echo "Nöbetçi çalışıyor. Yerel adres: http://127.0.0.1:18091"

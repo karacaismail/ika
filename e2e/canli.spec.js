@@ -587,6 +587,58 @@ test('canlı: bağlantı sayfası IKA\'nın kendi başına ne yaptığını söy
   await expect(page.locator('main')).toContainText('Kurallar yalnız bu panel açıkken çalışır.');
 });
 
+/* Sahte nöbetçi. Nöbetçi sunucuda 7/24 çalışan programdır. */
+async function nobetci(page, ilk = {}) {
+  const nb = { imza: '', put: [], kayit: [{ at: NOW, who: 'IKA', text: 'Kural K03 için iş gönderildi: yeni alımı durdurma.' }], ...ilk };
+  await page.context().route('**/ika/**', async route => {
+    const req = route.request(), yol = new URL(req.url()).pathname;
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (req.headers().authorization !== 'Bearer A') return json(401, { error: 'Oturum geçerli değil.' });
+    if (req.method() === 'PUT' && yol === '/ika/kayit') { const p = req.postDataJSON(); nb.put.push(p); nb.imza = 'sunucu-' + nb.put.length; nb.son = p; return json(200, { ok: true, imza: nb.imza }); }
+    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, kayit: nb.kayit });
+    return json(404, {});
+  });
+  return nb;
+}
+
+test('canlı: nöbetçi varsa panel kurallarını gönderir ve nöbetçinin durumunu gösterir', async ({ page }) => {
+  await mock(page);
+  const nb = await nobetci(page);
+  await connect(page);
+  const main = page.locator('main');
+  await expect(main).toContainText('Nöbetçi çalışıyor ve Freqtrade\'i okuyor.');
+  await expect(main).toContainText('Kurallar panel kapalıyken de çalışır.');
+  await expect(main).not.toContainText('Kurallar yalnız bu panel açıkken çalışır.');
+  await expect(main).toContainText('Kural K03 için iş gönderildi: yeni alımı durdurma.');
+  // Nöbetçide kayıt yoktu. Panel kaydı bir kez gönderdi.
+  expect(nb.put.length).toBe(1);
+  expect(nb.put[0].rules.v).toBe(1);
+  expect(nb.put[0].live.params.dayLoss).toBe(2);
+  expect(JSON.stringify(nb.put[0])).not.toContain('deneme-parola');
+});
+
+test('canlı: nöbetçide başka kayıt varsa panel kaydı ezmez, düğmeyle sorar', async ({ page }) => {
+  await mock(page);
+  const nb = await nobetci(page, { imza: 'baska-cihaz' });
+  await connect(page);
+  const main = page.locator('main');
+  await expect(main).toContainText('Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı.');
+  await page.waitForTimeout(900);
+  expect(nb.put.length).toBe(0);
+  await page.getByRole('button', { name: 'Bu tarayıcıdaki kuralları nöbetçiye gönder' }).click();
+  await expect(page.locator('[data-toast].show')).toContainText('Kurallar nöbetçiye gönderildi.');
+  expect(nb.put.length).toBe(1);
+});
+
+test('canlı: nöbetçinin hatası Freqtrade bağlantısını kapatmaz', async ({ page }) => {
+  await mock(page);
+  await page.context().route('**/ika/**', route => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+  await connect(page);
+  await expect(page.locator('main')).toContainText('Panel sunucuda nöbetçi bulamadı.');
+  await page.waitForTimeout(900);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+});
+
 test('canlı: panel bağlanırken gördüğü sorunda kendi başına satış yapmaz, önce sorar', async ({ page }) => {
   const d = DATA(); d.status[0].amount = 0.006;
   const st = await mock(page, { data: { status: d.status } });

@@ -19,6 +19,7 @@ Bu klasör Freqtrade'i sunucuya kurar. Panel Freqtrade'e bu kurulumun adresinden
 | `docker-compose.yml` | Freqtrade servisini tanımlar. |
 | `config.json` | Botun ayarıdır. Bu dosyada gizli bilgi yoktur. |
 | `kur.sh` | Freqtrade'i kurar ya da günceller. |
+| `ika-nobetci.mjs` | Nöbetçinin derlenmiş dosyasıdır. Dosyayı `sh derle.sh` komutu `cikti` klasörüne üretir. |
 | `canli.sh` | Botu gerçek paraya geçirir ya da sanal moda geri alır. |
 | `dene.mjs` | Panelin bağlantı kodunu gerçek sunucuya karşı dener. |
 
@@ -29,7 +30,8 @@ Sunucu yöneticisi bu adımları yapar.
 1. Sunucuda `/opt/ika-freqtrade/kaynak` klasörünü açın.
 2. Bu klasördeki dosyaları o klasöre kopyalayın.
 3. Depodaki `freqtrade/IkaStrateji.py`, `freqtrade/ika_koruma.py` ve `freqtrade/ika_sinyal.py` dosyalarını da aynı klasöre kopyalayın.
-4. `sh /opt/ika-freqtrade/kaynak/kur.sh` komutunu root olarak çalıştırın.
+4. Depoda `sh derle.sh ./cikti` komutunu çalıştırın. Sonra `cikti/ika-nobetci.mjs` dosyasını da aynı klasöre kopyalayın.
+5. `sh /opt/ika-freqtrade/kaynak/kur.sh` komutunu root olarak çalıştırın.
 5. `tailscale serve --bg --https=8443 http://127.0.0.1:18090` komutunu çalıştırın.
 
 Betik parolaları ilk çalışmada üretir. Parolalar `/opt/ika-freqtrade/.env` dosyasında durur. Bu dosyayı yalnız root okur.
@@ -75,6 +77,36 @@ Korumalar yalnız alımı durdurur. Açık işlemin koruyucu satışı borsada d
 
 İki yüzde sınırı `config.json` dosyasındaki `ika` bölümünden değişir.
 Alan adları `gunluk_kayip_yuzde` ve `tepeden_dusus_yuzde` adlarıdır.
+
+## Nöbetçi
+
+Nöbetçi, panelin kurallarını sunucuda 7/24 çalıştıran küçük bir programdır.
+Nöbetçi panelin kural kodunu aynen kullanır. Bu yüzden panel ile nöbetçi aynı kararı verir.
+
+- Nöbetçi Freqtrade'i 5 saniyede bir okur.
+- Nöbetçi bir sorun görünce kuralı çalıştırır.
+- Nöbetçi yalnız riski azaltan işi gönderir. Nöbetçi yeni alımı durdurur, coini dondurur ve işlemi yeniden okutur.
+- Nöbetçi satış göndermez ve alım açmaz. Satış kararı panelde hesap sahibini bekler.
+- Nöbetçi borsa anahtarını görmez.
+
+Panel kuralları, ayarları ve coin sınırlarını nöbetçiye gönderir.
+
+1. Panel bağlanınca nöbetçiye bakar.
+2. Nöbetçide kayıt yoksa panel kaydı kendisi gönderir.
+3. Siz bir kuralı ya da ayarı değiştirince panel yeni kaydı gönderir.
+4. Nöbetçide başka bir cihazın kaydı varsa panel kaydı ezmez. Panel "Bağlantı" sayfasında bir düğme gösterir.
+
+Nöbetçinin adresi Freqtrade adresinin altındaki `/ika` yoludur. Sunucu yöneticisi yolu şu komutla açar:
+
+```bash
+tailscale serve --bg --https=8443 --set-path /ika http://127.0.0.1:18091
+```
+
+Nöbetçi her istekte Freqtrade oturum anahtarını ister. Nöbetçinin ayrı parolası yoktur.
+Nöbetçi kaydını `/opt/ika-freqtrade/nobetci-veri` klasöründe saklar.
+
+Panel ile nöbetçi aynı anda çalışabilir. İkisi de işten önce durumu yeniden okur.
+İkisi aynı anda aynı coini dondurursa iki kilit oluşabilir. Panel kilidi açarken ikisini de açar.
 
 ## Geçmiş veriyle deneme
 

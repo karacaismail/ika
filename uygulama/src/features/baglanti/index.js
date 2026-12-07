@@ -8,9 +8,27 @@ import * as ui from '../../ui/index.js';
 import { liveView, detectEvents, settingEvents } from '../../domain/live-events.js';
 import { liveRule, liveReact, liveResolve, liveDraft } from '../../domain/live-rules.js';
 import { liveKey, makeBackup, readBackup } from '../../domain/live-store.js';
+import { nobetPaketi, imza } from '../../domain/nobet.js';
 import { LIVE_COMMANDS, liveCommand, commandReport, staleGap } from '../../domain/live.js';
 
 const POLL_MS = 5000;
+// Panel nöbetçinin durumunu bu aralıkla okur.
+const NOBET_MS = 30000;
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const iki = n => String(n).padStart(2, '0');
+const zaman = ms => { const d = new Date(ms); return d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + iki(d.getHours()) + ':' + iki(d.getMinutes()); };
+
+/* Nöbetçi bölümü. Nöbetçi sunucuda 7/24 çalışır. Bölüm nöbetçinin durumunu ve son işlerini gösterir. */
+function nobetView(f) {
+  const nb = f.nb, d = nb.d;
+  if (nb.var !== true || !d) return ui.Section({ id: 'bg5', title: '7/24 nöbetçi', body: html`<p>${nb.var === null ? 'Panel nöbetçiyi arıyor.' : 'Panel sunucuda nöbetçi bulamadı. Kurallar yalnız bu panel açıkken çalışır.'}</p>` });
+  const ayni = d.imza === nb.imza, rows = Array.isArray(d.kayit) ? d.kayit.slice(0, 8) : [];
+  return ui.Section({ id: 'bg5', title: '7/24 nöbetçi', body: html`<p>Nöbetçi sunucuda çalışır. Nöbetçi kuralları panel kapalıyken de çalıştırır.</p>
+${ui.FactList({ items: [['Durum', d.okuma === 'ok' ? 'Nöbetçi çalışıyor ve Freqtrade\'i okuyor.' : 'Nöbetçi çalışıyor ama Freqtrade\'i okuyamıyor.'], ['Son okuma', d.sonOkuma ? zaman(d.sonOkuma) : 'Henüz okuma yok'],
+    ['Kurallar', ayni ? 'Nöbetçideki kurallar bu tarayıcıdaki kurallarla aynı.' : 'Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı.'], ['Bekleyen karar', String(d.bekleyen || 0)]] })}
+${ayni ? '' : html`<p class="small soft">Başka bir cihazdan kural göndermiş olabilirsiniz. Düğmeye basarsanız nöbetçi bu tarayıcıdaki kuralları kullanır.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Bu tarayıcıdaki kuralları nöbetçiye gönder', act: 'nobet-gonder' })] })}`}
+${rows.length ? html`<h3>Nöbetçinin son kayıtları</h3><ul class="t-list">${rows.map(x => html`<li>${zaman(x.at)}. ${x.who}: ${x.text}</li>`)}</ul>` : html`<p class="small soft">Nöbetçi henüz bir kayıt yazmadı.</p>`}` });
+}
 // Ekranı değiştiren alanlar. "ftLast" her okumada değişir, bu yüzden sayılmaz.
 const sig = s => JSON.stringify([s.live, s.liveAlert, s.ftState, s.cash, s.coins, s.orders, { ...s.health, ftLast: 0 }, s.bot, s.ddPct, s.dayLossPct, s.profitSum, s.perf, s.closed && s.closed[0], s.blacklist, s.ftLocks]);
 const CONFIRM_WAIT_MS = 500, STOP_KEY = 'ika-canli-durdurma-v1';
@@ -31,11 +49,12 @@ function view(ctx, f) {
 ${ui.Section({ id: 'bg1', title: 'Bağlı sunucu', body: html`${ui.FactList({ items: [['Sunucu adresi', f.client.base], ['Borsa', i.exchange || 'Bilinmiyor'], ['İşlem türü', i.dryRun ? 'Sanal işlem. Freqtrade gerçek emir göndermiyor.' : 'Gerçek para. Freqtrade gerçek emir gönderir.'], ['Strateji', i.strategy || 'Bilinmiyor'], ['Freqtrade sürümü', i.version || 'Bilinmiyor']] })}
 ${f.down ? html`<div class="note-box" role="alert"><p><strong>Sunucuya ulaşılamıyor.</strong></p><p>Ekrandaki veri eski olabilir. Panel yeniden deniyor.</p></div>` : ''}
 ${ui.ButtonRow({ items: [ui.Button({ label: 'Bağlantıyı kes', act: 'baglanti-kes' })] })}` })}
+${nobetView(f)}
 ${ui.Section({ id: 'bg4', title: 'Freqtrade ayarı', body: html`<p>Panel Freqtrade'in ayar dosyasını değiştirmez. Dosyayı siz değiştirdiyseniz Freqtrade'e yeniden okutabilirsiniz.</p><p class="small soft">Freqtrade yeniden başlar. Yeni alım yeniden açılabilir. Panel önce onayınızı ister.</p>
 ${f.down ? '' : ui.ButtonRow({ items: [ui.Button({ label: 'Ayarı yeniden okut', act: 'ayar-okut', dialog: true })] })}` })}
 ${ui.Section({ id: 'bg3', title: 'Kayıt ve yedek', body: html`<p>Panel coin sınırlarını, ayarları, verdiğiniz kararları ve son 300 olayı bu tarayıcıda saklar. Sayfayı yenilerseniz kayıt geri gelir.</p><p>Panel bekleyen kararları saklamaz. Sorun sürüyorsa panel yeniden bağlanınca kararı yeniden sorar.</p><p>Her sunucunun kaydı ayrıdır. Kayıt başka tarayıcıda ya da başka cihazda görünmez. Kaydı taşımak için yedek dosyasını kullanın.</p><p>Yedek dosyasında sunucu adresi ve olay kaydı vardır. Parola ve oturum anahtarı yoktur.</p>
 ${ui.ButtonRow({ items: [ui.Button({ label: 'Yedek dosyasını indir', act: 'yedek-al' }), ui.Button({ label: 'Yedek dosyasından geri yükle', act: 'yedek-yukle' })] })}` })}
-${ui.Section({ id: 'bg2', title: 'Bu sürümün sınırı', body: html`<p>Satış, dondurma, durdurma ve yeniden başlatma düğmeleri gerçek iş yapar. Panel komutu Freqtrade'e gönderir.</p><p>Kurallar gerçek olaylarla çalışır. IKA yeni alımı kendi başına durdurabilir ve bir coinin alımını dondurabilir.</p><p>IKA satışı kendi başına göndermez. IKA satış için önce kararınızı sorar.</p><p>Kurallar yalnız bu panel açıkken çalışır.</p><p>Coin sınırları ve ayarlar panelin kendi kaydıdır. Bu kayıtlar Freqtrade'in ayarını değiştirmez.</p><p>Kuralları canlı bağlantıda da düzenlersiniz. Riski artıran kural değişikliği son onayınızı ister.</p>` })}`;
+${ui.Section({ id: 'bg2', title: 'Bu sürümün sınırı', body: html`<p>Satış, dondurma, durdurma ve yeniden başlatma düğmeleri gerçek iş yapar. Panel komutu Freqtrade'e gönderir.</p><p>Kurallar gerçek olaylarla çalışır. IKA yeni alımı kendi başına durdurabilir ve bir coinin alımını dondurabilir.</p><p>IKA satışı kendi başına göndermez. IKA satış için önce kararınızı sorar.</p>${f.nb.var === true ? html`<p>Kurallar panel kapalıyken de çalışır. Kuralları sunucudaki nöbetçi çalıştırır.</p><p>Nöbetçi de satışı kendi başına göndermez. Satış kararı panelde sizi bekler.</p>` : html`<p>Kurallar yalnız bu panel açıkken çalışır.</p>`}<p>Coin sınırları ve ayarlar panelin kendi kaydıdır. Bu kayıtlar Freqtrade'in ayarını değiştirmez.</p><p>Kuralları canlı bağlantıda da düzenlersiniz. Riski artıran kural değişikliği son onayınızı ister.</p>` })}`;
   }
   const d = f.draft;
   return html`${ui.PageHeader({ title: 'Bağlantı', back, lead: html`<p class="soft">Panel şu an örnek veriyle çalışıyor. Gerçek veriyi görmek için işlem sunucusuna bağlanın.</p>` })}${note}
@@ -50,7 +69,7 @@ ${ui.Section({ id: 'bg2', title: 'Bağlanmadan önce', body: html`<ul class="t-l
 }
 
 export class BaglantiFeature extends Feature {
-  constructor(client) { super(); this.client = client; this.err = ''; this.note = ''; this.busy = false; this.down = false; this.connecting = false; this.timer = 0; this.run = 0; this.stale = false; this.sending = false; this.epoch = 0; this.backlog = []; this.draining = false; this.draft = { base: client.base, user: '' }; }
+  constructor(client) { super(); this.client = client; this.err = ''; this.note = ''; this.busy = false; this.down = false; this.connecting = false; this.timer = 0; this.run = 0; this.stale = false; this.sending = false; this.epoch = 0; this.backlog = []; this.draining = false; this.draft = { base: client.base, user: '' }; this.nb = { var: null, d: null, at: 0, imza: '', esas: null, busy: false }; }
   views() { return { baglanti: ctx => view(ctx, this) }; }
   /* Üst çubuk bağlantının durumunu buradan okur. */
   state() { return { down: this.down, connecting: this.connecting }; }
@@ -114,6 +133,7 @@ export class BaglantiFeature extends Feature {
     else if (by === 'IKA' && !this.repaused && (s.ddPct >= s.params.drawdown || s.dayLossPct >= s.params.dayLoss)) { this.repaused = true; this.backlog.push({ plan: REPAUSE, text: 'yeni alımı yeniden durdurma' }); }
     if (was || news || this.stale || sig(model.s) !== before) this.paint();
     model.saveLive();
+    this.nobet();
     // Bağlantı yokken bekleyen olay şimdi kurala gider.
     this.drain();
   }
@@ -322,6 +342,30 @@ export class BaglantiFeature extends Feature {
     }
     location.reload();
   }
+  /* Panel nöbetçinin durumunu okur. Kurallar bu tarayıcıda değiştiyse panel yeni kaydı nöbetçiye gönderir.
+     Nöbetçide hiç kayıt yoksa panel kaydı ilk kez gönderir. "force" düğmeden gelen istektir.
+     Nöbetçinin hatası Freqtrade bağlantısını etkilemez. */
+  async nobet(force = false) {
+    const nb = this.nb, { model } = this.app, ctx = this.app.ctx;
+    if (nb.busy || !model.live) return;
+    const paket = nobetPaketi(ctx.E, model.s, this.client.base), im = imza(paket), now = Date.now();
+    if (nb.esas === null) nb.esas = im;
+    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0]]]), eski = gor();
+    if (!force && !changed && now - nb.at < NOBET_MS) { nb.imza = im; return; }
+    nb.busy = true; nb.at = now;
+    try {
+      let d = await this.client.side('GET', '/ika/durum');
+      if (!d || d.v !== 1) throw Object.assign(new Error('http'), { kind: 'http', status: 404 });
+      if (!d.imza || changed || force) { await this.client.side('PUT', '/ika/kayit', paket); nb.esas = im; d = await this.client.side('GET', '/ika/durum'); }
+      nb.var = true; nb.d = d;
+      if (force) ctx.toast('Kurallar nöbetçiye gönderildi.');
+    } catch (e) {
+      // Nöbetçi kurulu değilse adres yoktur. Geçici hatada son bilinen durum ekranda kalır.
+      if (nb.var !== true || (e && e.kind === 'http' && e.status === 404)) { nb.var = false; nb.d = null; }
+      if (force) ctx.toast(e && e.kind === 'http' && e.status === 400 ? 'Nöbetçi bu kuralları kabul etmedi.' + (e.detail ? ' Neden: ' + e.detail : '') : 'Nöbetçiye ulaşılamadı. Kurallar gönderilmedi.');
+    } finally { nb.imza = im; nb.busy = false; }
+    if (gor() !== eski) this.paint();
+  }
   async send(c) {
     try { return await this.client.request(c.method, c.path, c.body, { timeout: c.timeout }); }
     catch (e) { if (c.alt && e.kind === 'http' && (e.status === 404 || e.status === 405)) return this.client.request(c.method, c.alt, c.body, { timeout: c.timeout }); throw e; }
@@ -354,6 +398,7 @@ export class BaglantiFeature extends Feature {
       'yedek-al': () => { if (this.app.model.live) this.backup(); },
       'yedek-yukle': (a, el) => { if (this.app.model.live) this.pick(el); },
       'yedek-onay': () => { this.restore(); },
+      'nobet-gonder': () => { if (this.app.model.live) this.nobet(true); },
       // Onay düğmesi yalnız canlı bağlantıda iş yapar. İşi "command" yürütür.
       'canli-onay': (a, el, ctx) => { ctx.dialog.close(); },
       // Bu üç iş yalnız canlı bağlantıda vardır. Komutu "command" gönderir.

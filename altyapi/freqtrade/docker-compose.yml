@@ -18,3 +18,27 @@ services:
       --strategy IkaStrateji
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+
+  # Nöbetçi panelin kurallarını 7/24 çalıştırır. Nöbetçi Freqtrade ile yalnız kabın içinden konuşur.
+  # Nöbetçi borsa anahtarını görmez. Yalnız Freqtrade'in kullanıcı adını ve parolasını alır.
+  nobetci:
+    image: node:22-alpine
+    restart: unless-stopped
+    container_name: ika-nobetci
+    depends_on: [freqtrade]
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:18091:8081"
+    volumes:
+      - ./nobetci:/uygulama:ro
+      - ./nobetci-veri:/veri
+    environment:
+      FREQTRADE__API_SERVER__USERNAME: ${FREQTRADE__API_SERVER__USERNAME}
+      FREQTRADE__API_SERVER__PASSWORD: ${FREQTRADE__API_SERVER__PASSWORD}
+      IKA_FT_ADRES: http://freqtrade:8080
+      IKA_ORIGIN: https://para.karacaismail.com
+      TZ: Europe/Istanbul
+    command: ["node", "/uygulama/ika-nobetci.mjs"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]

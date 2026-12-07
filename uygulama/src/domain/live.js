@@ -12,7 +12,7 @@ export const LIVE_ALLOWED = new Set(['sell', 'acil', 'acil-pick', 'filter', 'his
   // Sınır ve ayar panelin kendi kaydıdır. Bu düğmeler pencere açar ya da formu değiştirir.
   // Kural panelin kendi kaydıdır. Düzenleme düğmeleri pencere açar. Kaydı motor "liveRule" yoluna verir.
   'rule-dialog', 'edit-visual', 'rule-copy', 'cs-open', 'cs-pick', 'r-op', 'r-neg', 'r-bool', 'r-add-leaf', 'r-add-group', 'r-del', 'r-level', 'r-act', 'r-enabled', 'r-save', 'r-remove',
-  'rule-level', 'rule-level-clear', 'durum-odak', 'raise', 'focus-param', 'defaults', 'draft-reset', 'draft-review', 'draft-save', 'yedek-al', 'yedek-yukle', 'yedek-onay']);
+  'rule-level', 'rule-level-clear', 'durum-odak', 'raise', 'focus-param', 'defaults', 'draft-reset', 'draft-review', 'draft-save', 'yedek-al', 'yedek-yukle', 'yedek-onay', 'nobet-gonder']);
 export const liveBlocked = (model, act) => !!model.live && !LIVE_ALLOWED.has(act);
 /* Canlı bağlantıda Freqtrade'e komut gönderen işler. Bu işler örnek veriyi değiştirmez. */
 export const LIVE_COMMANDS = new Set(['karar', 'canli-onay', 'sell-go', 'acil-ok', 'acil-do', 'acil-go', 'lock', 'unlock', 'resume', 'lower', 'lower-go', 'raise-go', 'kara-al', 'kara-cikar', 'ayar-okut']);

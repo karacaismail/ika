@@ -72,6 +72,16 @@ export class FreqtradeClient {
     // Okuma isteğinde bozuk cevap hatadır. Komutta iş yapılmıştır, cevap boş sayılır.
     return r.json().catch(() => { if (method === 'GET') throw fail('http', r.status); return null; });
   }
+  /* Sunucudaki yan servise istek. Örneğin nöbetçi. Bu istek oturumu kapatmaz ve anahtarı yenilemez.
+     Böylece yan servisin hatası Freqtrade bağlantısını bozmaz. */
+  async side(method, path, body) {
+    if (!this.connected || !this.access) throw fail('auth');
+    let r;
+    try { r = await this.fetch(this.base + path, { method, headers: { Authorization: 'Bearer ' + this.access, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); }
+    catch (e) { throw fail('net'); }
+    if (!r.ok) throw fail('http', r.status, await detailOf(r));
+    return r.json().catch(() => { throw fail('http', r.status); });
+  }
   get(path) { return this.request('GET', path); }
   post(path, body) { return this.request('POST', path, body); }
   del(path) { return this.request('DELETE', path); }

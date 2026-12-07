@@ -273,3 +273,16 @@ Testler `canli-sonuc.test.mjs` ve `canli-kalan.test.mjs` dosyalarındadır.
 - Kurallar başka sekmede değişirse `main.js` canlıda sayfayı yeniler.
 
 Testler `canli-kural-kayit.test.mjs` dosyasındadır.
+
+## Nöbetçi
+
+Nöbetçi, kuralları sunucuda 7/24 çalıştırır. Kod `nobetci/` klasöründedir.
+
+- `nobetci/cekirdek.js` panelin `domain/` kodunu kullanır. Nöbetçi olayı `detectEvents` ile bulur ve kuralı `liveReact` ile seçer.
+- Nöbetçi `/forceexit`, `/start` ve `DELETE` isteği göndermez. Plan böyle bir iş taşırsa nöbetçi o işi atlar.
+- `nobetci/sunucu.js` iki adres verir: `GET /durum` ve `PUT /kayit`. Her istek Freqtrade oturum anahtarını taşır.
+- `domain/nobet.js` panel ile nöbetçinin ortak parçasıdır. Paketi kurar ve paketin imzasını hesaplar.
+- Panel tarafı `features/baglanti` içindeki `nobet` işlevidir. İstek `FreqtradeClient.side` ile gider.
+- `side` isteği oturumu kapatmaz. Böylece nöbetçinin hatası Freqtrade bağlantısını bozmaz.
+- `uygulama/build-nobetci.mjs` nöbetçiyi tek dosyada toplar. `derle.sh` dosyayı `cikti/ika-nobetci.mjs` adıyla üretir.
+- Testler `nobetci.test.mjs` dosyasındadır.
