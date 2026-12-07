@@ -3,9 +3,11 @@
 # Kullanım: sh altyapi/gonder.sh <yayın klasörü> <sürüm>
 #           sh altyapi/gonder.sh --geri <sürüm>
 # Gereken ortam değişkenleri: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, SITE_DOMAIN.
-# DEPLOY_PORT boşsa 22 kullanılır. Sunucudaki kök klasör /srv/ika klasörüdür.
+# DEPLOY_PORT boşsa 22 kullanılır. DEPLOY_ROOT boşsa sunucudaki kök klasör /srv/ika olur.
 set -eu
-ROOT=/srv/ika
+ROOT="${DEPLOY_ROOT:-/srv/ika}"
+# Klasör adı sunucuda komut gibi çalışmamalıdır.
+echo "$ROOT" | grep -Eq '^/[A-Za-z0-9_./-]+$' || { echo "Geçersiz klasör: $ROOT" >&2; exit 1; }
 KEEP=5
 for v in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS SITE_DOMAIN; do
   eval "x=\${$v:-}"; test -n "$x" || { echo "Eksik ayar: $v" >&2; exit 1; }
@@ -22,7 +24,7 @@ umask 077
 printf '%s\n' "$DEPLOY_SSH_KEY" > "$TMP/key"
 printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$TMP/known_hosts"
 # Sunucunun kimliği kayıtlı kimlikle aynı olmalıdır. Bilinmeyen sunucuya bağlanılmaz.
-SSH="ssh -i $TMP/key -p $PORT -o UserKnownHostsFile=$TMP/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15"
+SSH="ssh -i $TMP/key -p $PORT -o UserKnownHostsFile=$TMP/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15"
 DEST="$DEPLOY_USER@$DEPLOY_HOST"
 
 if [ "$GERI" = 0 ]; then

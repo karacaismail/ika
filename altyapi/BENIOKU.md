@@ -93,6 +93,28 @@ Depo sahibi şu iki değişkeni de yazar:
 
 `DEPLOY_ENABLED` değeri `true` olmadan siteye hiçbir şey gitmez. Testler yine çalışır.
 
+## Sunucuda Caddy zaten çalışıyorsa
+
+İkinci bir Caddy kurulmaz. İkinci Caddy aynı kapıları ister ve çalışan siteleri bozar.
+
+Sunucu yöneticisi bu durumda `kur.sh` betiğini `IKA_SERVIS=hayir` değeriyle çalıştırır. Betik o zaman yalnız kullanıcıyı ve klasörü hazırlar.
+
+Sunucu yöneticisi sonra `mevcut-caddy.ornek` dosyasını mevcut Caddy'nin site klasörüne kopyalar. Sunucu yöneticisi dosyadaki adresi ve klasörü düzeltir.
+
+Sunucu yöneticisi en son Caddy'ye ayarı yeniden okutur. Bu işlem öteki siteleri kesmez.
+
+Site klasörü `/srv/ika` değilse depo sahibi `DEPLOY_ROOT` değişkenine klasörü yazar.
+
+## SSH kapısı internete kapalıysa
+
+GitHub sunucuya Tailscale ağından bağlanır. Güvenlik duvarında yeni kapı açılmaz.
+
+1. Tailscale yöneticisi erişim kurallarına `tag:ci` etiketini ekler.
+2. Tailscale yöneticisi bu etiket için bir "OAuth client" üretir. İzin olarak "Auth Keys" yazma izni yeter.
+3. Depo sahibi iki gizli değeri `production` ortamına yazar: `TS_OAUTH_CLIENT_ID` ve `TS_OAUTH_SECRET`.
+4. Depo sahibi `DEPLOY_TAILSCALE` değişkenine `true` yazar.
+5. Depo sahibi `DEPLOY_HOST` değerine sunucunun Tailscale adresini yazar.
+
 ## Kabul denetimi
 
 Sunucu yöneticisi kurulumdan sonra şunları denetler:

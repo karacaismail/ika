@@ -85,6 +85,14 @@ jobs:
         with:
           name: site
           path: site
+      # Sunucunun SSH kapısı internete kapalıysa GitHub sunucuya Tailscale ağından bağlanır.
+      - name: Tailscale ağına bağlan
+        if: vars.DEPLOY_TAILSCALE == 'true'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
       - name: Sunucuya gönder ve sürümü değiştir
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -93,4 +101,5 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+          DEPLOY_ROOT: ${{ vars.DEPLOY_ROOT }}
         run: sh altyapi/gonder.sh ./site "${GITHUB_SHA}"
