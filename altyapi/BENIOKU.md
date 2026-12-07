@@ -111,7 +111,11 @@ Bu yolda gizli değer yoktur. Tailscale, GitHub'ın `production` ortamı için v
 1. Tailscale yöneticisi `tag:ci` etiketini açar.
 2. Tailscale yöneticisi "Trust credentials" sayfasında "OpenID Connect" türünde bir kayıt açar.
 3. Tailscale yöneticisi "Issuer" alanında "GitHub" seçer.
-4. Tailscale yöneticisi "Subject" alanına `repo:<sahip>/<depo>:environment:production` yazar.
+4. Tailscale yöneticisi "Subject" alanına GitHub'ın bu depo için verdiği kimliği yazar. Kimliğin sonu `:environment:production` olur.
+
+   Kimliğin başını şu komut gösterir: `gh api repos/<sahip>/<depo>/actions/oidc/customization/sub`
+
+   Yeni depolarda kimliğin başı sayı da taşır. Örnek: `repo:sahip@123/depo@456:environment:production`
 5. Tailscale yöneticisi yalnız "Auth Keys" yazma iznini ve `tag:ci` etiketini seçer.
 6. Depo sahibi kaydın iki kimliğini `production` ortamının değişkenlerine yazar: `TS_OAUTH_CLIENT_ID` ve `TS_AUDIENCE`.
 7. Depo sahibi `DEPLOY_TAILSCALE` değişkenine `true` yazar.
