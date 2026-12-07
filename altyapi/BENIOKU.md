@@ -106,11 +106,16 @@ Site klasörü `/srv/ika` değilse depo sahibi `DEPLOY_ROOT` değişkenine klas�
 
 GitHub sunucuya Tailscale ağından bağlanır. Güvenlik duvarında yeni kapı açılmaz.
 
-1. Tailscale yöneticisi erişim kurallarına `tag:ci` etiketini ekler.
-2. Tailscale yöneticisi bu etiket için bir "OAuth client" üretir. İzin olarak "Auth Keys" yazma izni yeter.
-3. Depo sahibi iki gizli değeri `production` ortamına yazar: `TS_OAUTH_CLIENT_ID` ve `TS_OAUTH_SECRET`.
-4. Depo sahibi `DEPLOY_TAILSCALE` değişkenine `true` yazar.
-5. Depo sahibi `DEPLOY_HOST` değerine sunucunun Tailscale adresini yazar.
+Bu yolda gizli değer yoktur. Tailscale, GitHub'ın `production` ortamı için verdiği kimliğe güvenir.
+
+1. Tailscale yöneticisi `tag:ci` etiketini açar.
+2. Tailscale yöneticisi "Trust credentials" sayfasında "OpenID Connect" türünde bir kayıt açar.
+3. Tailscale yöneticisi "Issuer" alanında "GitHub" seçer.
+4. Tailscale yöneticisi "Subject" alanına `repo:<sahip>/<depo>:environment:production` yazar.
+5. Tailscale yöneticisi yalnız "Auth Keys" yazma iznini ve `tag:ci` etiketini seçer.
+6. Depo sahibi kaydın iki kimliğini `production` ortamının değişkenlerine yazar: `TS_OAUTH_CLIENT_ID` ve `TS_AUDIENCE`.
+7. Depo sahibi `DEPLOY_TAILSCALE` değişkenine `true` yazar.
+8. Depo sahibi `DEPLOY_HOST` değerine sunucunun Tailscale adresini yazar.
 
 ## Kabul denetimi
 

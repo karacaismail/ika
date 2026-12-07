@@ -74,6 +74,10 @@ jobs:
     environment:
       name: production
       url: https://${{ vars.SITE_DOMAIN }}
+    permissions:
+      contents: read
+      # Tailscale bağlantısı GitHub'dan kimlik belgesi ister.
+      id-token: write
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -88,11 +92,13 @@ jobs:
       # Sunucunun SSH kapısı internete kapalıysa GitHub sunucuya Tailscale ağından bağlanır.
       - name: Tailscale ağına bağlan
         if: vars.DEPLOY_TAILSCALE == 'true'
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@v4
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          # Gizli değer yoktur. Tailscale, GitHub'ın bu ortam için verdiği kimliğe güvenir.
+          oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
           tags: tag:ci
+          ping: ${{ secrets.DEPLOY_HOST }}
       - name: Sunucuya gönder ve sürümü değiştir
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
