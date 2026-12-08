@@ -93,6 +93,25 @@ test('özet: para başlangıçla karşılaştırılır, açık işlemin kazancı
   assert.equal(vm(canli({ startCapital: null })).money.startText, 'Başlangıç parası okunamadı.');
 });
 
+test('özet: "Paranız" bugün kapanan işlemlerin sonucunu yazar, okunamayan sonucu uydurmaz', () => {
+  const k = vm(canli({ dayGain: { abs: 2.4, count: 3 } })).money;
+  assert.equal(k.dayGain, true); assert.equal(k.dayText, 'Bugün kapanan 3 işlemin sonucu 2,4 USDT kazanç.');
+  const z = vm(canli({ dayGain: { abs: -1.5, count: 1 } })).money;
+  assert.equal(z.dayGain, false); assert.equal(z.dayText, 'Bugün kapanan 1 işlemin sonucu 1,5 USDT zarar.');
+  // Sunucu işlem sayısını vermediyse cümle sayı uydurmaz.
+  assert.equal(vm(canli({ dayGain: { abs: 2.4, count: null } })).money.dayText, 'Bugün kapanan işlemlerin sonucu 2,4 USDT kazanç.');
+  const y = vm(canli({ dayGain: { abs: 0, count: 0 } })).money;
+  assert.equal(y.dayGain, null); assert.equal(y.dayText, 'Bugün kapanan işlem yok.');
+  const o = vm(canli({ dayGain: null })).money;
+  assert.equal(o.dayGain, null); assert.equal(o.dayText, 'Bugünkü kazanç okunamadı.');
+  // Açık işlemler bu sayıya girmez. Gün botun saatine göre başlar. Sayfa ikisini de söyler.
+  assert.match(k.dayNote, /^Açık işlemler bu sayıya girmez\. Gün saat \d\d[.:]\d\d olunca yeniden başlar\.$/);
+  // Örnek veride bugünkü kazanç satırı yoktur.
+  const or = vm(model(), null).money; assert.equal(or.dayText, ''); assert.equal(or.dayNote, '');
+  globalThis.IkaW3 ??= new Proxy({}, { get: () => () => '' });
+  assert.match(String(ozetView({ model: canli({ dayGain: { abs: 2.4, count: 3 } }), conn: () => ({ nb: NB }), now: NOW })), /data-bugun[^>]*>.*Bugün kapanan 3 işlemin sonucu 2,4 USDT kazanç\./s);
+});
+
 test('özet: "Siz yokken olanlar" nöbetçinin son üç kaydını gösterir, nöbetçi yoksa panelin kaydını gösterir', () => {
   const f = vm(canli()).feed;
   assert.equal(f.source, 'nobetci'); assert.equal(f.items.length, 3); assert.match(f.items[0].text, /BTC satışı/);

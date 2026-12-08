@@ -64,7 +64,12 @@ export class OzetViewModel {
         text: r === 0 ? 'Kazanç ya da zarar yok.' : 'Yüzde ' + nf1(Math.abs(r)) + ' ' + yon(r) + '.' + (abs != null ? ' Yaklaşık ' + nf1(Math.abs(abs)) + ' USDT.' : ''),
         guard: t.onExch === true ? 'Koruyucu satış emri borsada.' : t.onExch === false ? 'Koruyucu satış emri borsada görünmüyor.' : 'Koruyucu satış emri ölçülemedi.', bare: t.onExch === false };
     });
-    this.money = { total, cash: s.cash, startText, trades, tradeText: trades.length ? trades.length + ' işlem açık.' : 'Açık işlem yok.' };
+    // Bugünkü kazanç yalnız bugün kapanan işlemleri sayar. Bot günü UTC gece yarısında başlatır. Sayfa bu saati yerel saatle yazar.
+    const g = s.dayGain, dayOn = s.live, gun = new Date(now);
+    const dayText = !dayOn ? '' : !g ? 'Bugünkü kazanç okunamadı.' : g.count === 0 || (g.count == null && g.abs === 0) ? 'Bugün kapanan işlem yok.'
+      : 'Bugün kapanan ' + (g.count ? g.count + ' işlemin' : 'işlemlerin') + ' sonucu ' + nf1(Math.abs(g.abs)) + ' USDT ' + yon(g.abs) + '.';
+    const dayNote = dayOn ? 'Açık işlemler bu sayıya girmez. Gün saat ' + saat(Date.UTC(gun.getUTCFullYear(), gun.getUTCMonth(), gun.getUTCDate())) + ' olunca yeniden başlar.' : '';
+    this.money = { total, cash: s.cash, startText, dayText, dayNote, dayGain: dayOn && g && g.abs !== 0 && g.count !== 0 ? g.abs > 0 : null, trades, tradeText: trades.length ? trades.length + ' işlem açık.' : 'Açık işlem yok.' };
 
     // 4. Siz yokken olanlar. Nöbetçi varsa onun kaydı, yoksa panelin kaydı.
     if (nb) this.feed = { source: 'nobetci', empty: 'Nöbetçi henüz bir kayıt yazmadı.', items: (Array.isArray(nb.kayit) ? nb.kayit : []).slice(0, 3).map(x => ({ meta: 'Saat ' + saat(x.at) + '. ' + x.who + '.', text: x.text })) };
@@ -94,7 +99,7 @@ export function ozetView(ctx) {
 ${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w => html`<li>${w}</li>`)}</ul>` : ''}` });
   const next = ui.Section({ id: 'o2', title: 'Şimdi yapılacak iş', cls: 'u-next', body: nextBody(vm.next) });
   const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)}<span class="unit">USDT</span></p>
-${p.startText ? html`<p>${p.startText}</p>` : ''}<p class="small soft">Nakit ${nf(p.cash)} USDT. ${p.tradeText}</p>
+${p.startText ? html`<p>${p.startText}</p>` : ''}${p.dayText ? html`<p data-bugun>${tone(p.dayGain, p.dayText)}</p><p class="small soft">${p.dayNote}</p>` : ''}<p class="small soft">Nakit ${nf(p.cash)} USDT. ${p.tradeText}</p>
 ${p.trades.length ? html`<ul class="t-facts" data-islemler>${p.trades.map(t => html`<li><span class="k">${ui.CoinName({ id: t.coin, text: t.coin })}</span>${tone(t.gain, t.text)}<span class="small ${t.bare ? 'loss' : 'soft'}">${t.guard}</span></li>`)}</ul>` : ''}
 ${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler', variant: 'quiet' })] })}` });
   const feed = ui.Section({ id: 'o4', title: 'Siz yokken olanlar', body: html`<p class="small soft">${vm.feed.source === 'nobetci' ? 'Bu kayıtları sunucudaki nöbetçi yazdı.' : 'Bu kayıtları bu tarayıcıdaki panel yazdı.'}</p>${ui.Feed({ items: vm.feed.items, empty: vm.feed.empty })}${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Bütün kaydı gör', href: vm.feed.source === 'nobetci' ? '#baglanti' : '#gecmis', variant: 'quiet' })] })}` });

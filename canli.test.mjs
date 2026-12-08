@@ -156,6 +156,16 @@ test('canlı veri: kayıp ve düşüş yüzdeleri Freqtrade\'den gelir', () => {
   assert.equal(live({ daily: { data: [{ rel_profit: 0.02 }] } }).dayLossPct, 0, 'kârlı gün kayıp sayılmaz');
 });
 
+test('canlı veri: bugün kapanan işlemlerin sonucu Freqtrade\'den gelir, okunamazsa boş kalır', () => {
+  assert.deepEqual(live().dayGain, { abs: -1.5, count: 1 });
+  assert.deepEqual(live({ daily: { data: [{ abs_profit: 2.345, trade_count: 3 }] } }).dayGain, { abs: 2.35, count: 3 });
+  assert.deepEqual(live({ daily: { data: [{ abs_profit: 0 }] } }).dayGain, { abs: 0, count: null });
+  // Sunucu sayıyı vermezse panel sıfır yazmaz.
+  assert.equal(live({ daily: { data: [{ rel_profit: 0.02 }] } }).dayGain, null);
+  assert.equal(live({ daily: null }).dayGain, null);
+  assert.equal(live({ daily: { data: [] } }).dayGain, null);
+});
+
 test('canlı veri: açık emirler emir listesine gelir', () => {
   const st = snap(); st.status[0].orders.push({ pair: 'BTC/USDT', order_id: 'x9', status: 'open', amount: 0.0003, filled: 0.0001, safe_price: 101000, cost: 30.3, ft_order_side: 'sell', order_type: 'limit', is_open: true, order_timestamp: NOW - 60_000 });
   const s = E.initialState(); applyLive(E, s, st);

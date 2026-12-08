@@ -11,7 +11,7 @@ const DATA = () => ({
   whitelist: { whitelist: ['BTC/USDT', 'ETH/USDT'] },
   locks: { lock_count: 0, locks: [] },
   profit: { current_drawdown: 0.031 },
-  daily: { data: [{ rel_profit: -0.012 }] },
+  daily: { data: [{ abs_profit: -1.2, rel_profit: -0.012, trade_count: 2 }] },
 });
 // Deneme değerleri. Gerçek bir hesaba ait değildir.
 const USER = 'deneme', PASS = 'deneme-parola';
@@ -970,6 +970,8 @@ test('özet: canlı bağlantıda mod, nöbetçi, para ve kuralın sonucu ilk say
   // Sahte sunucu gerçek parayla çalışır. Sayfa bunu açıkça yazar.
   await expect(b.locator('[data-mod="gercek"]')).toContainText('Gerçek para. Emirler gerçek parayla gider.');
   await expect(b).toContainText('Nöbetçi çalışıyor.');
+  await expect(b.locator('[data-bugun]')).toHaveText('Bugün kapanan 2 işlemin sonucu 1,2 USDT zarar.');
+  await expect(b).toContainText('Açık işlemler bu sayıya girmez.');
   await expect(b).toContainText('Bu kayıtları sunucudaki nöbetçi yazdı.');
   await expect(b).toContainText('Kural K03 için iş gönderildi: yeni alımı durdurma.');
   await expect(b.locator('[data-kanit-ozet="kotu"]')).toHaveText('Alım kuralı geçmiş denemede kazandırmadı.');

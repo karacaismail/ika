@@ -319,4 +319,10 @@ Sayfaya yeni parça eklemeyin. Yeni bilgi bu altı parçadan birine girer ya da 
 
 Uyarı ayrı parça değildir. Uyarı yalnız sorun varken birinci parçanın içinde görünür.
 
+"Paranız" parçası bugünkü kazancı da yazar. Bu sayı yalnız bugün kapanan işlemleri sayar. Açık işlemler bu sayıya girmez.
+
+Panel bu sayıyı Freqtrade'in günlük özetinden okur. Freqtrade günü UTC saatiyle gece yarısında başlatır. Sayfa bu saati tarayıcının yerel saatiyle yazar.
+
+Sunucu sayıyı vermezse sayfa "Bugünkü kazanç okunamadı." yazar. Sayfa sıfır yazmaz.
+
 "Durum" sayfası "Diğer" bölümünün altındadır.

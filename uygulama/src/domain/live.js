@@ -160,6 +160,8 @@ export function applyLive(E, s, snap) {
   s.ddPct = r1((num(profit.current_drawdown) ? profit.current_drawdown : 0) * 100);
   const day = (Array.isArray(daily.data) ? daily.data : [])[0];
   s.dayLossPct = day && num(day.rel_profit) && day.rel_profit < 0 ? r1(-day.rel_profit * 100) : 0;
+  // Bugün kapanan işlemlerin sonucu. Sunucu sayıyı vermezse değer boş kalır ve panel sıfır yazmaz.
+  s.dayGain = day && num(day.abs_profit) ? { abs: r2(day.abs_profit), count: num(day.trade_count) ? day.trade_count : null } : null;
 
   // Kara liste ve Freqtrade'in kendi kilitleri. Okunamayan liste boş liste sayılmaz.
   s.blacklist = snap.blacklist && Array.isArray(snap.blacklist.blacklist) ? snap.blacklist.blacklist.filter(x => typeof x === 'string' && x) : null;
