@@ -79,7 +79,7 @@ export class Nobetci {
     if (karar === 'onayla') {
       const a = this.goz ? this.goz.dis(this.now()).aday : null;
       if (!a || a.coin !== coin) return bad('Bu coin şu an aday değil.');
-      if (this.onayli.includes(coin)) return bad('Bu coin zaten listede.');
+      if (this.onayli.includes(coin) || (this.izlenen && this.izlenen.has(coin))) return bad('Bu coin zaten listede.');
       if (this.onayli.length >= ONAY_MAX) return bad('Onayla eklenen coin sayısı sınırda.');
       if (!yaz([...this.onayli, coin])) return bad('Coin dosyaya yazılamadı.');
       this.onayli.push(coin); if (this.goz.atla) this.goz.atla(coin);

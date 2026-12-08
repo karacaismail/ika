@@ -324,9 +324,23 @@ test('aday: göz en çok işlem gören, bir yıldan eski ve işleme açık coini
   assert.equal(g.dis().aday.coin, 'SOL');
 });
 
+test('aday: göz coin listesini öğrenmeden aday aramaz', async () => {
+  let now = GUN; const st = { usdt: 1, titles: [], ilk: { BTCUSDT: GUN - 9 * YIL, XRPUSDT: GUN - 6 * YIL, SOLUSDT: GUN - 5 * YIL } };
+  const g = new Goz({ fetchFn: borsa(st), now: () => now });
+  await g.tazele();
+  assert.equal(g.dis().aday, null, 'liste bilinmeden aday çıkmaz');
+  // Liste gelince göz beklemeden arar. Listedeki coin aday olmaz.
+  g.izle(['BTC/USDT', 'XRP/USDT']); now += 20000; await g.tazele();
+  assert.equal(g.dis().aday.coin, 'SOL');
+  // Aday sonradan listeye girerse göz adayı bırakır.
+  g.izle(['BTC/USDT', 'XRP/USDT', 'SOL/USDT']);
+  assert.equal(g.dis().aday, null);
+});
+
 const ADAYLI = () => ({ at: 0, exchUp: true, exchDownMin: 0, usdt: 1, delist: [], aday: { coin: 'SOL', ageDays: 1900, spreadPct: 0.02 } });
-function adayKur(more = {}) {
+function adayKur({ aday, ...more } = {}) {
   const dis = ADAYLI(), dosya = { onay: null, atla: [] };
+  if (aday) dis.aday.coin = aday;
   const st = sahte(), n = kur(st, { goz: { izle() {}, atla: c => { dosya.atla.push(c); if (dis.aday && dis.aday.coin === c) dis.aday = null; }, dis: now => ({ ...dis, at: now }) }, yazOnay: p => { dosya.onay = p; }, ...more });
   return { st, n, dis, dosya };
 }
@@ -351,6 +365,13 @@ test('aday: onay coini dosyaya yazar, yalnız önerilen coin onaylanır', async 
   // Çıkarma coini dosyadan siler.
   assert.equal(n.coinKarar('SOL', 'cikar').ok, true); assert.deepEqual(dosya.onay, []);
   assert.equal(n.coinKarar('SOL', 'cikar').ok, false);
+});
+
+test('aday: listedeki coin onaylanmaz', async () => {
+  const { n, dosya } = adayKur({ aday: 'BTC' });
+  await n.tur();
+  assert.equal(n.coinKarar('BTC', 'onayla').ok, false);
+  assert.equal(dosya.onay, null);
 });
 
 test('aday: ret adayı atlar ve kayıt yeniden açılınca da hatırlanır', async () => {

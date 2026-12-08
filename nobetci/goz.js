@@ -86,7 +86,11 @@ export class Goz {
     finally { clearTimeout(t); }
   }
   /* Nöbetçi izlenen işlem çiftlerini verir. Göz satışları yalnız bu çiftlerde arar. Örnek: "BTC/USDT". */
-  izle(pairs) { this.ciftler = (Array.isArray(pairs) ? pairs : []).filter(p => typeof p === 'string' && /^[A-Z0-9]{2,15}\/[A-Z0-9]{2,10}$/.test(p)).slice(0, 30); }
+  izle(pairs) {
+    this.ciftler = (Array.isArray(pairs) ? pairs : []).filter(p => typeof p === 'string' && /^[A-Z0-9]{2,15}\/[A-Z0-9]{2,10}$/.test(p)).slice(0, 30);
+    // Aday listeye girdiyse artık aday değildir.
+    if (this.aday && this.ciftler.some(p => p.split('/')[0] === this.aday.coin)) this.aday = null;
+  }
   /* Atlanan coin yeniden önerilmez. Onaylanan ve reddedilen coin atlanır. */
   atla(coin) { this.atlanan.add(coin); if (this.aday && this.aday.coin === coin) this.aday = null; }
   /* Yeni coin adayı aranır. Aday en çok işlem gören, işleme açık ve en az bir yıllık coindir. Bu bilgi herkese açıktır. */
@@ -168,7 +172,8 @@ export class Goz {
         this.anahtar && is('islem') && this.islemOku(now).catch(() => {}),
       ]);
       // Aday arama çıkarma duyurusunu kullanır. Bu yüzden öbür okumalardan sonra çalışır.
-      if (is('aday')) await this.adayOku(now).catch(() => {});
+      // Göz coin listesini bilmeden aday aramaz. Yoksa listedeki coini önerebilir.
+      if (this.ciftler.length && is('aday')) await this.adayOku(now).catch(() => {});
     } finally { this.surer = false; }
   }
   /* Nöbetçinin ve panelin kullandığı özet. Eskiyen bilgi boş döner. */
