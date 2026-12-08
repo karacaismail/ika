@@ -9,6 +9,7 @@ import { liveView, detectEvents } from '../uygulama/src/domain/live-events.js';
 import { liveReact } from '../uygulama/src/domain/live-rules.js';
 import { importLive } from '../uygulama/src/domain/live-store.js';
 import { imza } from '../uygulama/src/domain/nobet.js';
+import { kanitOku } from '../uygulama/src/domain/kanit.js';
 export { imza };
 
 const KAYIT_MAX = 200, OLAY_MAX = 20, PAKET_MAX = 500000;
@@ -22,7 +23,8 @@ const spot = snap => { const m = snap && snap.config && snap.config.trading_mode
 
 export class Nobetci {
   /* "client" Freqtrade istemcisidir. "oku" ve "yaz" kaydı diskten okur ve diske yazar. */
-  constructor({ E, client, goz = null, oku = () => null, yaz = () => {}, yazOnay = () => {}, now = () => Date.now() }) {
+  constructor({ E, client, goz = null, oku = () => null, yaz = () => {}, yazOnay = () => {}, okuKanit = () => null, now = () => Date.now() }) {
+    this.okuKanit = okuKanit;
     this.E = E; this.client = client; this.goz = goz; this.yaz = yaz; this.yazOnay = yazOnay; this.now = now;
     // "onayli" sizin onayınızla eklenen coinlerdir. "atlanan" reddedilen adaylardır. "para" alım parasıdır.
     this.onayli = []; this.atlanan = {}; this.para = 'USDT';
@@ -64,9 +66,12 @@ export class Nobetci {
   }
 
   /* Panelin gördüğü özet. */
+  /* Alım kuralının geçmiş denemesi. Özeti sunucudaki betik yazar. Bozuk özet panele gitmez. */
+  kanit() { try { return kanitOku(this.okuKanit()); } catch (e) { return null; } }
+
   durum() {
     return { v: 1, okuma: this.okuma, sonOkuma: this.sonOkuma, imza: this.paket ? imza(this.paket) : '', kuralSurumu: this.s.rulesVersion, ayarSurumu: this.s.paramsVersion,
-      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.disAl(this.now()) : null, onayli: [...this.onayli], kayit: this.kayit.slice(0, 30) };
+      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.disAl(this.now()) : null, onayli: [...this.onayli], kanit: this.kanit(), kayit: this.kayit.slice(0, 30) };
   }
 
   /* Yeni coin için kararınız. Nöbetçi coini kendi başına eklemez. Bu iş yalnız panelden gelen kararla yapılır.

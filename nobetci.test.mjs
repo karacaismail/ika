@@ -446,3 +446,14 @@ test('nöbetçi sunucusu: anahtarı Freqtrade\'e sorar ve doğru anahtarı kısa
   assert.equal(n, 2);
   t = 31000; assert.equal(await d('iyi-anahtar'), true); assert.equal(n, 3);
 });
+
+test('nöbetçi: geçmiş denemenin özetini panele verir, bozuk özeti vermez', async () => {
+  const OZET = { v: 1, at: 2e12, from: 1e12, to: 1.9e12, pairs: ['BTC/USDT'], trades: 10, wins: 6, losses: 4, avgPct: -0.2, totalUsdt: -1, stakeUsdt: 20, startUsdt: 1000, marketPct: 50, ddPct: 1, stopN: 2, stopUsdt: -3 };
+  let dosya = JSON.stringify({ ...OZET, gizli: 'x' });
+  const n = kur(sahte(), { okuKanit: () => dosya });
+  assert.deepEqual(n.durum().kanit, OZET);
+  dosya = '{bozuk'; assert.equal(n.durum().kanit, null);
+  dosya = null; assert.equal(n.durum().kanit, null);
+  assert.equal(kur(sahte(), { okuKanit: () => { throw new Error('yok'); } }).durum().kanit, null);
+  assert.equal(kur(sahte()).durum().kanit, null);
+});

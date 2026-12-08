@@ -596,7 +596,7 @@ async function nobetci(page, ilk = {}) {
     if (req.headers().authorization !== 'Bearer A') return json(401, { error: 'Oturum geçerli değil.' });
     if (req.method() === 'PUT' && yol === '/ika/coin') { const p = req.postDataJSON(); (nb.coin = nb.coin || []).push(p); if (p.karar === 'onayla') { nb.onayli = [...(nb.onayli || []), p.coin]; if (nb.dis) nb.dis.aday = null; } if (p.karar === 'cikar') nb.onayli = (nb.onayli || []).filter(c => c !== p.coin); return json(200, { ok: true }); }
     if (req.method() === 'PUT' && yol === '/ika/kayit') { const p = req.postDataJSON(); nb.put.push(p); nb.imza = 'sunucu-' + nb.put.length; nb.son = p; return json(200, { ok: true, imza: nb.imza }); }
-    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, onayli: nb.onayli || [], kayit: nb.kayit });
+    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, onayli: nb.onayli || [], kanit: nb.kanit || null, kayit: nb.kayit });
     return json(404, {});
   });
   return nb;
@@ -899,4 +899,27 @@ test('canlı: onayla eklenen coin bağlantı sayfasında görünür ve düğmeyl
   await expect(page.locator('[data-toast].show')).toContainText('SOL listeden çıkarıldı.');
   expect(nb.coin).toEqual([{ coin: 'SOL', karar: 'cikar' }]);
   await expect(page.locator('main')).not.toContainText('Onayınızla eklenen coinler');
+});
+
+test('canlı: bağlantı sayfası alım kuralının geçmiş denemesini açıkça söyler', async ({ page }) => {
+  await mock(page);
+  const kanit = { v: 1, at: NOW, from: Date.UTC(2023, 1, 1), to: Date.UTC(2026, 11, 1), pairs: ['BTC/USDT', 'ETH/USDT'], trades: 78, wins: 50, losses: 28, avgPct: -0.22, totalUsdt: -3.33, stakeUsdt: 20, startUsdt: 1000, marketPct: 79.92, ddPct: 1.54, stopN: 17, stopUsdt: -27.5 };
+  await nobetci(page, { kanit });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await open(page, 'baglanti');
+  const b = page.locator('main');
+  await expect(b.locator('[data-kanit="kotu"]')).toHaveText('Alım kuralı geçmiş denemede kazandırmadı.');
+  await expect(b).toContainText('Kural bu sürede 78 alım yaptı.');
+  await expect(b).toContainText('yüzde 79,92 kazanç');
+  await expect(b).toContainText('Geçmiş sonuç geleceği göstermez.');
+});
+
+test('canlı: geçmiş deneme yoksa bağlantı sayfası bunu söyler', async ({ page }) => {
+  await mock(page);
+  await nobetci(page);
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await open(page, 'baglanti');
+  await expect(page.locator('main [data-kanit="yok"]')).toHaveText('Geçmiş deneme henüz yapılmadı.');
 });

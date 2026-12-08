@@ -2,6 +2,7 @@
    Bağlantı yokken panel örnek veriyle çalışır. Parola yalnız giriş isteğinde kullanılır ve saklanmaz.
    Veri düzenli okunur. Ekran yalnız veri değişince yeniden çizilir. */
 import { Feature } from '../../core/registry.js';
+import { kanitOku, kanitMetin } from '../../domain/kanit.js';
 import { esc, html } from '../../core/html.js';
 import { dialogHead } from '../../services/dialog.js';
 import * as ui from '../../ui/index.js';
@@ -29,6 +30,14 @@ function gozRows(g) {
     ['Borsa anahtarı', g.keyOk == null ? 'Nöbetçi anahtarı ölçmedi. Sanal modda anahtar yoktur.' : g.keyOk ? 'Anahtar çalışıyor.' : 'Anahtar çalışmıyor.'],
     ['Borsa cüzdanı', g.wallet && typeof g.wallet === 'object' ? 'Nöbetçi cüzdanı okudu.' : 'Nöbetçi cüzdanı okumadı.'],
     ['Yeni coin adayı', g.aday && typeof g.aday.coin === 'string' ? g.aday.coin + '. Kararınız "Kararlar" bölümünde bekler.' : 'Şu an aday yok.']];
+}
+/* Alım kuralının geçmiş denemesi. Özeti nöbetçi verir. Bölüm kuralın geçmişte kazandırıp kazandırmadığını söyler. */
+function kanitView(f) {
+  const nb = f.nb;
+  if (nb.var !== true || !nb.d) return '';
+  const k = kanitOku(nb.d.kanit), m = kanitMetin(k);
+  return ui.Section({ id: 'bg6', title: 'Alım kuralının geçmiş denemesi', body: html`<p><strong data-kanit="${m.sonuc}">${m.baslik}</strong></p><ul class="t-list">${m.satirlar.map(x => html`<li>${x}</li>`)}</ul>
+${k ? html`<p class="small soft">Denemenin yapıldığı gün: ${zaman(k.at)}.</p>` : html`<p class="small soft">Denemeyi sunucudaki "gecmis-dene.sh" betiği yapar.</p>`}<p class="small soft">Bu bölüm yatırım tavsiyesi değildir.</p>` });
 }
 /* Nöbetçi bölümü. Nöbetçi sunucuda 7/24 çalışır. Bölüm nöbetçinin durumunu ve son işlerini gösterir. */
 function nobetView(f) {
@@ -64,6 +73,7 @@ ${ui.Section({ id: 'bg1', title: 'Bağlı sunucu', body: html`${ui.FactList({ it
 ${f.down ? html`<div class="note-box" role="alert"><p><strong>Sunucuya ulaşılamıyor.</strong></p><p>Ekrandaki veri eski olabilir. Panel yeniden deniyor.</p></div>` : ''}
 ${ui.ButtonRow({ items: [ui.Button({ label: 'Bağlantıyı kes', act: 'baglanti-kes' })] })}` })}
 ${nobetView(f)}
+${kanitView(f)}
 ${ui.Section({ id: 'bg4', title: 'Freqtrade ayarı', body: html`<p>Panel Freqtrade'in ayar dosyasını değiştirmez. Dosyayı siz değiştirdiyseniz Freqtrade'e yeniden okutabilirsiniz.</p><p class="small soft">Freqtrade yeniden başlar. Yeni alım yeniden açılabilir. Panel önce onayınızı ister.</p>
 ${f.down ? '' : ui.ButtonRow({ items: [ui.Button({ label: 'Ayarı yeniden okut', act: 'ayar-okut', dialog: true })] })}` })}
 ${ui.Section({ id: 'bg3', title: 'Kayıt ve yedek', body: html`<p>Panel coin sınırlarını, ayarları, verdiğiniz kararları ve son 300 olayı bu tarayıcıda saklar. Sayfayı yenilerseniz kayıt geri gelir.</p><p>Panel bekleyen kararları saklamaz. Sorun sürüyorsa panel yeniden bağlanınca kararı yeniden sorar.</p><p>Her sunucunun kaydı ayrıdır. Kayıt başka tarayıcıda ya da başka cihazda görünmez. Kaydı taşımak için yedek dosyasını kullanın.</p><p>Yedek dosyasında sunucu adresi ve olay kaydı vardır. Parola ve oturum anahtarı yoktur.</p>
@@ -368,7 +378,7 @@ export class BaglantiFeature extends Feature {
     if (nb.busy || !model.live) return;
     const paket = nobetPaketi(ctx.E, model.s, this.client.base), im = imza(paket), now = Date.now();
     if (nb.esas === null) nb.esas = im;
-    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday]]]), eski = gor();
+    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.kanit && nb.d.kanit.at, nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday]]]), eski = gor();
     if (!force && !changed && now - nb.at < NOBET_MS) { nb.imza = im; return; }
     nb.busy = true; nb.at = now;
     try {

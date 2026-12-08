@@ -229,3 +229,21 @@ Deneme gerçek parayla çalışan sunucuda çalışmayı reddeder.
 Bu deneme için sunucudaki `config.json` dosyasında `force_entry_enable` değeri `true` olmalıdır. Deneme bitince değeri yeniden `false` yapın.
 
 Bu deneme de gerçek parayla çalışan sunucuda çalışmayı reddeder.
+
+## Alım kuralının geçmiş denemesi
+
+`gecmis-dene.sh` betiği alım kuralını geçmiş fiyatlarla dener. Betik sunucuda root olarak çalışır.
+
+Betik şu işleri sırayla yapar:
+
+1. Betik geçmiş saatlik fiyatları Binance'ten indirir. Bu iş için borsa anahtarı gerekmez.
+2. Betik alım kuralını ve korumaları bu fiyatlarla çalıştırır.
+3. Betik özeti `user_data/ika-onay/kanit.json` dosyasına yazar.
+
+Deneme ayrı ve geçici bir kapta çalışır. Deneme çalışan Freqtrade'e dokunmaz ve emir göndermez.
+
+Nöbetçi özeti panele verir. Panel özeti "Bağlantı" sayfasındaki "Alım kuralının geçmiş denemesi" bölümünde gösterir.
+
+Başlangıç gününü siz seçebilirsiniz. Örneğin `sh gecmis-dene.sh 20240101` komutu denemeyi 1 Ocak 2024 Pazartesi gününden başlatır.
+
+Özet bir söz değildir. Geçmiş sonuç geleceği göstermez. Alıp bekleyen kişinin sonucu denemenin bittiği güne göre çok değişir.
