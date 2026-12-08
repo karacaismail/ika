@@ -2,6 +2,7 @@
    Nöbetçi panelin kendi kodunu kullanır: olay bulma, kural seçme ve plan kurma.
    Nöbetçi yalnız riski azaltan işi gönderir: yeni alımı durdurur, coini dondurur, işlemi yeniden okutur ve kuralın satışını gönderir.
    Nöbetçi satışı hesap sahibine sormadan gönderir. Bu, hesap sahibinin 8 Aralık 2026 Salı günkü kararıdır.
+   Nöbetçi "goz.js" ile borsayı da dinler. Böylece K03, K09 ve K13 kuralları da çalışır.
    Nöbetçi alım açmaz ve kilit açmaz. Kuralın hesap sahibine sorduğu karar panelde bekler. */
 import { applyLive, commandReport, staleGap } from '../uygulama/src/domain/live.js';
 import { liveView, detectEvents } from '../uygulama/src/domain/live-events.js';
@@ -18,8 +19,8 @@ const spot = snap => { const m = snap && snap.config && snap.config.trading_mode
 
 export class Nobetci {
   /* "client" Freqtrade istemcisidir. "oku" ve "yaz" kaydı diskten okur ve diske yazar. */
-  constructor({ E, client, oku = () => null, yaz = () => {}, now = () => Date.now() }) {
-    this.E = E; this.client = client; this.yaz = yaz; this.now = now;
+  constructor({ E, client, goz = null, oku = () => null, yaz = () => {}, now = () => Date.now() }) {
+    this.E = E; this.client = client; this.goz = goz; this.yaz = yaz; this.now = now;
     this.paket = null; this.kayit = []; this.durduran = false; this.okuma = 'yok'; this.sonOkuma = 0; this.sira = []; this.surer = false;
     this.s = E.initialState();
     let d = null; try { d = JSON.parse(oku() || 'null'); } catch (e) { d = null; }
@@ -54,7 +55,7 @@ export class Nobetci {
   /* Panelin gördüğü özet. */
   durum() {
     return { v: 1, okuma: this.okuma, sonOkuma: this.sonOkuma, imza: this.paket ? imza(this.paket) : '', kuralSurumu: this.s.rulesVersion, ayarSurumu: this.s.paramsVersion,
-      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, kayit: this.kayit.slice(0, 30) };
+      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.goz.dis(this.now()) : null, kayit: this.kayit.slice(0, 30) };
   }
 
   /* Freqtrade okunur. İki okuma arasındaki fark olay olur. Olaylar sıraya girer. */
@@ -69,6 +70,8 @@ export class Nobetci {
     }
     if (!spot(snap)) { if (this.okuma !== 'spot') this.not('Bu sunucu spot işlem yapmıyor. Nöbetçi yalnız spot işlemi anlar.'); this.okuma = 'spot'; return false; }
     if (this.okuma !== 'ok' && this.okuma !== 'yok') this.not('Freqtrade yeniden okunuyor.');
+    // Dış göz Freqtrade'in bilmediği bilgiyi ekler: borsanın durumu, USDT fiyatı ve listeden çıkarılacak coinler.
+    if (this.goz) snap.dis = this.goz.dis(snap.at);
     // Uzun aradan sonra eski özetle karşılaştırma yapılmaz. Okuma ilk okuma sayılır.
     const seen = s.live && !staleGap(s, snap.at) ? liveView(s) : null;
     applyLive(E, s, snap);

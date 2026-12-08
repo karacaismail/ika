@@ -5,6 +5,7 @@ import '../engine.js';
 import { FreqtradeClient } from '../uygulama/src/services/freqtrade.js';
 import { Nobetci } from './cekirdek.js';
 import { httpSunucu, ftDogrula } from './sunucu.js';
+import { Goz } from './goz.js';
 
 const env = process.env;
 const BASE = env.IKA_FT_ADRES || 'http://freqtrade:8080';
@@ -17,8 +18,12 @@ if (!KULLANICI || !PAROLA) { console.error('Freqtrade kullanıcı adı ve parola
 const client = new FreqtradeClient();
 /* Oturum kapanırsa nöbetçi yeniden giriş yapar. */
 const giris = async () => { if (client.connected) return true; const r = await client.login(BASE, KULLANICI, PAROLA); if (!r.ok) console.error('Giriş olmadı:', r.msg); return r.ok; };
+/* Dış göz borsayı kendi aralığıyla okur. Gözün hatası nöbeti durdurmaz. */
+const goz = new Goz();
+const bak = async () => { try { await goz.tazele(); } catch (e) { console.error('Göz hatası:', e && e.message); } setTimeout(bak, 15000); };
+bak();
 const nobetci = new Nobetci({
-  E: globalThis.IkaEngine,
+  E: globalThis.IkaEngine, goz,
   client: { snapshot: async now => { if (!await giris()) throw Object.assign(new Error('auth'), { kind: 'auth' }); return client.snapshot(now); }, request: (...a) => client.request(...a) },
   oku: () => { try { return fs.readFileSync(DOSYA, 'utf8'); } catch (e) { return null; } },
   yaz: j => { fs.writeFileSync(DOSYA + '.yeni', j, { mode: 0o600 }); fs.renameSync(DOSYA + '.yeni', DOSYA); },

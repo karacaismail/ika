@@ -94,6 +94,33 @@ Nöbetçi panelin kural kodunu aynen kullanır. Bu yüzden panel ile nöbetçi a
 - Panel bağlanırken ya da uzun bir aradan sonra gördüğü sorunda önce hesap sahibine sorar.
 - Nöbetçi borsa anahtarını görmez.
 
+### Nöbetçinin dış gözü
+
+Freqtrade bazı şeyleri bilmez. Nöbetçi bu bilgileri borsadan kendisi okur. Bu parçanın adı "dış göz"dür.
+
+Dış göz borsa anahtarı kullanmaz ve hesabı okumaz. Dış göz yalnız herkese açık bilgiyi okur.
+
+| Kural | Dış gözün baktığı şey | Kaynak |
+|---|---|---|
+| K03 | Binance yanıt veriyor mu? | Binance'in herkese açık "ping" adresi |
+| K09 | Binance hangi coini listeden çıkaracak? | Binance'in duyuru listesi |
+| K13 | USDT kaç dolar? | Kraken borsasının herkese açık fiyatı |
+
+İki kuralın bilgisi Freqtrade'in kendi kaydından çıkar. Bu iki kural nöbetçisiz panelde de çalışır.
+
+| Kural | Bakılan şey |
+|---|---|
+| K10 | Bir coinin alım emri son 24 saatte kaç kez dolmadan kayboldu? |
+| K12 | Koruyucu satışın kaybı planlanan kaybın kaç katı oldu? |
+
+Dış gözün sınırları şunlardır:
+
+- Duyuru listesi resmî bir API değildir. Binance adresi değiştirirse nöbetçi duyuruyu okuyamaz. Panel o zaman "Nöbetçi duyuruyu okuyamadı." yazar.
+- Nöbetçi yalnız "Binance Will Delist ... on ..." biçimindeki başlığı sayar. Marj ve vadeli işlem duyuruları sayılmaz.
+- K09 yalnız elinizdeki coinde çalışır. Coin elinizde değilse nöbetçi yalnız haber verir.
+- Okunamayan bilgi boş kalır. Boş bilgi hiçbir kuralı çalıştırmaz.
+- K03 yeni alımı durdurur. Binance dönünce alımı yeniden hesap sahibi açar.
+
 Panel kuralları, ayarları ve coin sınırlarını nöbetçiye gönderir.
 
 1. Panel bağlanınca nöbetçiye bakar.

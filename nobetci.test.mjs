@@ -2,6 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { Nobetci, imza } from './nobetci/cekirdek.js';
+import { Goz, delistOku, usdtOku } from './nobetci/goz.js';
 const require = createRequire(import.meta.url);
 require('./engine.js');
 const E = globalThis.IkaEngine;
@@ -142,6 +143,79 @@ async function sunucu(t) {
   const iste = (yol, opt = {}) => fetch(base + yol, { ...opt, headers: { Authorization: 'Bearer dogru-anahtar', Origin: ORIGIN, ...(opt.headers || {}) } });
   return { n, base, iste };
 }
+
+/* Sahte dış kaynaklar. "st" hangi kaynağın ne döndüreceğini söyler. */
+const DUYURU = titles => ({ data: { catalogs: [{ catalogName: 'Delisting', articles: titles.map(title => ({ title })) }] } });
+function kaynak(st) {
+  return async url => {
+    st.n = (st.n || 0) + 1;
+    const json = (j, status = 200) => ({ ok: status < 400, status, json: async () => j });
+    if (url.includes('/ping')) { if (st.ping === 'net') throw new Error('net'); return json({}, st.ping || 200); }
+    if (url.includes('kraken')) return st.usdt == null ? json({}, 500) : json({ error: [], result: { USDTZUSD: { a: [String(st.usdt + 0.0001)], b: [String(st.usdt - 0.0001)] } } });
+    return st.titles ? json(DUYURU(st.titles)) : json({}, 500);
+  };
+}
+const GUN = Date.UTC(2026, 11, 8, 9, 0, 0);
+
+test('göz: duyurudan yalnız coin çıkarma başlığını okur', () => {
+  const j = DUYURU(['Binance Will Delist GLMR, GNS, HEI, MOVR on 2026-12-22', 'Binance Margin And Loans Will Delist PORTO on 2026-12-11', 'Notice of Removal of Spot Trading Pairs - 2026-11-20',
+    'Binance Futures Will Delist PTBUSDT and MITOUSDT USDⓈ-M Perpetual Contracts (2026-10-23)', 'Binance Will Delist EPIC, QUICK on 2026-10-28', 'Binance Will Delist USDT/UAH Spot Trading Pair on 2026-12-30']);
+  assert.deepEqual(delistOku(j, GUN), ['GLMR', 'GNS', 'HEI', 'MOVR']);
+  // Coin duyurudaki gün bitene kadar listede kalır.
+  assert.deepEqual(delistOku(DUYURU(['Binance Will Delist EPIC on 2026-12-08']), GUN), ['EPIC']);
+  assert.equal(delistOku({ data: {} }, GUN), null);
+  assert.equal(delistOku(null, GUN), null);
+});
+
+test('göz: USDT fiyatını okur, saçma fiyatı almaz', () => {
+  assert.equal(usdtOku({ result: { USDTZUSD: { a: ['0.9701'], b: ['0.9699'] } } }), 0.97);
+  assert.equal(usdtOku({ result: { USDTZUSD: { a: ['12'], b: ['11'] } } }), null);
+  assert.equal(usdtOku({ error: ['x'] }), null);
+});
+
+test('göz: kesintinin süresini sayar, borsa dönünce sıfırlar', async () => {
+  let now = GUN; const st = { usdt: 1, titles: [] }, g = new Goz({ fetchFn: kaynak(st), now: () => now });
+  await g.tazele();
+  assert.deepEqual(g.dis(), { at: GUN, exchUp: true, exchDownMin: 0, usdt: 1, delist: [] });
+  st.ping = 'net'; now += 30000; await g.tazele();
+  assert.equal(g.dis().exchUp, false); assert.equal(g.dis().exchDownMin, 0);
+  now += 150000; await g.tazele();
+  assert.equal(g.dis().exchDownMin, 2.5);
+  // Borsa hata koduyla da olsa yanıt veriyorsa açıktır. Sunucu hatası kesintidir.
+  st.ping = 429; now += 30000; await g.tazele(); assert.equal(g.dis().exchUp, true);
+  st.ping = 503; now += 30000; await g.tazele(); assert.equal(g.dis().exchUp, false);
+});
+
+test('göz: okunamayan ve eskiyen bilgi boş kalır, kaynakları sık sormaz', async () => {
+  let now = GUN; const st = { usdt: null, titles: null }, g = new Goz({ fetchFn: kaynak(st), now: () => now });
+  await g.tazele();
+  assert.equal(g.dis().usdt, null); assert.equal(g.dis().delist, null);
+  const n = st.n; now += 5000; await g.tazele();
+  assert.equal(st.n, n, 'beş saniye sonra yeni istek gitmez');
+  st.usdt = 0.999; now += 60000; await g.tazele(); assert.equal(g.dis().usdt, 0.999);
+  st.usdt = null; now += 400000; await g.tazele(); assert.equal(g.dis().usdt, null, 'beş dakikadan eski fiyat kullanılmaz');
+});
+
+test('nöbetçi: USDT sınırın altına inince yeni alımı durdurur ve bilgiyi panele verir', async () => {
+  const dis = { at: 0, exchUp: true, exchDownMin: 0, usdt: 1, delist: [] };
+  const st = sahte(), n = kur(st, { goz: { dis: now => ({ ...dis, at: now }) } });
+  await n.tur();
+  dis.usdt = 0.97;
+  await n.tur(); await n.tur();
+  assert.deepEqual(st.sent, ['POST /pause']);
+  assert.equal(n.durum().dis.usdt, 0.97);
+  assert.equal(n.durum().bekleyen, 1);
+});
+
+test('nöbetçi: eldeki coin listeden çıkarılacaksa coini satar, dondurur ve kara listeye alır', async () => {
+  const dis = { at: 0, exchUp: true, exchDownMin: 0, usdt: 1, delist: [] };
+  const st = sahte(), n = kur(st, { goz: { dis: now => ({ ...dis, at: now }) } });
+  await n.tur();
+  dis.delist = ['BTC'];
+  await n.tur(); await n.tur();
+  assert.deepEqual([...st.sent].sort(), ['POST /blacklist', 'POST /forceexit', 'POST /locks']);
+  assert.equal(st.body[st.sent.indexOf('POST /forceexit')].amount, undefined);
+});
 
 test('nöbetçi sunucusu: anahtarsız ya da yanlış anahtarlı isteği reddeder', async t => {
   const { base } = await sunucu(t);

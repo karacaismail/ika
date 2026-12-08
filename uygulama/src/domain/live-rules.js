@@ -54,8 +54,12 @@ export function effectsPlan(s, fx, { risk = false, now = Date.now() } = {}) {
   for (const x of fx.locks) {
     const c = s.coins.find(k => k.id === x.coin);
     if (!c || (c.locks || {})[x.key]) continue;
-    const until = new Date(now + LOCK_DAYS * 86400000).toISOString();
+    const until = new Date(now + (x.hours ? x.hours * 3600000 : LOCK_DAYS * 86400000)).toISOString();
     calls.push(call(c.id + ' alımını dondurma', 'POST', '/locks', [{ pair: c.id + '/' + stake, until, side: '*', reason: x.key === 'user' ? PANEL_LOCK : RULE_LOCK + x.key }]));
+  }
+  for (const id of fx.blacklist || []) {
+    const pair = id + '/' + stake;
+    if (!(s.blacklist || []).includes(pair)) calls.push(call(id + ' coinini kara listeye alma', 'POST', '/blacklist', { blacklist: [pair] }, { soft: true }));
   }
   for (const id of fx.reload || []) {
     const c = s.coins.find(k => k.trade && k.trade.id === id);
@@ -87,6 +91,10 @@ function adopt(s, c, fx) {
 const LIVE_RUN = {
   // K01: coin kilitlenir ve işlem borsadan yeniden okunur. Koruyucu emri Freqtrade kendisi yeniden kurar.
   K01: (s, facts) => { const c = s.coins.find(k => k.id === facts.coin); return c && c.trade ? { locks: [{ coin: c.id, key: 'K01' }], reload: [c.trade.id] } : {}; },
+  // K09: coin kara listeye girer. Coin sınırı silinmez. Satışı ve kilidi motorun kopyası verir.
+  K09: (s, facts) => ({ caps: [], blacklist: [facts.coin] }),
+  // K10: kilit 24 saat sürer. Freqtrade kilidi süre dolunca kendisi açar.
+  K10: (s, facts) => ({ locks: [{ coin: facts.coin, key: 'K10', hours: 24 }] }),
   // K11: fazla kısım güncel durumdan hesaplanır. Fazla yoksa satış da yoktur. Bu satış hiçbir zaman bütün coini satmaz.
   K11: (s, facts) => {
     const c = s.coins.find(k => k.id === facts.coin), share = c ? shareOf(s, c) : null;

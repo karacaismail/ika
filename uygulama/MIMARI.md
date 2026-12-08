@@ -284,6 +284,11 @@ Nöbetçi, kuralları sunucuda 7/24 çalıştırır. Kod `nobetci/` klasöründe
 - Panel nöbetçiyi henüz ararken iki seçeneği de açmaz. Bu durumda satış sorulur.
 - Nöbetçi `/start`, `/forceenter` ve `DELETE` isteği göndermez. Plan böyle bir iş taşırsa nöbetçi o işi atlar.
 - `nobetci/sunucu.js` iki adres verir: `GET /durum` ve `PUT /kayit`. Her istek Freqtrade oturum anahtarını taşır.
+- `nobetci/goz.js` dış gözdür. Binance'in durumunu, USDT fiyatını ve çıkarma duyurusunu okur. Sonuç okumaya `dis` alanı olarak eklenir.
+- `applyLive` `dis` alanını `s.ext` alanına yazar. `detectEvents` bu alandan `EXCH_DOWN`, `USDT_DEPEG` ve `DELIST` olayını üretir.
+- `applyLive` dolmadan kaybolan alım emrini `s.cancelLog` alanında sayar. `detectEvents` bundan `ENTRY_CANCEL` olayını üretir.
+- `applyLive` koruyucu satışla kapanan işlemi `s.stopExits` alanına yazar. `detectEvents` yeni kapanan işlemden `BAD_FILL` olayını üretir.
+- Panel `dis` alanını nöbetçinin `/ika/durum` yanıtından alır. Üç dakikadan eski bilgi kullanılmaz.
 - `domain/nobet.js` panel ile nöbetçinin ortak parçasıdır. Paketi kurar ve paketin imzasını hesaplar.
 - Panel tarafı `features/baglanti` içindeki `nobet` işlevidir. İstek `FreqtradeClient.side` ile gider.
 - `side` isteği oturumu kapatmaz. Böylece nöbetçinin hatası Freqtrade bağlantısını bozmaz.

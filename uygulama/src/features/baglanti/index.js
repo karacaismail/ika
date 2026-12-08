@@ -18,6 +18,14 @@ const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz',
 const iki = n => String(n).padStart(2, '0');
 const zaman = ms => { const d = new Date(ms); return d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + iki(d.getHours()) + ':' + iki(d.getMinutes()); };
 
+/* Nöbetçinin dış gözü borsayı dinler. Satırlar gözün son gördüğünü söyler. Okunamayan bilgi "okunamadı" diye yazılır. */
+const nf3 = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 }).format(n);
+function gozRows(g) {
+  if (!g || typeof g !== 'object') return [];
+  return [['Binance', g.exchUp == null ? 'Nöbetçi henüz ölçmedi.' : g.exchUp ? 'Binance yanıt veriyor.' : 'Binance ' + nf3(g.exchDownMin || 0) + ' dakikadır yanıt vermiyor.'],
+    ['USDT fiyatı', typeof g.usdt === 'number' ? nf3(g.usdt) + ' dolar' : 'Nöbetçi fiyatı okuyamadı.'],
+    ['Binance\'in çıkaracağı coinler', !Array.isArray(g.delist) ? 'Nöbetçi duyuruyu okuyamadı.' : g.delist.length ? g.delist.join(', ') : 'Duyuru yok.']];
+}
 /* Nöbetçi bölümü. Nöbetçi sunucuda 7/24 çalışır. Bölüm nöbetçinin durumunu ve son işlerini gösterir. */
 function nobetView(f) {
   const nb = f.nb, d = nb.d;
@@ -25,7 +33,7 @@ function nobetView(f) {
   const ayni = d.imza === nb.imza, rows = Array.isArray(d.kayit) ? d.kayit.slice(0, 8) : [];
   return ui.Section({ id: 'bg5', title: '7/24 nöbetçi', body: html`<p>Nöbetçi sunucuda çalışır. Nöbetçi kuralları panel kapalıyken de çalıştırır.</p><p>Nöbetçi kuralın satışını size sormadan gönderir. Nöbetçi alım açmaz.</p>
 ${ui.FactList({ items: [['Durum', d.okuma === 'ok' ? 'Nöbetçi çalışıyor ve Freqtrade\'i okuyor.' : 'Nöbetçi çalışıyor ama Freqtrade\'i okuyamıyor.'], ['Son okuma', d.sonOkuma ? zaman(d.sonOkuma) : 'Henüz okuma yok'],
-    ['Kurallar', ayni ? 'Nöbetçideki kurallar bu tarayıcıdaki kurallarla aynı.' : 'Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı.'], ['Bekleyen karar', String(d.bekleyen || 0)]] })}
+    ['Kurallar', ayni ? 'Nöbetçideki kurallar bu tarayıcıdaki kurallarla aynı.' : 'Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı.'], ['Bekleyen karar', String(d.bekleyen || 0)], ...gozRows(d.dis)] })}
 ${ayni ? '' : html`<p class="small soft">Başka bir cihazdan kural göndermiş olabilirsiniz. Düğmeye basarsanız nöbetçi bu tarayıcıdaki kuralları kullanır.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Bu tarayıcıdaki kuralları nöbetçiye gönder', act: 'nobet-gonder' })] })}`}
 ${rows.length ? html`<h3>Nöbetçinin son kayıtları</h3><ul class="t-list">${rows.map(x => html`<li>${zaman(x.at)}. ${x.who}: ${x.text}</li>`)}</ul>` : html`<p class="small soft">Nöbetçi henüz bir kayıt yazmadı.</p>`}` });
 }
@@ -97,7 +105,8 @@ export class BaglantiFeature extends Feature {
   async tick(id) {
     const { model } = this.app, ctx = this.app.ctx;
     let snap; const ep = this.epoch;
-    try { snap = await this.client.snapshot(); }
+    // Nöbetçinin dış gözü borsayı dinler. Panel bu bilgiyi okumaya ekler. Böylece panel de aynı olayı görür.
+    try { snap = await this.client.snapshot(); if (this.nb.var === true && this.nb.d && this.nb.d.dis) snap.dis = this.nb.d.dis; }
     catch (e) {
       if (id !== this.run) return;
       if (e.kind === 'auth') {

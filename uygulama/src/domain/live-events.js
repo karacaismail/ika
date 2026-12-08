@@ -13,16 +13,23 @@ export function shareOf(s, c) {
   return total > 0 ? (c.value / total) * 100 : null;
 }
 const nf = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(n);
+const nf3 = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 }).format(n);
+// K03 kuralı kesinti 2 dakikayı geçince çalışır.
+const EXCH_WAIT_MIN = 2;
 
 /* Durumun olay için gereken özeti. Özet iki okuma arasında karşılaştırılır. */
 export function liveView(s) {
   const orders = new Map(s.orders.map(o => [o.id, o]));
   return {
     ft: s.health.ft, ftLast: s.health.ftLast, state: s.ftState || 'running', dayLoss: s.dayLossPct, dd: s.ddPct,
+    // Dış gözün bilgisi. Bilgi yoksa alanlar boştur.
+    exchDown: s.ext && s.ext.exchUp === false ? s.ext.exchDownMin : s.ext && s.ext.exchUp === true ? 0 : null, usdt: s.ext ? s.ext.usdt : null,
+    delist: s.ext && s.ext.delist ? s.ext.delist : null, black: (s.blacklist || []).map(x => x.split('/')[0]),
+    stopExits: s.stopExits || null,
     coins: s.coins.map(c => {
       const o = c.pending ? orders.get(c.pending) : null;
       return {
-        id: c.id, value: c.value, cap: c.cap, share: shareOf(s, c),
+        id: c.id, value: c.value, cap: c.cap, share: shareOf(s, c), cancels: ((s.cancelLog || {})[c.id] || []).length,
         trade: c.trade ? c.trade.id : null, onExch: c.trade ? c.trade.onExch : null,
         missSec: c.trade && c.trade.missSince && s.liveInfo ? Math.max(0, Math.round((s.liveInfo.at - c.trade.missSince) / 1000)) : 0,
         ftLock: !!(c.locks || {}).ft, lockWhy: (c.locks || {}).ft ? c.why : '',
@@ -49,9 +56,14 @@ export function detectEvents(before, after, params) {
   const add = (kind, tone, text, more = {}) => out.push({ kind, tone, text, ev: null, ...(first ? { first: true } : {}), ...more });
   const old = new Map(first ? [] : before.coins.map(c => [c.id, c]));
   const was = first ? { ft: 'ok', state: 'running', dayLoss: 0, dd: 0 } : before;
+  const ids = new Set(after.coins.map(c => c.id));
 
   for (const c of after.coins) {
-    const p = old.get(c.id) || { trade: null, onExch: null, missSec: 0, ftLock: false, order: null, partial: false, share: null, cap: c.cap };
+    const p = old.get(c.id) || { trade: null, onExch: null, missSec: 0, ftLock: false, order: null, partial: false, share: null, cap: c.cap, cancels: 0 };
+    // K10: alım emri art arda gerçekleşmedi. Olay sayı sınıra ulaşınca bir kez doğar.
+    if (c.cancels >= params.cancelCount && !(p.cancels >= params.cancelCount)) {
+      add('entry-cancel', 'warn', c.id + ' alım emri son 24 saatte ' + c.cancels + ' kez gerçekleşmedi.', { coin: c.id, ev: 'ENTRY_CANCEL', facts: { coin: c.id, cancelCount: c.cancels, entryFailStreak: c.cancels } });
+    }
     if (!first) {
       if (c.trade != null && p.trade == null) add('trade-open', 'info', c.id + ' alındı. Değer ' + nf(c.value) + ' USDT.', { coin: c.id });
       else if (c.trade != null && p.trade != null && c.trade !== p.trade) add('trade-open', 'info', c.id + ' işlemi kapandı ve yeni işlem açıldı. Değer ' + nf(c.value) + ' USDT.', { coin: c.id });
@@ -79,6 +91,31 @@ export function detectEvents(before, after, params) {
   }
   // Listeden çıkan coinin işlemi de kapanmıştır.
   if (!first) for (const p of before.coins) if (p.trade != null && !after.coins.some(c => c.id === p.id)) add('trade-close', 'info', p.id + ' işlemi kapandı.', { coin: p.id });
+
+  // K03: Binance yanıt vermiyor. Kural kesinti 2 dakikayı geçince çalışır. Olay da o eşikte doğar.
+  if (after.exchDown != null && after.exchDown >= EXCH_WAIT_MIN && !(was.exchDown >= EXCH_WAIT_MIN)) {
+    add('exch-down', 'bad', 'Binance ' + nf(after.exchDown) + ' dakikadır yanıt vermiyor.', { ev: 'EXCH_DOWN', facts: { exchangeUp: false, exchDownMin: after.exchDown } });
+  }
+  if (!first && after.exchDown === 0 && was.exchDown > 0) add('exch-back', 'ok', 'Binance yeniden yanıt veriyor.');
+  // K13: USDT'nin dolar fiyatı sınırın altına indi.
+  if (after.usdt != null && after.usdt < params.usdtFloor && !(was.usdt != null && was.usdt < params.usdtFloor)) {
+    add('usdt-low', 'bad', 'USDT ' + nf3(after.usdt) + ' dolara indi. Sınır ' + nf3(params.usdtFloor) + ' dolar.', { ev: 'USDT_DEPEG', facts: { usdtPrice: after.usdt } });
+  }
+  // K09: Binance bir coini listeden çıkaracak. Kural yalnız eldeki coinde çalışır.
+  for (const id of after.delist || []) {
+    if ((was.delist || []).includes(id) || !ids.has(id)) continue;
+    const c = after.coins.find(x => x.id === id), held = c.trade != null;
+    if (held) add('delist', 'bad', 'Binance ' + id + ' coinini listeden çıkaracak. Coin elinizde.', { coin: id, ev: 'DELIST', facts: { coin: id, coinHeld: true, delistAnnounced: true } });
+    else if (!(after.black || []).includes(id)) add('delist', 'warn', 'Binance ' + id + ' coinini listeden çıkaracak. Coin elinizde değil.', { coin: id });
+  }
+  // K12: koruyucu satış planlanandan kötü fiyattan oldu. Yalnız yeni kapanan işlem olaydır.
+  if (!first && after.stopExits && before.stopExits) {
+    const seen = new Set(before.stopExits.map(x => x.id));
+    for (const x of after.stopExits) {
+      if (seen.has(x.id) || x.ratio == null) continue;
+      add('stop-exit', x.ratio > 1.5 ? 'bad' : 'info', x.coin + ' koruyucu satışla kapandı. Kayıp planın ' + nf(x.ratio) + ' katı oldu.', { coin: x.coin, ...(ids.has(x.coin) ? { ev: 'BAD_FILL', facts: { coin: x.coin, lossRatio: x.ratio, realizedSlipPct: x.slip } } : {}) });
+    }
+  }
 
   if (after.ft === 'bad' && was.ft !== 'bad') add('ft-silent', 'bad', 'Freqtrade ' + nf(Math.round((after.ftLast || 0) / 60)) + ' dakikadır yanıt vermiyor.', { ev: 'FT_SILENT' });
   if (after.ft === 'ok' && was.ft === 'bad') add('ft-back', 'ok', 'Freqtrade yeniden yanıt veriyor.', { ev: 'RECOVERED' });

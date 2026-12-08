@@ -52,9 +52,11 @@ test('kalan işler: üç iş de gerçek komuttur ve örnek işe düşmez', () =>
   for (const a of ['kara-al', 'kara-cikar', 'ayar-okut']) { assert.ok(LIVE_COMMANDS.has(a), a); assert.ok(!LIVE_ALLOWED.has(a), a); }
 });
 
-test('kalan işler: IKA kendi başına kara listeyi ya da ayarı değiştirmez', () => {
+test('kalan işler: IKA kendi başına kara listeden coin çıkarmaz ve ayarı değiştirmez', () => {
+  // IKA kara listeye yalnız K09 kuralıyla coin ekler. Ekleme riski azaltır. Çıkarma ve ayar okutma yalnız sizin işinizdir.
   const src = effectsPlan.toString();
-  for (const p of ['/blacklist', '/reload_config']) assert.equal(src.includes(p), false, p);
+  for (const p of ['pairs_to_delete', '/reload_config']) assert.equal(src.includes(p), false, p);
+  assert.equal(src.split('/blacklist').length, 2, 'kara liste isteği tek yerde kurulur');
 });
 
 test('Freqtrade kilitleri: panel Freqtrade\'in koyduğu kilidi nedeniyle ve bitişiyle okur', () => {

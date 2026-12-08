@@ -26,6 +26,8 @@ const num = x => typeof x === 'number' && Number.isFinite(x);
 const obj = x => (x && typeof x === 'object' ? x : {});
 
 export const CLOSED_MAX = 50;
+// Dış gözün bilgisi bu süreden eskiyse kullanılmaz.
+export const DIS_MAX_MS = 180000;
 const two = n => String(n).padStart(2, '0');
 const whenText = ms => { const d = new Date(ms); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); };
 const baseOf = t => (typeof t.base_currency === 'string' && t.base_currency ? t.base_currency : typeof t.pair === 'string' ? t.pair.split('/')[0] : '');
@@ -42,6 +44,10 @@ export function applyLive(E, s, snap) {
   const ids = [...new Set([...(whitelist.whitelist || []).filter(p => typeof p === 'string' && p.endsWith('/' + stake)).map(p => p.split('/')[0]), ...open.map(t => t.base_currency)])];
   const activeLocks = (locks.locks || []).filter(l => l.active !== false);
   const orders = [];
+  // Dolmadan kaybolan alım emri sayılır. K10 kuralı bu sayıya bakar. Sayı son 24 saati kapsar.
+  const oldOrders = new Map(s.live ? s.orders.map(o => [o.id, o]) : []);
+  const cancelLog = {};
+  for (const [k, v] of Object.entries(s.live && s.cancelLog ? s.cancelLog : {})) { const a = v.filter(x => x > snap.at - 86400000); if (a.length) cancelLog[k] = a; }
   const soe = config.stoploss_on_exchange === true;
   // İki okuma arasında uzun süre geçtiyse eski sayaçlar sürmez.
   const gap = staleGap(s, snap.at);
@@ -59,6 +65,9 @@ export function applyLive(E, s, snap) {
     // Kilitler kaynağına göre ayrı tutulur: siz, bir kural ya da Freqtrade.
     const lockMap = {}; for (const l of mine) (lockMap[lockKey(l)] = lockMap[lockKey(l)] || []).push(l.id);
     const miss = !!t && onExch === false;
+    // Önceki okumada dolmamış bir alım emri vardı. Şimdi işlem de yok. Alım gerçekleşmemiştir.
+    const po = old && old.pending ? oldOrders.get(old.pending) : null;
+    if (!gap && old && old.trade && !t && po && po.side === 'buy' && po.status === 'open') (cancelLog[id] = cancelLog[id] || []).push(snap.at);
     let pending = null;
     for (const o of list) {
       if (!o.is_open || o.ft_order_side === 'stoploss') continue;
@@ -81,6 +90,13 @@ export function applyLive(E, s, snap) {
     return c;
   });
   s.orders = orders;
+  s.cancelLog = cancelLog;
+  // Dış göz: borsanın durumu, USDT fiyatı ve listeden çıkarılacak coinler. Bu bilgiyi sunucudaki nöbetçi okur.
+  // Bilgi yoksa ya da eskiyse değer boş kalır. Boş değer sorun sayılmaz ve olay doğurmaz.
+  const dis = snap.dis && typeof snap.dis === 'object' && num(snap.dis.at) && Math.abs(snap.at - snap.dis.at) < DIS_MAX_MS ? snap.dis : null;
+  s.ext = dis ? { exchUp: typeof dis.exchUp === 'boolean' ? dis.exchUp : null, exchDownMin: dis.exchUp === false && num(dis.exchDownMin) ? dis.exchDownMin : 0,
+    usdt: num(dis.usdt) && dis.usdt > 0 ? dis.usdt : null, delist: Array.isArray(dis.delist) ? dis.delist.filter(x => typeof x === 'string' && /^[A-Z0-9]{2,15}$/.test(x)) : null } : null;
+  if (s.ext && s.ext.usdt != null) s.usdtPrice = s.ext.usdt;
 
   const cur = (balance.currencies || []).find(x => x.currency === stake);
   // Botun payı bilinmiyorsa hesabın bütün parası gösterilmez.
@@ -93,7 +109,7 @@ export function applyLive(E, s, snap) {
   s.health = {
     // Durmuş Freqtrade'in döngüsü ilerlemez. Bu durumda yaş ölçülmez.
     ft: config.state === 'stopped' ? 'na' : age != null && age <= s.params.ftSilent * 60 ? 'ok' : 'bad', ftLast: age == null ? 0 : age,
-    exch: 'na', stops: s.coins.some(c => c.trade && c.trade.onExch === false) ? 'bad' : !soe && s.coins.some(c => c.trade) ? 'na' : 'ok', balance: 'na', usdt: 'na', key: 'na',
+    exch: !s.ext || s.ext.exchUp == null ? 'na' : s.ext.exchUp ? 'ok' : 'bad', stops: s.coins.some(c => c.trade && c.trade.onExch === false) ? 'bad' : !soe && s.coins.some(c => c.trade) ? 'na' : 'ok', balance: 'na', usdt: !s.ext || s.ext.usdt == null ? 'na' : s.ext.usdt < s.params.usdtFloor ? 'bad' : 'ok', key: 'na',
   };
   // Verinin yaşı panelin son okumasından sayılır.
   s.quoteAge = 0;
@@ -110,6 +126,10 @@ export function applyLive(E, s, snap) {
   s.closed = tl ? tl.filter(t => t && typeof t === 'object' && t.is_open === false && num(t.close_profit_abs) && num(t.close_timestamp) && baseOf(t))
     .sort((a, b) => b.close_timestamp - a.close_timestamp).slice(0, CLOSED_MAX)
     .map(t => ({ id: t.trade_id, coin: baseOf(t), profit: r2(t.close_profit_abs), pct: num(t.close_profit) ? r2(t.close_profit * 100) : null, when: whenText(t.close_timestamp), reason: typeof t.exit_reason === 'string' ? t.exit_reason : '' })) : null;
+  // Koruyucu satışla kapanan işlemler. Oran, gerçek kaybın planlanan kayba bölümüdür. K12 kuralı bu orana bakar.
+  s.stopExits = tl ? tl.filter(t => t && t.is_open === false && (t.exit_reason === 'stop_loss' || t.exit_reason === 'stoploss_on_exchange') && num(t.close_profit) && t.close_profit < 0 && baseOf(t))
+    .map(t => { const plan = Math.abs(num(t.initial_stop_loss_ratio) ? t.initial_stop_loss_ratio : num(t.stop_loss_ratio) ? t.stop_loss_ratio : 0);
+      return { id: t.trade_id, coin: baseOf(t), ratio: plan > 0 ? r2(-t.close_profit / plan) : null, slip: plan > 0 ? r2((-t.close_profit - plan) * 100) : null }; }) : null;
   s.perf = Array.isArray(snap.performance) ? snap.performance.filter(p => p && typeof p.pair === 'string' && num(p.profit_abs))
     .map(p => ({ coin: p.pair.split('/')[0], profit: r2(p.profit_abs), count: num(p.count) ? p.count : null })).sort((a, b) => b.profit - a.profit) : null;
   const cnt = k => (num(profit[k]) ? profit[k] : null);

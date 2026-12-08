@@ -595,7 +595,7 @@ async function nobetci(page, ilk = {}) {
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (req.headers().authorization !== 'Bearer A') return json(401, { error: 'Oturum geçerli değil.' });
     if (req.method() === 'PUT' && yol === '/ika/kayit') { const p = req.postDataJSON(); nb.put.push(p); nb.imza = 'sunucu-' + nb.put.length; nb.son = p; return json(200, { ok: true, imza: nb.imza }); }
-    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, kayit: nb.kayit });
+    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, kayit: nb.kayit });
     return json(404, {});
   });
   return nb;
@@ -858,4 +858,19 @@ test('canlı: nöbetçi çalışıyorsa panel satışı nöbetçiye bırakır', 
   await expect(page.locator('main')).toContainText('Bu satışı sunucudaki nöbetçi gönderir');
   expect(st.sent.length).toBe(0);
   await expect(page.locator('main [data-act="karar"]')).toHaveCount(0);
+});
+
+test('canlı: nöbetçinin dış gözü USDT düşüşünü görünce panel alımı durdurur ve sorar', async ({ page }) => {
+  test.setTimeout(90000);
+  const st = await mock(page);
+  const nb = await nobetci(page, { dis: { exchUp: true, exchDownMin: 0, usdt: 1, delist: [] } });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await expect(page.locator('main')).toContainText('Nöbetçi çalışıyor ve Freqtrade\'i okuyor.');
+  await expect(page.locator('main')).toContainText('USDT fiyatı');
+  nb.dis.usdt = 0.97;
+  await open(page, 'durum');
+  // Panel nöbetçiyi 30 saniyede bir yoklar.
+  await expect(page.locator('main')).toContainText('USDT değer kaybediyor. Ne yapılsın?', { timeout: 45000 });
+  expect(st.sent.map(x => x.m + ' ' + x.path)).toEqual(['POST pause']);
 });
