@@ -833,8 +833,11 @@ test('canlı kayıt varken "Örneği baştan başlat" kuralları sormadan silmez
   await page.locator('#dlg[open] [data-act="r-save"]').click();
   await page.locator('main [data-act="karar"]').filter({ hasText: 'Son onay' }).click();
   await open(page, 'baglanti');
-  await page.locator('main [data-act="baglanti-kes"]').click();
-  await expect(page.locator('[data-mode]')).not.toContainText('Canlı bağlantı.');
+  // Panel bir iş gönderirken bağlantıyı kesmez. Yavaş makinede iş sürebilir. Bu yüzden deneme yinelenir.
+  await expect(async () => {
+    await page.locator('main [data-act="baglanti-kes"]').click();
+    await expect(page.locator('[data-mode]')).not.toContainText('Canlı bağlantı.', { timeout: 1000 });
+  }).toPass();
   await open(page, 'deneme');
   await page.locator('main [data-act="reset-demo"]').click();
   await expect(page.locator('#dlg[open]')).toContainText('Kurallar da silinsin mi?');
