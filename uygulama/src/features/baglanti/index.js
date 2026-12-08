@@ -79,7 +79,7 @@ ${field('bg-kullanici', 'Kullanıcı adı', html`type="text" autocomplete="usern
 ${field('bg-parola', 'Parola', html`type="password" autocomplete="current-password"`, 'Panel parolayı saklamaz. Parola yalnız giriş için kullanılır.')}
 <div class="btn-row"><button type="submit" class="btn btn-primary" data-act="baglan"${f.busy ? html` disabled` : ''}>${f.busy ? 'Bağlanılıyor' : 'Bağlan'}</button></div>
 </form>` })}
-${ui.Section({ id: 'bg2', title: 'Bağlanmadan önce', body: html`<ul class="t-list"><li>Sunucu yalnız Tailscale ağından açılmalı.</li><li>Freqtrade ayarında bu panelin adresine izin verilmeli. Ayarın adı "CORS_origins" ayarıdır.</li><li>Bağlanınca satış ve durdurma düğmeleri gerçek emir gönderir.</li><li>Bağlanınca kurallar çalışır. IKA yeni alımı kendi başına durdurabilir. IKA satışı size sormadan göndermez.</li></ul>` })}`;
+${ui.Section({ id: 'bg2', title: 'Bağlanmadan önce', body: html`<ul class="t-list"><li>Sunucu yalnız Tailscale ağından açılmalı.</li><li>Freqtrade ayarında bu panelin adresine izin verilmeli. Ayarın adı "CORS_origins" ayarıdır.</li><li>Bağlanınca satış ve durdurma düğmeleri gerçek emir gönderir.</li><li>Bağlanınca kurallar çalışır. IKA yeni alımı kendi başına durdurabilir. IKA kuralın satışını da size sormadan gönderebilir.</li></ul>` })}`;
 }
 
 export class BaglantiFeature extends Feature {
