@@ -277,3 +277,13 @@ Betik anahtarı `.env` dosyasına yazar. Anahtar depoya ve kayda girmez.
 Mesajlar Telegram'ın sunucularından geçer. Mesajda coin adı ve yapılan iş yazar. Mesajda parola ve borsa anahtarı yazmaz.
 
 Nöbetçi durursa mesaj da gelmez. Nöbetçinin sustuğunu haber veren ayrı bir alarm henüz yok.
+
+## Aday alım kurallarının karşılaştırması
+
+`freqtrade/deneme/ika_adaylar.py` dosyası altı alım kuralı içerir. Dosya yalnız geçmiş denemede kullanılır. Canlı bot bu dosyayı okumaz.
+
+Sunucuda dosya `user_data/deneme-strateji` klasöründe durur. Deneme `--strategy-path` ve `--strategy-list` seçenekleriyle çalışır.
+
+Her aday aynı korumaları, aynı koruyucu satışı ve aynı alım tutarını kullanır. Böylece yalnız alım ve satım kuralı değişir.
+
+Adaylar ders kitabı kurallarıdır. Sayılar geçmişe göre ayarlanmadı. Altı aday arasından en iyisini seçmek de bir yanılgı kaynağıdır. Hiçbir sonuç kâr sözü değildir.
