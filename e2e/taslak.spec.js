@@ -644,3 +644,16 @@ test('menü: alt sayfada üst bölüm vurgulu kalır', async ({ page }) => {
   const renk = await page.evaluate(() => [getComputedStyle(document.querySelector('.t-tab[href="#coinler"]')).backgroundColor, getComputedStyle(document.querySelector('.t-tab[href="#kurallar"]')).backgroundColor]);
   expect(renk[0]).not.toBe(renk[1]);
 });
+
+test('simetri: karar rozeti tam dairedir ve sayı ortadadır', async ({ page }) => {
+  await open(page, 'ozet');
+  const m = await page.locator('.t-badge').first().evaluate(async b => {
+    await document.fonts.ready;
+    const r = b.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(b);
+    const t = g.getBoundingClientRect();
+    return { w: r.width, h: r.height, dx: (t.left - r.left) - (r.right - t.right), dy: (t.top - r.top) - (r.bottom - t.bottom) };
+  });
+  expect(Math.abs(m.w - m.h)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(m.dx)).toBeLessThanOrEqual(1);
+  expect(Math.abs(m.dy)).toBeLessThanOrEqual(1);
+});
