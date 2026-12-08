@@ -21,6 +21,7 @@ import { OzetFeature } from './features/ozet/index.js';
 import { BaglantiFeature } from './features/baglanti/index.js';
 import { installFocusMode, focusHead } from './services/focus.js';
 import { installPullRefresh } from './services/cek-yenile.js';
+import { installTabs } from './services/sekme.js';
 import { Shell } from './features/shell/shell.js';
 import { DurumFeature } from './features/durum/index.js';
 import { KararlarFeature } from './features/kararlar/index.js';
@@ -61,7 +62,7 @@ const registry = new FeatureRegistry();
 
 const app = new App({ model, store, registry, viewport, dialog, toast, packs, shell: new Shell(doc), routes: { parse: h => model.Y.route(h) } });
 app.ctx.conn = () => baglanti.state();
-coinler.install(app); editorler.install(app); ayarlar.install(app); rehber.install(app); baglanti.install(app); ozet.install(app);
+coinler.install(app); editorler.install(app); ayarlar.install(app); rehber.install(app); baglanti.install(app); ozet.install(app); installTabs(app);
 
 /* Birden çok modülü ilgilendiren işler. */
 class OrtakFeature extends Feature {

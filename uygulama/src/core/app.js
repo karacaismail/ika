@@ -111,11 +111,16 @@ export class App {
     // Seçenek grubu: oklar seçimi taşır. Kural düzenleyicinin kendi tuşları vardır.
     doc.addEventListener('keydown', e => {
       if (!e.target.closest || e.target.closest('[data-reditor]')) return;
-      const g = e.target.closest('[role="radiogroup"]'); if (!g || !ARROWS.includes(e.key)) return;
-      const items = [...g.querySelectorAll('[role="radio"]:not([aria-disabled="true"])')];
-      let i = items.indexOf(e.target); if (i < 0) i = items.findIndex(x => x.getAttribute('aria-checked') === 'true'); if (i < 0) return;
+      const g = e.target.closest('[role="radiogroup"], [role="tablist"]'); if (!g || !ARROWS.includes(e.key)) return;
+      const tabs = g.getAttribute('role') === 'tablist';
+      // Sekmede yukarı ve aşağı ok sayfayı kaydırır. Seçimi yalnız sol ok, sağ ok, Home ve End taşır.
+      if (tabs && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
+      const items = [...g.querySelectorAll(tabs ? '[role="tab"]' : '[role="radio"]:not([aria-disabled="true"])')];
+      let i = items.indexOf(e.target); if (i < 0) i = items.findIndex(x => x.getAttribute(tabs ? 'aria-selected' : 'aria-checked') === 'true'); if (i < 0) return;
       e.preventDefault();
       const next = e.key === 'Home' ? items[0] : e.key === 'End' ? items[items.length - 1] : items[(i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length];
+      // Sekmede odak yeni sekmeye geçer. Sayfa yeniden çizilince odak bu sekmede kalır.
+      if (tabs) next.focus({ preventScroll: true });
       this.run(next.dataset.act, next.dataset.arg);
     });
     this.go();

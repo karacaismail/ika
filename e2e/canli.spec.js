@@ -1036,35 +1036,59 @@ test('çek yenile: pencere açıkken çekiş sayfayı yenilemez', async ({ page 
 
 test('özet: dönem ve görünüm seçilir, grafik çizilir, olay akışı ayrı görünür', async ({ page }) => {
   await page.goto('/ika-panel.html');
-  const b = page.locator('main'), donem = b.getByRole('group', { name: 'Dönemi seç' }), gorunum = b.getByRole('group', { name: 'Görünümü seç' });
-  await expect(donem.getByRole('button', { name: 'Bugün' })).toHaveAttribute('aria-pressed', 'true');
+  const b = page.locator('main'), donem = b.getByRole('tablist', { name: 'Dönemi seç' }), gorunum = b.getByRole('tablist', { name: 'Görünümü seç' });
+  await expect(donem.getByRole('tab', { name: 'Bugün' })).toHaveAttribute('aria-selected', 'true');
   await expect(b.locator('[data-bugun]')).toContainText('Bugün kapanan 2 işlemin sonucu');
   // Fare: dönem değişince toplam ve coin satırları değişir.
-  await donem.getByRole('button', { name: 'Hafta' }).click();
-  await expect(donem.getByRole('button', { name: 'Hafta' })).toHaveAttribute('aria-pressed', 'true');
+  await donem.getByRole('tab', { name: 'Hafta' }).click();
+  await expect(donem.getByRole('tab', { name: 'Hafta' })).toHaveAttribute('aria-selected', 'true');
   await expect(b.locator('[data-bugun]')).toContainText('Son 7 günde kapanan 8 işlemin sonucu');
   await expect(b.locator('[data-islemler="liste"]')).toContainText('Bu dönemde kapanan');
   // Klavye: görünüm Enter tuşuyla değişir ve odak düğmede kalır.
-  await gorunum.getByRole('button', { name: 'Kutu' }).focus(); await page.keyboard.press('Enter');
+  await gorunum.getByRole('tab', { name: 'Kutu' }).focus(); await page.keyboard.press('Enter');
   await expect(b.locator('[data-islemler="kutu"]')).toBeVisible();
-  await expect(gorunum.getByRole('button', { name: 'Kutu' })).toBeFocused();
+  await expect(gorunum.getByRole('tab', { name: 'Kutu' })).toBeFocused();
   let m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
   // Grafik paketi yalnız "Grafik" görünümünde yüklenir.
   expect(await page.evaluate(() => !!globalThis.IkaGrafik)).toBe(false);
-  await gorunum.getByRole('button', { name: 'Grafik' }).click();
+  await gorunum.getByRole('tab', { name: 'Grafik' }).click();
   await expect.poll(() => page.evaluate(() => (globalThis.IkaGrafik ? globalThis.IkaGrafik.cubuk.state.bars : 0))).toBe(7);
   await expect(b.locator('[data-ozet-grafik] canvas').first()).toBeVisible();
   await expect(b.locator('[data-grafik-yazi]')).toContainText('En iyi gün');
-  await donem.getByRole('button', { name: '28 gün' }).click();
+  await donem.getByRole('tab', { name: '28 gün' }).click();
   await expect.poll(() => page.evaluate(() => globalThis.IkaGrafik.cubuk.state.bars)).toBe(28);
   m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
   // Tek günle grafik çizilmez. Sayfa nedenini söyler.
-  await donem.getByRole('button', { name: 'Bugün' }).click();
+  await donem.getByRole('tab', { name: 'Bugün' }).click();
   await expect(b.locator('[data-grafik-yazi]')).toContainText('Bugün tek gündür.');
   await expect(b.locator('[data-ozet-grafik]')).toHaveCount(0);
   // Olay akışı kart listesi değildir. Yüzeyi öbür parçalardan farklıdır.
   const renk = await page.evaluate(() => [getComputedStyle(document.querySelector('.u-akis')).backgroundColor, getComputedStyle(document.querySelector('#o3').closest('section')).backgroundColor]);
   expect(renk[0]).not.toBe(renk[1]);
+});
+
+test('özet: sekmelerde gösterge seçili sekmenin altına kayar, oklar seçimi taşır', async ({ page }) => {
+  await page.goto('/ika-panel.html');
+  const b = page.locator('main'), donem = b.getByRole('tablist', { name: 'Dönemi seç' }), ind = donem.locator('.tabs-ind');
+  const hizali = async ad => { const [g, s] = await Promise.all([ind.boundingBox(), donem.getByRole('tab', { name: ad }).boundingBox()]); return Math.abs(g.x - s.x) < 2 && Math.abs(g.width - s.width) < 2; };
+  await expect.poll(() => hizali('Bugün')).toBe(true);
+  // Dört sekme tek satırda durur ve dokunma alanı en az 44 pikseldir.
+  const kutular = await donem.getByRole('tab').evaluateAll(l => l.map(e => e.getBoundingClientRect()).map(r => [Math.round(r.top), r.height]));
+  expect(new Set(kutular.map(k => k[0])).size).toBe(1); expect(Math.min(...kutular.map(k => k[1]))).toBeGreaterThanOrEqual(44);
+  // Fare: gösterge yeni sekmeye kayar. Geçiş süresi sıfır değildir.
+  await donem.getByRole('tab', { name: '14 gün' }).click();
+  expect(parseFloat(await ind.evaluate(e => getComputedStyle(e).transitionDuration))).toBeGreaterThan(0);
+  await expect.poll(() => hizali('14 gün')).toBe(true);
+  await expect(donem.getByRole('tab', { name: '14 gün' })).toHaveAttribute('aria-selected', 'true');
+  // Klavye: sağ ok bir sonraki sekmeyi seçer ve odak o sekmeye geçer. Tab tuşu yalnız seçili sekmede durur.
+  await donem.getByRole('tab', { name: '14 gün' }).focus(); await page.keyboard.press('ArrowRight');
+  await expect(donem.getByRole('tab', { name: '28 gün' })).toHaveAttribute('aria-selected', 'true');
+  await expect(donem.getByRole('tab', { name: '28 gün' })).toBeFocused();
+  await expect.poll(() => hizali('28 gün')).toBe(true);
+  await page.keyboard.press('Home');
+  await expect(donem.getByRole('tab', { name: 'Bugün' })).toBeFocused();
+  expect(await donem.locator('[role="tab"][tabindex="0"]').count()).toBe(1);
+  const m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
 });
 
 test('özet: canlı bağlantıda mod, nöbetçi, para ve kuralın sonucu ilk sayfada görünür', async ({ page }) => {

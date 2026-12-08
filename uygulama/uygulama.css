@@ -108,6 +108,18 @@ html { overscroll-behavior-y: contain; }
 .pull.pull-drag { transition: none; }
 .pull[hidden] { display: none; }
 
+/* ---------- Sekmeler ----------
+   Sekmeler tek bir ray üstünde eşit genişlikte durur. Seçili sekmenin altında yüzen bir gösterge vardır.
+   Gösterge yeni sekmeye kayar. Süre ve eğri merkezi hareket tokenlarından gelir. Az hareket isteyen kullanıcıda süre tokenı kısalır. */
+.tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-action-2); max-width: 30rem; }
+.tabs-ind { position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - 2 * var(--space-1)) / var(--tab-n, 1)); border-radius: var(--radius-control); background: var(--color-action); box-shadow: var(--shadow-node); transform: translateX(calc(100% * var(--tab-i, 0))); transition: transform var(--motion-duration) var(--motion-ease); }
+.tabs [role="tab"] { position: relative; min-width: 0; min-height: var(--hit-min); padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-on-action-2); font: inherit; font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; transition: color var(--motion-duration) var(--motion-ease); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--color-on-action); }
+@media (forced-colors: active) {
+  .tabs-ind { background: Highlight; }
+  .tabs [role="tab"][aria-selected="true"] { color: HighlightText; forced-color-adjust: none; }
+}
+
 /* ---------- Özet: dönem, görünüm ve olay akışı ---------- */
 .o-araclar { display: grid; gap: var(--space-2); }
 /* Kutu görünümü. Her coin ayrı bir kutudur. Kutular sığdığı kadar yan yana durur. */

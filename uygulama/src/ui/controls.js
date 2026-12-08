@@ -27,6 +27,16 @@ class SegmentedC extends Component {
   }
 }
 
+/* Sekmeler. Seçili sekmenin altında yüzen bir gösterge durur. Seçim değişince gösterge yeni sekmeye kayar.
+   Gösterge yerini iki sayıdan bilir: sekme sayısı (--tab-n) ve seçili sekmenin sırası (--tab-i).
+   Sayfa yeniden çizilince kaymayı "services/sekme.js" başlatır. Oklar seçimi taşır (core/app.js). */
+class TabsC extends Component {
+  render() {
+    const { act, items, current, label } = this.props, i = Math.max(0, items.findIndex(x => x[0] === current));
+    return html`<div class="tabs" role="tablist" aria-label="${label}" data-tabs="${act}" style="--tab-n:${items.length};--tab-i:${i}"><span class="tabs-ind" aria-hidden="true"></span>${items.map(([k, t], n) => html`<button type="button" role="tab" aria-selected="${String(n === i)}" tabindex="${n === i ? 0 : -1}" data-act="${act}" data-arg="${k}">${t}</button>`)}</div>`;
+  }
+}
+
 /* Tek seçimli liste. Oklar seçimi taşır. Seçilemeyen seçenek aria-disabled taşır. */
 class ChoiceGroupC extends Component {
   render() {
@@ -50,4 +60,5 @@ export const Button = factory(ButtonC);
 export const Switch = factory(SwitchC);
 export const LinkButton = factory(LinkButtonC);
 export const Segmented = factory(SegmentedC);
+export const Tabs = factory(TabsC);
 export const ChoiceGroup = factory(ChoiceGroupC);

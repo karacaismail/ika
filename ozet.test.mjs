@@ -151,7 +151,10 @@ test('özet: grafik günlük sonuçları verir, tek günle grafik çizilmez', ()
   const k = String(ozetView({ model: m, conn: () => ({ nb: NB }), now: NOW }, { donem: '7', gorunum: 'kutu' }));
   assert.match(k, /class="o-kutular" data-islemler="kutu"/);
   // Dönem ve görünüm düğmeleri seçili olanı bildirir.
-  assert.match(k, /data-act="ozet-donem" data-arg="7" aria-pressed="true"/); assert.match(k, /data-act="ozet-gorunum" data-arg="kutu" aria-pressed="true"/);
+  assert.match(k, /role="tab" aria-selected="true" tabindex="0" data-act="ozet-donem" data-arg="7"/); assert.match(k, /role="tab" aria-selected="true" tabindex="0" data-act="ozet-gorunum" data-arg="kutu"/);
+  // Kayan gösterge seçili sekmenin sırasını ve sekme sayısını bilir.
+  assert.match(k, /role="tablist" aria-label="Dönemi seç" data-tabs="ozet-donem" style="--tab-n:4;--tab-i:1"/); assert.match(k, /data-tabs="ozet-gorunum" style="--tab-n:3;--tab-i:1"/);
+  assert.doesNotMatch(k, /data-act="ozet-donem"[^>]*aria-pressed/);
 });
 
 test('özet: olay akışı kaydın saatini ve kaydı yapanı ayrı verir', () => {

@@ -133,7 +133,7 @@ ${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w =>
   const next = ui.Section({ id: 'o2', title: 'Şimdi yapılacak iş', cls: 'u-next', body: nextBody(vm.next) });
   const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)}<span class="unit">USDT</span></p>
 ${p.startText ? html`<p>${p.startText}</p>` : ''}<p class="small soft">Nakit ${nf(p.cash)} USDT. ${p.tradeText}</p>
-<div class="o-araclar">${ui.Segmented({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}${ui.Segmented({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER })}</div>
+<div class="o-araclar">${ui.Tabs({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}${ui.Tabs({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER })}</div>
 <p data-bugun>${tone(p.dayGain, p.dayText)}</p><p class="small soft">${p.dayNote}</p>
 ${govde}${p.coinNote && p.gorunum !== 'grafik' ? html`<p class="small soft">${p.coinNote}</p>` : ''}
 ${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler', variant: 'quiet' })] })}` });
