@@ -29,8 +29,9 @@ const makeOrder = async page => {
    "genis" ve "dar" ayrı adım listesidir. Tek liste verilirse ikisi için de geçerlidir. Adım bir seçicidir. */
 const JOBS = [
   // Durum
-  { ad: 'şimdi yapılacak işi görmek', sayfa: 'durum', adim: [], sonuc: p => p.locator('main section[aria-labelledby="d0"] .t-answer') },
-  { ad: 'karttan karara gitmek', sayfa: 'durum', adim: ['main section[aria-labelledby="d0"] [data-act="durum-odak"]'], sonuc: p => p.locator('main section[aria-labelledby="d2"] [data-act="karar"]:focus') },
+  { ad: 'şimdi yapılacak işi görmek', sayfa: 'durum', adim: [], sonuc: p => p.locator('main section.u-next .t-answer').first() },
+  // Bekleyen karar sayfanın ilk kartıdır. Karara gitmek için dokunmak gerekmez.
+  { ad: 'karttan karara gitmek', sayfa: 'durum', adim: [], sonuc: p => p.locator('main section.u-next[aria-labelledby="d2"] [data-act="karar"]').first() },
   { ad: 'toplam parayı görmek', sayfa: 'durum', adim: [], sonuc: p => p.getByText('Toplam para').or(p.locator('.t-big')).first() },
   { ad: 'paranın dağılımını görmek', sayfa: 'durum', genis: [], dar: ['[data-group="dagilim"] > summary'], sonuc: p => p.locator('[data-group="dagilim"] .alloc-bar') },
   { ad: 'sistemin ayrıntılarını görmek', sayfa: 'durum', genis: [], dar: ['[data-group="sistem"] > summary'], sonuc: p => p.locator('[data-group="sistem"] .t-health') },

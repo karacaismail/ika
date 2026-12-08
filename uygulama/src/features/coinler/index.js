@@ -20,6 +20,8 @@ export function tradeResult(c) {
   if (r === 0) return { result: 'Değişim yok.', gain: null, stop };
   return { result: (r > 0 ? 'Kâr' : 'Zarar') + ' yüzde ' + nf1(Math.abs(r)) + '.', gain: r > 0, stop, chip: '%' + nf1(Math.abs(r)) };
 }
+// Sonuç ayrı yazıldığı için durum cümlesindeki yüzde tekrar edilmez.
+const kisaDurum = r => (r.gain == null ? r.status : r.status.replace(/ Yüzde [\d.,]+ (kârda|zararda)\./, ''));
 const resultCell = r => r.gain == null ? html`<span class="soft">${r.result}</span>` : html`<span class="${r.gain ? 'gain' : 'loss'}">${r.result}</span>`;
 
 /* Coinin işleri için gereken durum. Liste satırı, coin sayfası ve "İşlemler" penceresi aynı veriyi kullanır. */
@@ -87,14 +89,14 @@ function listView(ctx) {
       { label: 'Coin', cell: r => ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }) },
       // Dört sütun 1280 pikselde yana taşmaz. İlgili bilgiler aynı hücrede alt alta durur.
       { label: 'Değer ve pay', cell: r => html`<span class="u-cell-stack"><span>${nf(r.value)} USDT</span><span class="small soft">Pay yüzde ${nf1(r.share)}</span><span class="small soft">Üst sınır yüzde ${nf(r.cap)}</span></span>` },
-      { label: 'Durum ve sonuç', size: 'name', cell: r => html`<span class="u-cell-stack"><span>${r.status}</span>${resultCell(r)}<span class="small soft">Koruyucu satış: ${r.stop}</span></span>` },
+      { label: 'Durum ve sonuç', size: 'name', cell: r => html`<span class="u-cell-stack"><span>${kisaDurum(r)}</span>${resultCell(r)}<span class="small soft">Koruyucu satış fiyatı: ${r.stop}</span></span>` },
       { label: 'İşlem', size: 'acts', cell: r => coinButtons(r.ops) },
     ],
     actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`,
     // Telefonda sağ sütun kısa kalır. Sonuç ve koruyucu satış soldaki yazıda ayrı satırlardır.
     // Kart üç şeyi öne çıkarır: coinin değeri, sonucu ve payın sınıra yakınlığı.
     card: r => ui.rowCard(ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }),
-      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.chip, full: r.result })}<span>${r.gain == null ? r.status : r.status.replace(/ Yüzde [\d.,]+ (kârda|zararda)\./, '')}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış: ${r.stop}</span>`,
+      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.chip, full: r.result })}<span>${kisaDurum(r)}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış fiyatı: ${r.stop}</span>`,
       html`<span class="d-deger">${nf(r.value)} <span class="unit">USDT</span></span>`),
   });
   const cashText = nf(vm.cash.value) + ' USDT. Pay yüzde ' + nf1(vm.cash.share) + '. Nakit en az yüzde ' + nf(vm.cash.min) + ' olmalı.';
@@ -148,10 +150,10 @@ function coinView(ctx, id) {
   const price = ui.Section({ id: 'c1', title: 'Canlı fiyat', body: priceBody(ctx) });
   const state = ui.Section({ id: 'c2', title: "IKA'daki durum", body: html`<p class="small soft">${ctx.s.live ? "Bu bölümdeki sayılar işlem sunucusundan okunur." : "Bu bölümdeki sayılar örnek veridir."}</p>${ui.FactList({ items: vm.facts })}` });
   const head = html`${ui.PageHeader({ title: vm.name + ' (' + vm.id + ')', back })}<div class="t-coin-head">${ui.CoinSymbol({ id: vm.id })}<p>${vm.status}</p></div>`;
-  return ctx.wide ? html`${head}${ui.Grid({ kind: 'main', items: [[price, state], [coinActions(vm)]] })}` : html`${head}${price}${state}${coinActions(vm)}`;
+  return ctx.wide ? html`${head}${ui.Grid({ kind: 'main', items: [[state, price], [coinActions(vm)]] })}` : html`${head}${state}${price}${coinActions(vm)}`;
 }
 
-const priceBody = ctx => html`<p class="small soft">Bu fiyat Binance'in herkese açık fiyatıdır. ${ctx.s.live ? 'Coin değerleri işlem sunucusundan okunur.' : 'Panelin kuralları ve coin değerleri örnek veriyle çalışır.'}</p><p class="small soft">Her mum bir zaman dilimini gösterir. İçi boş mum, fiyatın o dilimde yükseldiğini gösterir. İçi dolu mum, fiyatın düştüğünü gösterir.</p><div data-gr-slot></div>${ctx.packs.note('grafik')}<p class="small soft">Grafik <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> ile çizilir. Copyright (c) 2025 TradingView, Inc. Apache 2.0 lisansı.</p>`;
+const priceBody = ctx => html`<p class="small soft">Bu fiyat Binance'in herkese açık fiyatıdır. ${ctx.s.live ? 'Coin değerleri işlem sunucusundan okunur.' : 'Panelin kuralları ve coin değerleri örnek veriyle çalışır.'}</p><div data-gr-slot></div>${ui.Disclosure({ group: 'mum', title: 'Mum nasıl okunur?', wideOpen: true, body: html`<p>Her mum bir zaman dilimini gösterir. İçi boş mum, fiyatın o dilimde yükseldiğini gösterir. İçi dolu mum, fiyatın düştüğünü gösterir.</p>` })}${ctx.packs.note('grafik')}<p class="small soft">Grafik <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> ile çizilir. Copyright (c) 2025 TradingView, Inc. Apache 2.0 lisansı.</p>`;
 
 /* Fiyat sayfası: büyük grafik ve coin düğmeleri. Düğme grafiği o coine çevirir. */
 function priceView(ctx, f) {

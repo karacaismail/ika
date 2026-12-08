@@ -138,7 +138,7 @@ test('alımı dondurma: neden yazılır, odak yeni düğmeye geçer, sorun varke
 test('yeni alımı açmak da sorun varken engellenir', async ({ page }) => {
   await open(page, 'durum');
   await page.locator('[data-act="acil"]').click();
-  await page.getByRole('button', { name: 'Onayla' }).click();
+  await page.locator('#dlg[open] [data-act="acil-ok"]').click();
   await page.getByRole('button', { name: 'Yeni alımı aç' }).click();
   await expect(page.locator('[data-toast]')).toContainText('Önce şu sorun çözülmeli');
 });
@@ -148,7 +148,7 @@ test('IKA durunca yeniden başlatma sorusu Kararlar bölümüne gelir', async ({
   // "Hepsini sat" her coini satar ve IKA'yı durdurur.
   await page.locator('[data-act="acil"]').click();
   await page.locator('#dlg [data-arg="all"]').click();
-  await page.getByRole('button', { name: 'Onayla' }).click();
+  await page.locator('#dlg[open] [data-act="acil-ok"]').click();
   await expect(page.locator('#dlg')).toBeHidden();
   await go(page, 'durum');
   const again = page.getByRole('button', { name: 'Yeniden başlatmayı iste' });
@@ -621,4 +621,20 @@ test('eski panelden: ayarlardan gerçek paraya geçiş konusuna gidilir', async 
   if (!wide) await expect(g).toHaveAttribute('open', '');
   await expect(wide ? g.locator('h2') : g.locator('> summary')).toBeFocused();
   await expect(g).toContainText('Bütün denemeler geçilmeden gerçek paraya geçilmez.');
+});
+
+test('kural sayfası: sınır kullanan kural bugünkü değeri de gösterir', async ({ page }) => {
+  await open(page, 'kural/K04');
+  const o = page.locator('main [data-kural-olcu]');
+  await expect(o).toContainText('Şu anki değer');
+  await expect(o).toContainText(/%[0-9,]+ \/ %[0-9,]+/);
+  await expect(page.locator('main')).toContainText('Kural K04.');
+});
+
+test('menü: alt sayfada üst bölüm vurgulu kalır', async ({ page }) => {
+  await open(page, 'coin/BTC');
+  const t = page.locator('.t-tab[href="#coinler"]');
+  await expect(t).toHaveAttribute('aria-current', 'true');
+  const renk = await page.evaluate(() => [getComputedStyle(document.querySelector('.t-tab[href="#coinler"]')).backgroundColor, getComputedStyle(document.querySelector('.t-tab[href="#kurallar"]')).backgroundColor]);
+  expect(renk[0]).not.toBe(renk[1]);
 });

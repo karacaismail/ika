@@ -8,6 +8,7 @@ import { dialogHead } from '../../services/dialog.js';
 import { nf1, timeText } from '../../core/format.js';
 import { LIVE_TIME_NOTE } from '../../domain/ika-model.js';
 import * as ui from '../../ui/index.js';
+import { DurumViewModel } from '../durum/durum-viewmodel.js';
 
 export class KurallarViewModel {
   // who: karar sahibine göre süzgeç. level: düzey kartından seçilen düzey. Boşsa bütün düzeyler gösterilir.
@@ -65,6 +66,10 @@ const ruleButtons = r => [
   r.canCopy ? ui.Button({ label: 'Kopyasını oluştur', act: 'rule-copy', arg: r.id, variant: 'quiet', dialog: true }) : null];
 const ruleOps = r => { const b = ruleButtons(r).filter(Boolean); return b.length ? html`<div class="u-row-acts" role="group" aria-label="${r.id} işleri">${b}</div>` : html`<span class="small soft">Bu kural değiştirilemez.</span>`; };
 
+// Kuralın ayarı bir sınırsa sayfa bugünkü değeri de gösterir. Böylece okur sınıra ne kadar kaldığını görür.
+const OLCU = { dayLoss: 'kayip', drawdown: 'dusus', openRisk: 'risk' };
+const olcu = (model, key) => { const m = OLCU[key] && new DurumViewModel(model).money.measures.find(x => x.key === OLCU[key]); return m ? html`<div data-kural-olcu>${ui.Measure({ ...m, label: 'Şu anki değer', note: '' })}</div>` : ''; };
+
 function levelCards(vm) {
   return html`<p class="small soft">Düzey, kararı kimin vereceğini söyler. Bir düzeye basın. Liste o düzeyi gösterir.</p>
 <ul class="u-level-cards">${vm.levels.map(l => html`<li><button type="button" class="u-level-card" data-act="rule-level" data-arg="${l.key}" aria-pressed="${String(vm.level === l.key)}">${ui.LevelTag({ level: l.level, text: l.name })}<span>${l.text}</span><span class="small soft">Bu düzeyde ${l.count} açık kural var.</span>${vm.level === l.key ? html`<span class="small u-level-on">Liste bu düzeyi gösteriyor.</span>` : ''}</button></li>`)}</ul>`;
@@ -87,13 +92,13 @@ function listView(ctx, f) {
     columns: [
       // Notlar kural adının altında durur. Böylece tablo 1280 pikselde sığar.
       { label: 'Kural', size: 'name', cell: r => html`<span class="u-cell-stack"><span class="t-row-title">${r.id} ${r.name}</span>${r.notes.map(t => html`<span class="small soft">${t}</span>`)}<span class="small soft">${r.state}</span></span>` },
-      { label: 'Kim karar verir', cell: r => html`<span class="u-cell-stack">${ui.LevelTag({ level: r.level, text: r.levelText })}${r.noAnswer ? html`<span class="small soft">${r.noAnswer}</span>` : ''}</span>` },
+      { label: 'Kim karar verir', size: 'duzey', cell: r => html`<span class="u-cell-stack">${ui.LevelTag({ level: r.level, text: r.levelText })}${r.noAnswer ? html`<span class="small soft">${r.noAnswer}</span>` : ''}</span>` },
       { label: 'Olay ve koşul', size: 'text', cell: r => html`<span class="u-cell-stack"><span>${r.events}</span><span class="small soft">${r.cond}</span></span>` },
       { label: 'IKA ne yapar', size: 'text', cell: r => html`<span class="small">${r.action}</span>` },
       { label: 'İşlem', cell: ruleOps },
     ],
     // Kart kısadır: kimlik, karar sahibi, durum ve IKA'nın işi. Olay ve koşul kuralın sayfasındadır. Böylece 23 kural telefonda taranabilir.
-    card: r => ui.rowCard(html`<span class="d-kimlik">${r.id}</span> ${r.name}`, html`<span class="d-line">${ui.LevelTag({ level: r.level, text: r.levelText })}<span>${r.state}</span></span><span class="d-is">IKA ne yapar: ${r.action}</span>${r.notes.map(t => html`<span>${t}</span>`)}`),
+    card: r => ui.rowCard(html`<span class="d-kimlik">${r.id}</span> ${r.name}`, html`<span class="d-line">${ui.LevelTag({ level: r.level, text: r.levelText })}${r.state === 'Kural açık.' ? '' : html`<span>${r.state}</span>`}</span><span class="d-is">IKA ne yapar: ${r.action}</span>${r.notes.map(t => html`<span>${t}</span>`)}`),
     actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.id + ' ' + r.name, act: 'rule-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`,
   });
   const filter = ui.Segmented({ act: 'rule-who', label: 'Kuralları karar sahibine göre süz', current: vm.who, items: [['hepsi', 'Hepsi'], ['size', 'Size soranlar'], ['ika', "IKA'nın işleri"]] });
@@ -124,10 +129,10 @@ function ruleView(ctx, id) {
 <p>${vm.uses.length ? html`Bu kural şu kuralların koşulunu kullanıyor: ${ruleLinks(vm.uses)}.` : 'Bu kural başka bir kuralın koşulunu kullanmıyor.'}</p>
 <p>${vm.usedBy.length ? html`Şu kurallar bu kuralı kullanıyor: ${ruleLinks(vm.usedBy)}. Bu yüzden bu kural silinemez.` : 'Başka bir kural bu kuralı kullanmıyor.'}</p>${vm.noAnswer ? html`<p>${vm.noAnswer}</p>` : ''}` });
   const does = ui.Section({ id: 'k3', title: 'Ne yapar?', body: html`<p>${vm.action}</p>${vm.safe ? html`<p class="small soft">Güvenli seçenek: ${vm.safe}</p>` : ''}` });
-  const params = vm.params.length ? ui.Section({ id: 'k4', title: 'Kullandığı ayar', body: vm.params.map(p => html`<p>${p.text}</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Bu ayarı değiştir', href: '#ayarlar', act: 'focus-param', arg: p.key })] })}`) }) : '';
+  const params = vm.params.length ? ui.Section({ id: 'k4', title: 'Kullandığı ayar', body: vm.params.map(p => html`<p>${p.text}</p>${olcu(ctx.model, p.key)}${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Bu ayarı değiştir', href: '#ayarlar', act: 'focus-param', arg: p.key })] })}`) }) : '';
   const edit = html`${ctx.model.live && !vm.locked ? html`<p class="small soft">${LIVE_RULE_NOTE}</p>` : ''}${vm.locked ? '' : html`${ui.ButtonRow({ items: [ui.Button({ label: 'Editörde düzenle', act: 'edit-visual', arg: vm.id, variant: 'primary', dialog: true }), ui.Button({ label: 'Pencerede düzenle', act: 'rule-dialog', arg: vm.id, dialog: true })] })}${ctx.packs.note('editor')}`}
 ${vm.canCopy ? ui.ButtonRow({ items: [ui.Button({ label: 'Kopyasını oluştur', act: 'rule-copy', arg: vm.id, variant: 'quiet', dialog: true })] }) : ''}`;
-  const head = ui.PageHeader({ title: vm.name, back, lead: ctx.wide ? html`<p class="soft">Kural ${vm.id}. ${ui.LevelTag({ level: vm.level, text: vm.levelText })}</p>` : '' });
+  const head = ui.PageHeader({ title: vm.name, back, lead: html`<p class="soft">Kural ${vm.id}. ${ui.LevelTag({ level: vm.level, text: vm.levelText })}</p>` });
   if (!ctx.wide) return html`${head}${who}${events}${when}${shape}${does}${params}${edit}`;
   return html`${head}${edit}${ui.Grid({ kind: 'half', items: [[who, when, does], [events, shape, params]] })}`;
 }

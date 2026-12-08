@@ -23,7 +23,7 @@ export class AcilViewModel {
 
 const markup = vm => dialogHead(esc, 'Acil durdur', 'Ne yapılsın? Birini seçin.') +
   ui.ChoiceGroup({ act: 'acil-pick', items: vm.items, current: vm.choice, labelledBy: 'dlg-title' }) +
-  ui.ButtonRow({ items: [ui.Button({ label: 'Vazgeç', act: 'dlg-close' }), ui.Button({ label: 'Onayla', act: 'acil-ok', variant: 'danger' })] });
+  ui.ButtonRow({ items: [ui.Button({ label: 'Vazgeç', act: 'dlg-close' }), ui.Button({ label: (vm.items.find(x => x.key === vm.choice) || vm.items[0]).title, act: 'acil-ok', variant: vm.choice === 'all' ? 'danger-soft' : 'primary' })] });
 
 // "Durum" sayfasındaki acil düğmeler. IKA durduysa düğme yoktur. Yeniden başlatma düğmesi o zaman durum bölümündedir.
 export function emergencyButtons(model) {

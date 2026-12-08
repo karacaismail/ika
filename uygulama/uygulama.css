@@ -31,6 +31,7 @@
 .u-table { min-width: 0; --u-col-name: 10rem; --u-col-text: 16rem; }
 /* Okunabilir en az sütun genişliği. Kelime ortadan bölünmez. */
 .u-table .u-w-name { min-width: var(--u-col-name); }
+.u-table .u-w-duzey { min-width: 8.5rem; }
 .u-table .u-w-text { min-width: var(--u-col-text); }
 /* Tabloda etiket alt satıra geçebilir. Uzun karar düzeyi adı sütunu genişletmez. */
 .u-table .level { white-space: normal; }
@@ -146,9 +147,9 @@ html { overscroll-behavior-y: contain; }
 .t-rows > li > .u-row-acts .btn { flex: 0 0 auto; min-width: 7.5rem; }
 
 /* Süzgeç düğmeleri de sekmeler gibi tek bir rayda durur. Seçili düğme yüzer. */
-.seg { display: inline-flex; flex-wrap: wrap; gap: .125rem; max-width: 100%; justify-self: start; align-self: start; padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-surface-raised); }
-.seg button { background: transparent; color: var(--color-ink-soft); }
-.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--color-action-2); color: var(--color-on-action-2); font-weight: var(--font-weight-strong); box-shadow: var(--shadow-node); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: .125rem; max-width: 100%; justify-self: start; align-self: start; padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-action-2); }
+.seg button { background: transparent; }
+.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { box-shadow: var(--shadow-node); }
 
 /* ---------- Sekmeler ----------
    Sekmeler tek bir ray üstünde eşit genişlikte durur. Seçili sekmenin altında yüzen bir gösterge vardır.
@@ -229,3 +230,15 @@ html { overscroll-behavior-y: contain; }
 .t-block.u-ask h2 { color: var(--color-ink); font-size: var(--font-size-title); font-weight: var(--font-weight-strong); }
 .u-ask .t-ask-body p { font-weight: var(--font-weight-regular, 400); }
 .t-answer.is-warn { color: var(--color-warning); }
+
+/* Karar seçeneğinin notu. İşaret ve renk yalnız yazıdadır. Güvenli seçenek onay işareti, riskli seçenek uyarı işareti taşır. */
+.opt-not::before { display: inline-block; margin-right: var(--space-1); font-weight: var(--font-weight-strong); }
+.opt-not.is-safe { color: var(--color-success); }
+.opt-not.is-safe::before { content: "✓"; }
+.opt-not.is-risk { color: var(--color-warning); }
+.opt-not.is-risk::before { content: "!"; }
+/* Seçilemeyen seçenek soluk durur. */
+.choice[role="radio"][aria-disabled="true"] { background: var(--color-disabled-bg); color: var(--color-disabled-ink); cursor: not-allowed; }
+
+/* Alt sayfada üst bölüm menüde vurgulu kalır. Örneğin coin sayfasında "Coinler" vurguludur. */
+.t-tab[aria-current="true"] { background: var(--color-action-2); color: var(--color-on-action-2); }

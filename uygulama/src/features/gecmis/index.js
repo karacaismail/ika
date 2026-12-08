@@ -36,7 +36,7 @@ function eventsBody(ctx, vm) {
     card: e => html`<span class="small soft">Saat ${e.time}. ${e.who}${e.rule ? ' ' + e.rule : ''}</span><span>${e.text}</span>`,
   });
   const tools = html`${ui.Segmented({ act: 'filter', label: 'Kaydı yapana göre süz', current: vm.who, items: vm.whoList.map(w => [w, w]) })}
-${ui.ButtonRow({ items: [ui.Button({ label: 'Kaydı tablo dosyası olarak indir', act: 'csv', describedBy: 'csv-h', disabled: !vm.hasEvents })] })}
+${ui.ButtonRow({ items: [ui.Button({ label: 'Kaydı tablo dosyası olarak indir', act: 'csv', variant: 'quiet', describedBy: 'csv-h', disabled: !vm.hasEvents })] })}
 <p class="small soft" id="csv-h">Dosya CSV biçimindedir. Excel ve benzeri programlar bu dosyayı açar.</p>`;
   const empty = html`<p>${vm.hasEvents ? 'Bu süzgeçte kayıt yok.' : 'Henüz olay yok.'}</p>`;
   if (ctx.wide) return ui.Section({ id: 'gc1', title: 'Olay kaydı', cls: 'u-flush', body: html`<div class="u-table-tools">${tools}${vm.events.length ? '' : empty}</div>${vm.events.length ? table : ''}` });

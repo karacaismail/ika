@@ -28,7 +28,7 @@ const VARIANT = { 'btn-primary': 'primary', 'btn-danger': 'danger', 'btn-danger-
 const askCard = q => ui.Section({ id: 'q-' + q.id, title: q.title, cls: 'u-ask', body: html`
 ${q.coin ? ui.CoinName({ id: q.coin, text: q.coin }) : ''}<span class="small soft">${q.meta}</span>
 <div class="t-ask-body"><p>${q.body}</p><p class="small soft">${q.timeNote}</p>${q.recheck ? html`<p class="small soft">Onay verdiğiniz anda kurallar yeniden denetlenir.</p>` : ''}</div>
-<ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'on-' + q.id + '-' + o.i })}<span class="small soft" id="on-${q.id}-${o.i}">${o.note}</span></li>`)}</ul>
+<ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'on-' + q.id + '-' + o.i })}<span class="small opt-not ${o.risk ? 'is-risk' : 'is-safe'}" id="on-${q.id}-${o.i}">${o.note}</span></li>`)}</ul>
 ${q.ruleId ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kural ' + q.ruleId + ' sayfasını aç', href: '#kural/' + q.ruleId, variant: 'quiet' })] }) : ''}
 ${q.hasTimeout ? ui.ButtonRow({ items: [ui.Button({ label: 'Süre dolmuş gibi dene', act: 'timeout', arg: q.id, variant: 'quiet' })] }) : ''}` });
 

@@ -21,7 +21,7 @@ export const cubuk = {
         layout: { background: { type: ColorType.Solid, color: tok('--color-surface') }, textColor: tok('--color-ink-soft'), fontFamily: tok('--font-family'), fontSize: 14, attributionLogo: true },
         grid: { vertLines: { visible: false }, horzLines: { color: line } },
         rightPriceScale: { borderColor: line },
-        timeScale: { borderColor: line, tickMarkFormatter: t => fDay.format(ms(t)) },
+        timeScale: { borderColor: line, fixLeftEdge: true, fixRightEdge: true, rightOffset: 0, tickMarkFormatter: t => fDay.format(ms(t)) },
         handleScroll: false, handleScale: false,
         localization: { locale: 'tr-TR', priceFormatter: p => nf.format(p), timeFormatter: t => fDate.format(ms(t)) },
       });
@@ -30,6 +30,8 @@ export const cubuk = {
     const up = tok('--color-success'), down = tok('--color-danger');
     series.setData(points.map(p => ({ time: p.time, value: p.value, color: p.value < 0 ? down : up })));
     chart.timeScale().fitContent();
+    // Kutu ölçüsü ilk çizimde bilinmeyebilir. Ölçü gelince çubuklar yeniden bütün genişliğe yayılır.
+    requestAnimationFrame(() => { if (chart) chart.timeScale().fitContent(); });
   },
   destroy() { if (chart) chart.remove(); chart = series = null; if (host) host.innerHTML = ''; host = null; },
   get state() { return { on: !!chart, bars: series ? series.data().length : 0 }; },

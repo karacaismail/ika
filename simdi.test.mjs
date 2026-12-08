@@ -101,3 +101,14 @@ test('şimdi: Freqtrade ayarını okurken panel "Yeni alımı aç" düğmesi gö
   assert.equal(new DurumViewModel(m).liveStop, 'reload');
   assert.equal(String(durumView({ model: m, wide: true })).includes('data-act="resume"'), false);
 });
+
+test('şimdi: bekleyen karar varken "Durum" sayfası kararı bir kez gösterir', () => {
+  for (const wide of [false, true]) {
+    const m = live(); E.ask(m.s, 'K05', 'Soru sorulsun mu?', 'Gövde.', [{ label: 'Evet', act: 'noop' }]);
+    const out = String(durumView({ model: m, wide }));
+    // Karar kartı sayfanın ilk bölümüdür. Aynı kararı gösteren ikinci kart çizilmez.
+    assert.ok(!out.includes('Şimdi yapılacak iş'));
+    assert.ok(out.indexOf('Sizden beklenen') > -1 && out.indexOf('Sizden beklenen') < out.indexOf('Her şey yolunda mı?'));
+    assert.equal(out.split('<h3>Soru sorulsun mu?</h3>').length - 1, 1);
+  }
+});

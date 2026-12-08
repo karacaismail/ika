@@ -359,3 +359,19 @@ Sayfalarda sayı önce okunur, açıklama ikinci sırada kalır. Kurallar `uygul
 - Liste satırının işleri satırla aynı kutudadır. "İşlemler" düğmesi küçük ve sağdadır.
 - Süzgeç düğmeleri tek bir rayda durur. Seçili düğme yüzer.
 - Sekmelerde gösterge seçili sekmeye kayar. Kod `src/services/sekme.js` dosyasındadır.
+
+## Eleştiri turlarından gelen kararlar
+
+Arayüzü bağımsız modeller iki turda inceledi. Bu bölüm o turlardan çıkan kalıcı kararları yazar.
+
+- "Özet" sayfası önce parayı ve bugünün işaretli sonucunu gösterir. Bekleyen karar ikinci sıradadır.
+- Karar seçenekleri aynı ağırlıktadır. Güvenli seçenek önce yazılır. Seçeneğin notu işaret taşır.
+- "Durum" sayfası bekleyen kararı bir kez gösterir. Karar varsa karar kartı ilk bölümdür.
+- "Durum" sayfası sorunlu parçayı başlığın altında açık yazar.
+- Telefonda kural kartı kısadır. Olay ve koşul kuralın sayfasındadır.
+- Sınır satırı yüzdeyi, çubuğu ve para karşılığını birlikte verir. Sınırın yüzde 80'i dolunca "Sınıra yakın." yazar.
+- Kural bir sınır ayarı kullanıyorsa kural sayfası bugünkü değeri de gösterir.
+- Coin sayfası önce coinin kendi sayılarını, sonra canlı fiyatı gösterir.
+- Sekme rayı nötr renktedir. Süzgeç rayı eylem rengindedir, çünkü renk denetimi düğme zemininde iskelet rengine izin vermez.
+- Acil durdurma penceresinde onay düğmesi seçilen işin adını taşır.
+- Alt sayfada üst bölüm menüde vurgulu kalır.
