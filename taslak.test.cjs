@@ -7,12 +7,12 @@ test('adres ekranı ve ayrıntıyı verir', () => {
   assert.deepEqual(Y.route('#durum'), { view: 'durum', id: '' });
   assert.deepEqual(Y.route('#coin/BTC'), { view: 'coin', id: 'BTC' });
   assert.deepEqual(Y.route('#kural/K04'), { view: 'kural', id: 'K04' });
-  assert.deepEqual(Y.route(''), { view: 'durum', id: '' });
-  assert.deepEqual(Y.route('#yok'), { view: 'durum', id: '' });
+  assert.deepEqual(Y.route(''), { view: 'ozet', id: '' });
+  assert.deepEqual(Y.route('#yok'), { view: 'ozet', id: '' });
   assert.deepEqual(Y.route('#coin/<b>'), { view: 'coinler', id: '' });
 });
 test('her ekran alttaki beş sekmeden birine bağlıdır', () => {
-  assert.deepEqual(Y.TABS.map(t => t[0]), ['durum', 'kararlar', 'coinler', 'kurallar', 'diger']);
+  assert.deepEqual(Y.TABS.map(t => t[0]), ['ozet', 'kararlar', 'coinler', 'kurallar', 'diger']);
   assert.equal(Y.tabOf('coin'), 'coinler'); assert.equal(Y.tabOf('kural'), 'kurallar');
   assert.equal(Y.tabOf('ayarlar'), 'diger'); assert.equal(Y.tabOf('rehber'), 'diger'); assert.equal(Y.tabOf('gecmis'), 'diger');
 });

@@ -102,7 +102,11 @@ export class BaglantiFeature extends Feature {
   constructor(client) { super(); this.client = client; this.err = ''; this.note = ''; this.busy = false; this.down = false; this.connecting = false; this.timer = 0; this.run = 0; this.stale = false; this.sending = false; this.epoch = 0; this.backlog = []; this.draining = false; this.draft = { base: client.base, user: '' }; this.nb = { var: null, d: null, at: 0, imza: '', esas: null, busy: false }; }
   views() { return { baglanti: ctx => view(ctx, this) }; }
   /* Üst çubuk bağlantının durumunu buradan okur. */
-  state() { return { down: this.down, connecting: this.connecting }; }
+  /* Bağlantının ve nöbetçinin özeti. "Özet" sayfası bu özeti okur. */
+  state() {
+    const nb = this.nb, d = nb.d;
+    return { down: this.down, connecting: this.connecting, nb: { var: nb.var, ...(nb.var === true && d ? { okuma: d.okuma, sonOkuma: d.sonOkuma, bekleyen: d.bekleyen || 0, ayni: d.imza === nb.imza, bildirim: d.bildirim || null, kanit: d.kanit || null, kayit: Array.isArray(d.kayit) ? d.kayit : [] } : {}) } };
+  }
   get working() { return this.sending || this.draining; }
   install(app) {
     this.app = app; const doc = document;

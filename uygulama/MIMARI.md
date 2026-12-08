@@ -299,3 +299,24 @@ Nöbetçi, kuralları sunucuda 7/24 çalıştırır. Kod `nobetci/` klasöründe
 - `side` isteği oturumu kapatmaz. Böylece nöbetçinin hatası Freqtrade bağlantısını bozmaz.
 - `uygulama/build-nobetci.mjs` nöbetçiyi tek dosyada toplar. `derle.sh` dosyayı `cikti/ika-nobetci.mjs` adıyla üretir.
 - Testler `nobetci.test.mjs` dosyasındadır.
+
+## "Özet" sayfası
+
+Panel açılınca "Özet" sayfası gelir. Sayfanın kodu `src/features/ozet/index.js` dosyasındadır.
+
+Sayfa altı parçadır ve sırası sabittir:
+
+1. Veri ve mod.
+2. Şimdi yapılacak iş.
+3. Paranız.
+4. Siz yokken olanlar.
+5. Sınırlar.
+6. Alım kuralının sonucu.
+
+Sayfa önce "Bir şey yapmam gerekiyor mu?" sorusunu cevaplar. Sonra "Param ne durumda?" sorusunu cevaplar.
+
+Sayfaya yeni parça eklemeyin. Yeni bilgi bu altı parçadan birine girer ya da "Durum" sayfasına gider. Örneğin sistem ayrıntıları ve acil düğmeler "Durum" sayfasındadır.
+
+Uyarı ayrı parça değildir. Uyarı yalnız sorun varken birinci parçanın içinde görünür.
+
+"Durum" sayfası "Diğer" bölümünün altındadır.

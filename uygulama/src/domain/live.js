@@ -186,6 +186,8 @@ export function applyLive(E, s, snap) {
   s.live = true; s.ftState = config.state || '';
   // Olay kaydının saati gerçek saattir.
   { const d = new Date(snap.at); s.minute = d.getHours() * 60 + d.getMinutes(); s.dayText = d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+  // Botun başlangıç parası. Okunamazsa boş kalır ve panel sayı uydurmaz.
+  s.startCapital = num(balance.starting_capital) && balance.starting_capital > 0 ? r2(balance.starting_capital) : null;
   s.liveInfo = { exchange: config.exchange || '', dryRun: !!config.dry_run, strategy: config.strategy || '', version: config.version || '', stake, at: snap.at };
   return s;
 }

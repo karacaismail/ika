@@ -17,6 +17,7 @@ import { DialogService } from './services/dialog.js';
 import { ToastService } from './services/toast.js';
 import { PackLoader } from './services/packs.js';
 import { FreqtradeClient } from './services/freqtrade.js';
+import { OzetFeature } from './features/ozet/index.js';
 import { BaglantiFeature } from './features/baglanti/index.js';
 import { installFocusMode, focusHead } from './services/focus.js';
 import { Shell } from './features/shell/shell.js';
@@ -54,7 +55,7 @@ const baglanti = new BaglantiFeature(new FreqtradeClient({ storage }));
 const coinler = new CoinlerFeature(), editorler = new EditorlerFeature(), ayarlar = new AyarlarFeature(model), rehber = new RehberFeature();
 const registry = new FeatureRegistry();
 [new DurumFeature(), new KararlarFeature(), coinler, new KurallarFeature(), editorler, new DigerFeature(),
-  new GecmisFeature(), ayarlar, new DenemeFeature(), rehber, new AcilFeature(), baglanti].forEach(f => registry.register(f));
+  new GecmisFeature(), ayarlar, new DenemeFeature(), rehber, new AcilFeature(), baglanti, new OzetFeature()].forEach(f => registry.register(f));
 
 const app = new App({ model, store, registry, viewport, dialog, toast, packs, shell: new Shell(doc), routes: { parse: h => model.Y.route(h) } });
 app.ctx.conn = () => baglanti.state();

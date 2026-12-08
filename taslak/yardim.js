@@ -1,15 +1,15 @@
 /* Yeni düzen taslağının yardımcıları. Bu dosya ekrana dokunmaz. Node testleri de bu dosyayı kullanır. */
 (function () {
   // Alttaki beş sekme. Sıra, işin sıklığına göredir.
-  const TABS = [['durum', 'Durum'], ['kararlar', 'Kararlar'], ['coinler', 'Coinler'], ['kurallar', 'Kurallar'], ['diger', 'Diğer']];
+  const TABS = [['ozet', 'Özet'], ['kararlar', 'Kararlar'], ['coinler', 'Coinler'], ['kurallar', 'Kurallar'], ['diger', 'Diğer']];
   // Alt ekranlar bağlı oldukları sekmeyi seçili gösterir.
-  const PARENT = { coin: 'coinler', kural: 'kurallar', editor: 'kurallar', fiyat: 'diger', gecmis: 'diger', ayarlar: 'diger', rehber: 'diger', deneme: 'diger', baglanti: 'diger' };
+  const PARENT = { durum: 'diger', coin: 'coinler', kural: 'kurallar', editor: 'kurallar', fiyat: 'diger', gecmis: 'diger', ayarlar: 'diger', rehber: 'diger', deneme: 'diger', baglanti: 'diger' };
   const VIEWS = new Set([...TABS.map(t => t[0]), ...Object.keys(PARENT)]);
   const NEEDS_ID = { coin: 'coinler', kural: 'kurallar', editor: 'kurallar' };
 
   function route(hash) {
     const [v, id = ''] = String(hash || '').replace(/^#/, '').split('/');
-    if (!VIEWS.has(v)) return { view: 'durum', id: '' };
+    if (!VIEWS.has(v)) return { view: 'ozet', id: '' };
     if (NEEDS_ID[v] && !/^[\w-]{1,20}$/.test(id)) return { view: NEEDS_ID[v], id: '' };
     return { view: v, id: NEEDS_ID[v] ? id : '' };
   }

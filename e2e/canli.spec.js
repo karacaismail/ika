@@ -938,3 +938,61 @@ test('canlı: bağlantı sayfası telefon bildiriminin durumunu söyler', async 
   await page.reload(); await open(page, 'baglanti');
   await expect(page.locator('main')).toContainText('Açık. Nöbetçi henüz mesaj göndermedi.');
 });
+
+// "Özet" sayfası: panel açılınca gelen ilk sayfa.
+const KANIT = { v: 1, at: NOW, from: Date.UTC(2023, 1, 1), to: Date.UTC(2026, 11, 1), pairs: ['BTC/USDT', 'ETH/USDT'], trades: 78, wins: 50, losses: 28, avgPct: -0.22, totalUsdt: -3.33, stakeUsdt: 20, startUsdt: 1000, marketPct: 79.92, ddPct: 1.54, stopN: 17, stopUsdt: -27.5 };
+const olcu = page => page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, small: [...document.querySelectorAll('main *')].filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 14).length }));
+
+test('özet: panel adres boşken "Özet" sayfasını açar ve örnek veriyi açıkça söyler', async ({ page }) => {
+  await page.goto('/ika-panel.html');
+  await expect(page.locator('#h-ekran')).toHaveText('Özet');
+  const b = page.locator('main');
+  await expect(b.locator('[data-mod="ornek"]')).toContainText('Örnek veri. Panel borsaya bağlı değil.');
+  // Telefonda parçalar bu sırayla alt alta durur. Geniş ekranda son dört parça iki sütuna dizilir.
+  const basliklar = await b.locator('h2').allTextContents();
+  expect(basliklar.slice(0, 3)).toEqual(['Veri ve mod', 'Şimdi yapılacak iş', 'Paranız']);
+  expect([...basliklar].sort()).toEqual(['Alım kuralının sonucu', 'Paranız', 'Siz yokken olanlar', 'Sınırlar', 'Veri ve mod', 'Şimdi yapılacak iş'].sort());
+  if (page.viewportSize().width < 1024) expect(basliklar).toEqual(['Veri ve mod', 'Şimdi yapılacak iş', 'Paranız', 'Siz yokken olanlar', 'Sınırlar', 'Alım kuralının sonucu']);
+  await expect(b).not.toContainText('Sistemin ayrıntıları');
+  const m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
+  // "Durum" sayfası silinmedi. Sayfanın altındaki bağlantı onu açar.
+  await b.getByRole('link', { name: 'Durum sayfasını aç' }).last().click();
+  await expect(page.locator('#h-ekran')).toHaveText('Durum');
+});
+
+test('özet: canlı bağlantıda mod, nöbetçi, para ve kuralın sonucu ilk sayfada görünür', async ({ page }) => {
+  await mock(page);
+  await nobetci(page, { kanit: KANIT, bildirim: { acik: true, son: 0, hata: false } });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await open(page, 'ozet');
+  const b = page.locator('main');
+  // Sahte sunucu gerçek parayla çalışır. Sayfa bunu açıkça yazar.
+  await expect(b.locator('[data-mod="gercek"]')).toContainText('Gerçek para. Emirler gerçek parayla gider.');
+  await expect(b).toContainText('Nöbetçi çalışıyor.');
+  await expect(b).toContainText('Bu kayıtları sunucudaki nöbetçi yazdı.');
+  await expect(b).toContainText('Kural K03 için iş gönderildi: yeni alımı durdurma.');
+  await expect(b.locator('[data-kanit-ozet="kotu"]')).toHaveText('Alım kuralı geçmiş denemede kazandırmadı.');
+  // Bildirim açık. Bu yüzden bildirim uyarısı görünmez.
+  await expect(b).not.toContainText('Telefon bildirimi');
+  const m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
+});
+
+test('özet: telefon bildirimi kapalıysa ve nöbetçi yoksa sayfa bunu söyler', async ({ page }) => {
+  await mock(page);
+  await nobetci(page);
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await open(page, 'ozet');
+  await expect(page.locator('main [data-uyari]')).toContainText('Telefon bildirimi kapalı.');
+});
+
+test('özet: alt menüdeki ilk sekme "Özet" sayfasıdır ve klavyeyle açılır', async ({ page }) => {
+  await page.goto('/ika-panel.html#kararlar');
+  await expect(page.locator('#h-ekran')).toBeVisible();
+  const sekme = page.locator('a.t-tab[href="#ozet"]');
+  await expect(sekme).toContainText('Özet');
+  await sekme.focus(); await page.keyboard.press('Enter');
+  await expect(page.locator('#h-ekran')).toHaveText('Özet');
+  await expect(sekme).toHaveAttribute('aria-current', 'page');
+});

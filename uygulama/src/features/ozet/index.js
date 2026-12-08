@@ -1,0 +1,111 @@
+/* Özet modülü: panel açılınca gelen ilk sayfa.
+   Sayfa altı parçadır ve sırası sabittir: mod ve tazelik, şimdi yapılacak iş, para, siz yokken olanlar, sınırlar, kuralın sonucu.
+   Sayfa önce "Bir şey yapmam gerekiyor mu?" sorusunu cevaplar. Sonra "Param ne durumda?" sorusunu cevaplar.
+   Sistem ayrıntıları ve acil düğmeler "Durum" sayfasındadır. */
+import { Feature } from '../../core/registry.js';
+import { html } from '../../core/html.js';
+import { nf, nf1 } from '../../core/format.js';
+import * as ui from '../../ui/index.js';
+import { DurumViewModel } from '../durum/durum-viewmodel.js';
+import { kanitOku, kanitMetin } from '../../domain/kanit.js';
+
+const TAZE_MS = 60000, NOBET_MS = 180000;
+const yon = n => (n < 0 ? 'zarar' : 'kazanç');
+const saat = ms => new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+const TON = { ok: 0, na: 0, warn: 1, bad: 2 };
+
+/* Görünüm modeli. HTML üretmez. Bu yüzden tarayıcısız testte çalışır. */
+export class OzetViewModel {
+  constructor(model, conn = {}, now = Date.now()) {
+    const s = model.s, d = new DurumViewModel(model), nb = conn.nb && conn.nb.var === true ? conn.nb : null, nbYok = !!conn.nb && conn.nb.var === false;
+
+    // 1. Mod ve tazelik. Eski veri "iyi" görünmez, çünkü öbür bütün bilgiler bu bilgiye bağlıdır.
+    const rows = [];
+    if (!s.live) rows.push({ state: 'na', word: 'Bilgi', text: conn.connecting ? 'Örnek veri. Panel sunucuya bağlanıyor.' : 'Örnek veri. Panel borsaya bağlı değil.' });
+    else {
+      rows.push(s.liveInfo.dryRun ? { state: 'ok', word: 'Sanal', text: 'Sanal para. Gerçek emir gitmiyor.' } : { state: 'warn', word: 'Gerçek', text: 'Gerçek para. Emirler gerçek parayla gider.' });
+      const yas = now - (s.liveInfo.at || 0), eski = conn.down || s.health.ft === 'bad' || yas > TAZE_MS;
+      rows.push(eski ? { state: 'bad', word: 'Sorun', text: conn.down ? 'Sunucuya ulaşılamıyor. Ekrandaki veri eski olabilir.' : Math.max(1, Math.round(yas / 60000)) + ' dakikadır yeni veri gelmiyor. Ekrandaki veri eski olabilir.' } : { state: 'ok', word: 'Tamam', text: 'Veri taze.' });
+      if (nb) {
+        const calisiyor = nb.okuma === 'ok' && now - (nb.sonOkuma || 0) <= NOBET_MS;
+        rows.push(calisiyor ? { state: 'ok', word: 'Tamam', text: 'Nöbetçi çalışıyor.' } : { state: 'bad', word: 'Sorun', text: nb.okuma === 'ok' ? 'Nöbetçi bir süredir okuma yapmıyor.' : 'Nöbetçi Freqtrade\'i okuyamıyor.' });
+      } else rows.push(nbYok ? { state: 'warn', word: 'Uyarı', text: 'Sunucuda nöbetçi yok. Kurallar yalnız bu panel açıkken çalışır.' } : { state: 'na', word: 'Bilgi', text: 'Panel nöbetçiyi arıyor.' });
+    }
+    const en = rows.reduce((a, r) => Math.max(a, TON[r.state]), 0);
+    this.strip = { mode: !s.live ? 'ornek' : s.liveInfo.dryRun ? 'sanal' : 'gercek', tone: en === 2 ? 'bad' : en === 1 ? 'warn' : 'ok', rows, lines: rows.map(r => r.text) };
+
+    // Uyarılar yalnız sorun varken görünür.
+    this.warnings = [];
+    if (nb) {
+      const b = nb.bildirim;
+      if (!b || b.acik !== true) this.warnings.push('Telefon bildirimi kapalı. Nöbetçinin yaptığı işten haber almazsınız.');
+      else if (b.hata) this.warnings.push('Telefon bildirimi açık ama son mesaj gönderilemedi.');
+      if (nb.ayni === false) this.warnings.push('Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı. "Bağlantı" sayfasına bakın.');
+      if (nb.bekleyen > 0) this.warnings.push('Nöbetçide ' + nb.bekleyen + ' karar bekliyor.');
+    }
+
+    // 2. Şimdi yapılacak iş. Tek cevap ve en çok tek düğme. Sıra "Durum" sayfasındaki sırayla aynıdır.
+    const n = { ...d.next };
+    if (n.key === 'karar') { n.why = d.pending.count > 1 ? d.pending.count + ' karar sizi bekliyor.' : ''; n.button = { label: 'Kararı aç', href: '#kararlar' }; }
+    if (n.key === 'sorun' || n.key === 'durmus') { n.why = 'Sorunun ayrıntısı "Durum" sayfasındadır.'; n.button = { label: 'Durum sayfasını aç', href: '#durum' }; }
+    this.next = n;
+
+    // 3. Para. Başlangıç parası okunamadıysa uydurulmaz.
+    const total = model.total(), bas = s.startCapital;
+    let startText = '';
+    if (s.live) {
+      if (typeof bas === 'number' && bas > 0) { const f = total - bas; startText = 'Başlangıç parası ' + nf1(bas) + ' USDT. Fark ' + nf1(Math.abs(f)) + ' USDT ' + yon(f) + '. Yüzde ' + nf1(Math.abs((f / bas) * 100)) + '.'; }
+      else startText = 'Başlangıç parası okunamadı.';
+    }
+    const trades = s.coins.filter(c => c.trade).map(c => {
+      const t = c.trade, pct = t.entry > 0 ? ((t.now - t.entry) / t.entry) * 100 : 0, abs = typeof t.qty === 'number' ? (t.now - t.entry) * t.qty : null;
+      const r = Math.round(pct * 100) / 100;
+      return { coin: c.id, gain: r > 0 ? true : r < 0 ? false : null,
+        text: r === 0 ? 'Kazanç ya da zarar yok.' : 'Yüzde ' + nf1(Math.abs(r)) + ' ' + yon(r) + '.' + (abs != null ? ' Yaklaşık ' + nf1(Math.abs(abs)) + ' USDT.' : ''),
+        guard: t.onExch === true ? 'Koruyucu satış emri borsada.' : t.onExch === false ? 'Koruyucu satış emri borsada görünmüyor.' : 'Koruyucu satış emri ölçülemedi.', bare: t.onExch === false };
+    });
+    this.money = { total, cash: s.cash, startText, trades, tradeText: trades.length ? trades.length + ' işlem açık.' : 'Açık işlem yok.' };
+
+    // 4. Siz yokken olanlar. Nöbetçi varsa onun kaydı, yoksa panelin kaydı.
+    if (nb) this.feed = { source: 'nobetci', empty: 'Nöbetçi henüz bir kayıt yazmadı.', items: (Array.isArray(nb.kayit) ? nb.kayit : []).slice(0, 3).map(x => ({ meta: 'Saat ' + saat(x.at) + '. ' + x.who + '.', text: x.text })) };
+    else this.feed = { source: 'panel', empty: 'Henüz olay yok.', items: s.events.slice(0, 3).map(e => ({ meta: 'Saat ' + e.time + '.', text: e.text })) };
+
+    // 5. Sınırlar.
+    this.limits = d.money.measures;
+
+    // 6. Kuralın sonucu: gerçek sonuç ve geçmiş deneme ayrı yazar.
+    const ps = s.profitSum, k = nb ? kanitOku(nb.kanit) : null, m = kanitMetin(k);
+    this.rule = {
+      realGain: s.live && ps && ps.closed !== 0 ? ps.closed > 0 : null,
+      realText: !s.live ? 'Örnek veride gerçek sonuç yoktur.' : !ps ? 'Kapanan işlemlerin sonucu okunamadı.' : !ps.count ? 'Henüz kapanan işlem yok.' : 'Kapanan ' + ps.count + ' işlemin toplamı ' + nf1(Math.abs(ps.closed)) + ' USDT ' + yon(ps.closed) + '.',
+      // Deneme özetini nöbetçi verir. Örnek veride ve nöbetçi yokken özet okunamaz.
+      testTone: nb ? m.sonuc : 'yok', testText: !s.live ? 'Örnek veride geçmiş deneme görünmez.' : nb ? m.baslik : 'Geçmiş deneme okunamadı. Özeti sunucudaki nöbetçi verir.', hasTest: !!k,
+    };
+    this.parts = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+  }
+}
+
+const tone = (g, t) => (g == null ? html`<span>${t}</span>` : html`<span class="${g ? 'gain' : 'loss'}">${t}</span>`);
+const nextBody = n => html`${ui.Answer({ tone: n.tone, text: n.text })}${n.why ? html`<p class="small soft">${n.why}</p>` : ''}${n.button ? ui.ButtonRow({ items: [n.button.href ? ui.LinkButton({ label: n.button.label, href: n.button.href, variant: 'primary' }) : ui.Button({ label: n.button.label, act: n.button.act, arg: n.button.arg, variant: 'primary' })] }) : ''}`;
+
+export function ozetView(ctx) {
+  const conn = ctx.conn ? ctx.conn() : {}, vm = new OzetViewModel(ctx.model, conn, ctx.now || Date.now()), p = vm.money, r = vm.rule;
+  const strip = ui.Section({ id: 'o1', title: 'Veri ve mod', cls: 'u-ozet-strip', body: html`<ul class="t-facts t-health" data-mod="${vm.strip.mode}" data-ton="${vm.strip.tone}">${vm.strip.rows.map(x => html`<li>${ui.StateMark({ state: x.state, word: x.word })}<span>${x.text}</span></li>`)}</ul>
+${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w => html`<li>${w}</li>`)}</ul>` : ''}` });
+  const next = ui.Section({ id: 'o2', title: 'Şimdi yapılacak iş', cls: 'u-next', body: nextBody(vm.next) });
+  const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)}<span class="unit">USDT</span></p>
+${p.startText ? html`<p>${p.startText}</p>` : ''}<p class="small soft">Nakit ${nf(p.cash)} USDT. ${p.tradeText}</p>
+${p.trades.length ? html`<ul class="t-facts" data-islemler>${p.trades.map(t => html`<li><span class="k">${ui.CoinName({ id: t.coin, text: t.coin })}</span>${tone(t.gain, t.text)}<span class="small ${t.bare ? 'loss' : 'soft'}">${t.guard}</span></li>`)}</ul>` : ''}
+${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler', variant: 'quiet' })] })}` });
+  const feed = ui.Section({ id: 'o4', title: 'Siz yokken olanlar', body: html`<p class="small soft">${vm.feed.source === 'nobetci' ? 'Bu kayıtları sunucudaki nöbetçi yazdı.' : 'Bu kayıtları bu tarayıcıdaki panel yazdı.'}</p>${ui.Feed({ items: vm.feed.items, empty: vm.feed.empty })}${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Bütün kaydı gör', href: vm.feed.source === 'nobetci' ? '#baglanti' : '#gecmis', variant: 'quiet' })] })}` });
+  const limits = ui.Section({ id: 'o5', title: 'Sınırlar', body: html`${vm.limits.map(m => ui.Measure(m))}` });
+  const rule = ui.Section({ id: 'o6', title: 'Alım kuralının sonucu', body: html`<ul class="t-facts"><li><span class="k">Gerçekleşen sonuç</span>${tone(r.realGain, r.realText)}</li><li><span class="k">Geçmiş deneme</span><span data-kanit-ozet="${r.testTone}">${r.testText}</span></li></ul>
+<p class="small soft">Geçmiş sonuç geleceği göstermez. Bu sayfa yatırım tavsiyesi değildir.</p>${r.hasTest ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Denemenin ayrıntısını aç', href: '#baglanti', variant: 'quiet' })] }) : ''}` });
+  const foot = html`<p class="small soft">Sistem ayrıntıları ve acil işlemler "Durum" sayfasındadır.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Durum sayfasını aç', href: '#durum' })] })}`;
+  if (!ctx.wide) return html`${ui.PageHeader({ title: 'Özet' })}${strip}${next}${money}${feed}${limits}${rule}${foot}`;
+  return html`${ui.PageHeader({ title: 'Özet' })}${strip}${next}${ui.Grid({ kind: 'main', items: [[money, limits], [feed, rule]] })}${foot}`;
+}
+
+export class OzetFeature extends Feature {
+  views() { return { ozet: ozetView }; }
+}
