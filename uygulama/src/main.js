@@ -52,14 +52,15 @@ toast = new ToastService($('[data-toast]'), dialog);
 const packs = new PackLoader({ onChange: () => store.commit(null, { keepFocus: true }) });
 
 const baglanti = new BaglantiFeature(new FreqtradeClient({ storage }));
+const ozet = new OzetFeature();
 const coinler = new CoinlerFeature(), editorler = new EditorlerFeature(), ayarlar = new AyarlarFeature(model), rehber = new RehberFeature();
 const registry = new FeatureRegistry();
 [new DurumFeature(), new KararlarFeature(), coinler, new KurallarFeature(), editorler, new DigerFeature(),
-  new GecmisFeature(), ayarlar, new DenemeFeature(), rehber, new AcilFeature(), baglanti, new OzetFeature()].forEach(f => registry.register(f));
+  new GecmisFeature(), ayarlar, new DenemeFeature(), rehber, new AcilFeature(), baglanti, ozet].forEach(f => registry.register(f));
 
 const app = new App({ model, store, registry, viewport, dialog, toast, packs, shell: new Shell(doc), routes: { parse: h => model.Y.route(h) } });
 app.ctx.conn = () => baglanti.state();
-coinler.install(app); editorler.install(app); ayarlar.install(app); rehber.install(app); baglanti.install(app);
+coinler.install(app); editorler.install(app); ayarlar.install(app); rehber.install(app); baglanti.install(app); ozet.install(app);
 
 /* Birden çok modülü ilgilendiren işler. */
 class OrtakFeature extends Feature {

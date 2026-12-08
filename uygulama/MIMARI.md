@@ -325,4 +325,16 @@ Panel bu sayıyı Freqtrade'in günlük özetinden okur. Freqtrade günü UTC sa
 
 Sunucu sayıyı vermezse sayfa "Bugünkü kazanç okunamadı." yazar. Sayfa sıfır yazmaz.
 
+"Paranız" parçasında dönem seçilir. Dört dönem vardır: "Bugün", "Hafta", "14 gün" ve "28 gün". "Hafta" son 7 gündür.
+
+Dönemin hesabı `src/domain/donem.js` dosyasındadır. Günlük sonuç Freqtrade'in günlük özetinden gelir. Coin sonucu kapanan işlemlerden hesaplanır.
+
+"Paranız" parçasında üç görünüm vardır: "Liste", "Kutu" ve "Grafik". Grafik her günün sonucunu bir çubukla gösterir.
+
+Grafiği Lightweight Charts çizer. Grafiğin kodu `grafik/src/cubuk.js` dosyasındadır. Panel grafik paketini yalnız "Grafik" görünümü seçilince yükler.
+
+Panel borsaya bağlı değilken dönem ve grafik örnek işlemlerle çalışır.
+
+"Siz yokken olanlar" parçası olay akışıdır. Bu parça öbür parçalara benzemez. Yüzeyi koyudur ve solunda zaman çizgisi vardır. En yeni kayıt en üstte, vurgulu durur.
+
 "Durum" sayfası "Diğer" bölümünün altındadır.

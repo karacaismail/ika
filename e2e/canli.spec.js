@@ -960,6 +960,39 @@ test('özet: panel adres boşken "Özet" sayfasını açar ve örnek veriyi aç�
   await expect(page.locator('#h-ekran')).toHaveText('Durum');
 });
 
+test('özet: dönem ve görünüm seçilir, grafik çizilir, olay akışı ayrı görünür', async ({ page }) => {
+  await page.goto('/ika-panel.html');
+  const b = page.locator('main'), donem = b.getByRole('group', { name: 'Dönemi seç' }), gorunum = b.getByRole('group', { name: 'Görünümü seç' });
+  await expect(donem.getByRole('button', { name: 'Bugün' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(b.locator('[data-bugun]')).toContainText('Bugün kapanan 2 işlemin sonucu');
+  // Fare: dönem değişince toplam ve coin satırları değişir.
+  await donem.getByRole('button', { name: 'Hafta' }).click();
+  await expect(donem.getByRole('button', { name: 'Hafta' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(b.locator('[data-bugun]')).toContainText('Son 7 günde kapanan 8 işlemin sonucu');
+  await expect(b.locator('[data-islemler="liste"]')).toContainText('Bu dönemde kapanan');
+  // Klavye: görünüm Enter tuşuyla değişir ve odak düğmede kalır.
+  await gorunum.getByRole('button', { name: 'Kutu' }).focus(); await page.keyboard.press('Enter');
+  await expect(b.locator('[data-islemler="kutu"]')).toBeVisible();
+  await expect(gorunum.getByRole('button', { name: 'Kutu' })).toBeFocused();
+  let m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
+  // Grafik paketi yalnız "Grafik" görünümünde yüklenir.
+  expect(await page.evaluate(() => !!globalThis.IkaGrafik)).toBe(false);
+  await gorunum.getByRole('button', { name: 'Grafik' }).click();
+  await expect.poll(() => page.evaluate(() => (globalThis.IkaGrafik ? globalThis.IkaGrafik.cubuk.state.bars : 0))).toBe(7);
+  await expect(b.locator('[data-ozet-grafik] canvas').first()).toBeVisible();
+  await expect(b.locator('[data-grafik-yazi]')).toContainText('En iyi gün');
+  await donem.getByRole('button', { name: '28 gün' }).click();
+  await expect.poll(() => page.evaluate(() => globalThis.IkaGrafik.cubuk.state.bars)).toBe(28);
+  m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
+  // Tek günle grafik çizilmez. Sayfa nedenini söyler.
+  await donem.getByRole('button', { name: 'Bugün' }).click();
+  await expect(b.locator('[data-grafik-yazi]')).toContainText('Bugün tek gündür.');
+  await expect(b.locator('[data-ozet-grafik]')).toHaveCount(0);
+  // Olay akışı kart listesi değildir. Yüzeyi öbür parçalardan farklıdır.
+  const renk = await page.evaluate(() => [getComputedStyle(document.querySelector('.u-akis')).backgroundColor, getComputedStyle(document.querySelector('#o3').closest('section')).backgroundColor]);
+  expect(renk[0]).not.toBe(renk[1]);
+});
+
 test('özet: canlı bağlantıda mod, nöbetçi, para ve kuralın sonucu ilk sayfada görünür', async ({ page }) => {
   await mock(page);
   await nobetci(page, { kanit: KANIT, bildirim: { acik: true, son: 0, hata: false } });

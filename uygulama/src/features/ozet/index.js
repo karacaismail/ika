@@ -8,15 +8,21 @@ import { nf, nf1 } from '../../core/format.js';
 import * as ui from '../../ui/index.js';
 import { DurumViewModel } from '../durum/durum-viewmodel.js';
 import { kanitOku, kanitMetin } from '../../domain/kanit.js';
+import { PERIODS, donemOzet, ornekDonem } from '../../domain/donem.js';
 
 const TAZE_MS = 60000, NOBET_MS = 180000;
 const yon = n => (n < 0 ? 'zarar' : 'kazanç');
 const saat = ms => new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
 const TON = { ok: 0, na: 0, warn: 1, bad: 2 };
+export const GORUNUMLER = [['liste', 'Liste'], ['kutu', 'Kutu'], ['grafik', 'Grafik']];
+const DONEM_AD = { 1: 'Bugün', 7: 'Son 7 günde', 14: 'Son 14 günde', 28: 'Son 28 günde' };
+const gunAd = t => new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(t + 'T00:00:00Z'));
+// Olay akışında kaydı yapan ayrı görünür. Renk yalnız süstür. Kaydı yapanın adı her zaman yazıyla da verilir.
+const KIM = { IKA: 'ika', Siz: 'siz', 'Nöbetçi': 'nobetci' };
 
 /* Görünüm modeli. HTML üretmez. Bu yüzden tarayıcısız testte çalışır. */
 export class OzetViewModel {
-  constructor(model, conn = {}, now = Date.now()) {
+  constructor(model, conn = {}, now = Date.now(), opt = {}) {
     const s = model.s, d = new DurumViewModel(model), nb = conn.nb && conn.nb.var === true ? conn.nb : null, nbYok = !!conn.nb && conn.nb.var === false;
 
     // 1. Mod ve tazelik. Eski veri "iyi" görünmez, çünkü öbür bütün bilgiler bu bilgiye bağlıdır.
@@ -57,23 +63,43 @@ export class OzetViewModel {
       if (typeof bas === 'number' && bas > 0) { const f = total - bas; startText = 'Başlangıç parası ' + nf1(bas) + ' USDT. Fark ' + nf1(Math.abs(f)) + ' USDT ' + yon(f) + '. Yüzde ' + nf1(Math.abs((f / bas) * 100)) + '.'; }
       else startText = 'Başlangıç parası okunamadı.';
     }
+    // Dönem. Canlıda veri Freqtrade'den gelir. Örnek veride dönem örnek işlemlerle çalışır.
+    const gunSayi = PERIODS.some(x => x[0] === String(opt.donem)) ? Number(opt.donem) : 1, gorunum = GORUNUMLER.some(x => x[0] === opt.gorunum) ? opt.gorunum : 'liste';
+    const or = s.live ? null : ornekDonem(now), dn = donemOzet(s.live ? s.days || (s.dayGain ? [s.dayGain] : null) : or.days, s.live ? s.closedAll : or.closed, gunSayi, now);
+    const gun = new Date(now), ad = DONEM_AD[gunSayi];
+    const dayText = dn.abs == null ? (gunSayi === 1 ? 'Bugünkü kazanç okunamadı.' : 'Son ' + gunSayi + ' günün sonucu okunamadı.') : dn.count === 0 || (dn.count == null && dn.abs === 0) ? ad + ' kapanan işlem yok.'
+      : ad + ' kapanan ' + (dn.count ? dn.count + ' işlemin' : 'işlemlerin') + ' sonucu ' + nf1(Math.abs(dn.abs)) + ' USDT ' + yon(dn.abs) + '.';
+    const dayNote = 'Açık işlemler bu sayıya girmez. Gün saat ' + saat(Date.UTC(gun.getUTCFullYear(), gun.getUTCMonth(), gun.getUTCDate())) + ' olunca yeniden başlar.';
+    // Coin satırları: açık işlemler ve dönemde işlemi kapanan coinler.
+    const dc = new Map((dn.coins || []).map(x => [x.coin, x]));
+    const donemSatir = id => { const x = dc.get(id); return x ? { gain: x.abs > 0 ? true : x.abs < 0 ? false : null, text: 'Bu dönemde kapanan ' + x.count + ' işlemin sonucu ' + nf1(Math.abs(x.abs)) + ' USDT ' + yon(x.abs) + '.' } : null; };
     const trades = s.coins.filter(c => c.trade).map(c => {
       const t = c.trade, pct = t.entry > 0 ? ((t.now - t.entry) / t.entry) * 100 : 0, abs = typeof t.qty === 'number' ? (t.now - t.entry) * t.qty : null;
       const r = Math.round(pct * 100) / 100;
-      return { coin: c.id, gain: r > 0 ? true : r < 0 ? false : null,
+      return { coin: c.id, open: true, gain: r > 0 ? true : r < 0 ? false : null,
         text: r === 0 ? 'Kazanç ya da zarar yok.' : 'Yüzde ' + nf1(Math.abs(r)) + ' ' + yon(r) + '.' + (abs != null ? ' Yaklaşık ' + nf1(Math.abs(abs)) + ' USDT.' : ''),
-        guard: t.onExch === true ? 'Koruyucu satış emri borsada.' : t.onExch === false ? 'Koruyucu satış emri borsada görünmüyor.' : 'Koruyucu satış emri ölçülemedi.', bare: t.onExch === false };
+        guard: t.onExch === true ? 'Koruyucu satış emri borsada.' : t.onExch === false ? 'Koruyucu satış emri borsada görünmüyor.' : 'Koruyucu satış emri ölçülemedi.', bare: t.onExch === false, period: donemSatir(c.id) };
     });
-    // Bugünkü kazanç yalnız bugün kapanan işlemleri sayar. Bot günü UTC gece yarısında başlatır. Sayfa bu saati yerel saatle yazar.
-    const g = s.dayGain, dayOn = s.live, gun = new Date(now);
-    const dayText = !dayOn ? '' : !g ? 'Bugünkü kazanç okunamadı.' : g.count === 0 || (g.count == null && g.abs === 0) ? 'Bugün kapanan işlem yok.'
-      : 'Bugün kapanan ' + (g.count ? g.count + ' işlemin' : 'işlemlerin') + ' sonucu ' + nf1(Math.abs(g.abs)) + ' USDT ' + yon(g.abs) + '.';
-    const dayNote = dayOn ? 'Açık işlemler bu sayıya girmez. Gün saat ' + saat(Date.UTC(gun.getUTCFullYear(), gun.getUTCMonth(), gun.getUTCDate())) + ' olunca yeniden başlar.' : '';
-    this.money = { total, cash: s.cash, startText, dayText, dayNote, dayGain: dayOn && g && g.abs !== 0 && g.count !== 0 ? g.abs > 0 : null, trades, tradeText: trades.length ? trades.length + ' işlem açık.' : 'Açık işlem yok.' };
+    const acik = new Set(trades.map(x => x.coin));
+    const satirlar = [...trades, ...(dn.coins || []).filter(x => !acik.has(x.coin)).map(x => ({ coin: x.coin, open: false, gain: null, text: 'Açık işlem yok.', guard: '', bare: false, period: donemSatir(x.coin) }))];
+    // Grafik günlük sonucu gösterir. Tek günle grafik çizilmez.
+    let chart = { points: null, text: '' };
+    if (!dn.daily) chart.text = 'Günlük sonuçlar okunamadı. Grafik çizilemiyor.';
+    else if (gunSayi === 1) chart.text = 'Bugün tek gündür. Grafik için "Hafta", "14 gün" ya da "28 gün" seçin.';
+    else {
+      const iyi = dn.daily.reduce((a, d) => (d.abs > a.abs ? d : a)), kotu = dn.daily.reduce((a, d) => (d.abs < a.abs ? d : a));
+      chart = { points: dn.daily.map(d => ({ time: d.time, value: d.abs })),
+        text: dn.daily.every(d => d.abs === 0) ? 'Bu dönemde kapanan işlem yok. Bütün günler sıfırdır.'
+          : ((iyi.abs > 0 ? 'En iyi gün ' + gunAd(iyi.time) + '. Sonuç ' + nf1(iyi.abs) + ' USDT kazanç. ' : '') + (kotu.abs < 0 ? 'En kötü gün ' + gunAd(kotu.time) + '. Sonuç ' + nf1(-kotu.abs) + ' USDT zarar.' : '')).trim() };
+    }
+    this.money = { total, cash: s.cash, startText, period: String(gunSayi), gorunum, dayText, dayNote, dayGain: dn.abs != null && dn.abs !== 0 && dn.count !== 0 ? dn.abs > 0 : null,
+      trades, rows: satirlar, chart, coinNote: dn.coins == null ? 'Coinlerin dönem sonucu okunamadı.' : s.live && s.closedFull === false ? 'Panel yalnız son 500 işlemi okur. Coinlerin dönem sonucu eksik olabilir.' : '',
+      tradeText: trades.length ? trades.length + ' işlem açık.' : 'Açık işlem yok.' };
 
     // 4. Siz yokken olanlar. Nöbetçi varsa onun kaydı, yoksa panelin kaydı.
-    if (nb) this.feed = { source: 'nobetci', empty: 'Nöbetçi henüz bir kayıt yazmadı.', items: (Array.isArray(nb.kayit) ? nb.kayit : []).slice(0, 3).map(x => ({ meta: 'Saat ' + saat(x.at) + '. ' + x.who + '.', text: x.text })) };
-    else this.feed = { source: 'panel', empty: 'Henüz olay yok.', items: s.events.slice(0, 3).map(e => ({ meta: 'Saat ' + e.time + '.', text: e.text })) };
+    const kayit = (time, who, text) => ({ time, who, kind: KIM[who] || 'olay', meta: 'Saat ' + time + '.' + (who ? ' ' + who + '.' : ''), text });
+    if (nb) this.feed = { source: 'nobetci', empty: 'Nöbetçi henüz bir kayıt yazmadı.', items: (Array.isArray(nb.kayit) ? nb.kayit : []).slice(0, 3).map(x => kayit(saat(x.at), x.who, x.text)) };
+    else this.feed = { source: 'panel', empty: 'Henüz olay yok.', items: s.events.slice(0, 3).map(e => kayit(e.time, e.who || '', e.text)) };
 
     // 5. Sınırlar.
     this.limits = d.money.measures;
@@ -93,16 +119,25 @@ export class OzetViewModel {
 const tone = (g, t) => (g == null ? html`<span>${t}</span>` : html`<span class="${g ? 'gain' : 'loss'}">${t}</span>`);
 const nextBody = n => html`${ui.Answer({ tone: n.tone, text: n.text })}${n.why ? html`<p class="small soft">${n.why}</p>` : ''}${n.button ? ui.ButtonRow({ items: [n.button.href ? ui.LinkButton({ label: n.button.label, href: n.button.href, variant: 'primary' }) : ui.Button({ label: n.button.label, act: n.button.act, arg: n.button.arg, variant: 'primary' })] }) : ''}`;
 
-export function ozetView(ctx) {
-  const conn = ctx.conn ? ctx.conn() : {}, vm = new OzetViewModel(ctx.model, conn, ctx.now || Date.now()), p = vm.money, r = vm.rule;
+const coinRow = t => html`<li><span class="k">${ui.CoinName({ id: t.coin, text: t.coin })}</span>${tone(t.gain, t.text)}${t.guard ? html`<span class="small ${t.bare ? 'loss' : 'soft'}">${t.guard}</span>` : ''}${t.period ? html`<span class="small">${tone(t.period.gain, t.period.text)}</span>` : ''}</li>`;
+/* Olay akışı. Kart listesine benzemez: solda zaman çizgisi vardır ve en yeni kayıt en üstte, vurgulu durur. */
+const akis = f => (f.items.length ? html`<ol class="o-akis" data-akis>${f.items.map((e, i) => html`<li data-kim="${e.kind}"><div class="o-akis-ust"><span class="o-akis-saat">Saat ${e.time}</span>${e.who ? html`<span class="o-akis-kim">${e.who}</span>` : ''}${i === 0 ? html`<span class="o-akis-yeni">En yeni kayıt</span>` : ''}</div><p>${e.text}</p></li>`)}</ol>` : html`<p>${f.empty}</p>`);
+
+export function ozetView(ctx, f = {}) {
+  const conn = ctx.conn ? ctx.conn() : {}, vm = new OzetViewModel(ctx.model, conn, ctx.now || Date.now(), f), p = vm.money, r = vm.rule;
+  const govde = p.gorunum === 'grafik'
+    ? html`${p.chart.points ? html`<p class="small soft">Her çubuk bir günün sonucudur. Birim USDT.</p><div class="o-grafik" data-ozet-grafik="${JSON.stringify(p.chart.points)}"></div>${ctx.packs ? ctx.packs.note('grafik') : ''}` : ''}<p data-grafik-yazi>${p.chart.text}</p>`
+    : p.rows.length ? html`<ul class="${p.gorunum === 'kutu' ? 'o-kutular' : 't-facts'}" data-islemler="${p.gorunum}">${p.rows.map(coinRow)}</ul>` : html`<p class="small soft">Bu dönemde gösterilecek coin yok.</p>`;
   const strip = ui.Section({ id: 'o1', title: 'Veri ve mod', cls: 'u-ozet-strip', body: html`<ul class="t-facts t-health" data-mod="${vm.strip.mode}" data-ton="${vm.strip.tone}">${vm.strip.rows.map(x => html`<li>${ui.StateMark({ state: x.state, word: x.word })}<span>${x.text}</span></li>`)}</ul>
 ${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w => html`<li>${w}</li>`)}</ul>` : ''}` });
   const next = ui.Section({ id: 'o2', title: 'Şimdi yapılacak iş', cls: 'u-next', body: nextBody(vm.next) });
   const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)}<span class="unit">USDT</span></p>
-${p.startText ? html`<p>${p.startText}</p>` : ''}${p.dayText ? html`<p data-bugun>${tone(p.dayGain, p.dayText)}</p><p class="small soft">${p.dayNote}</p>` : ''}<p class="small soft">Nakit ${nf(p.cash)} USDT. ${p.tradeText}</p>
-${p.trades.length ? html`<ul class="t-facts" data-islemler>${p.trades.map(t => html`<li><span class="k">${ui.CoinName({ id: t.coin, text: t.coin })}</span>${tone(t.gain, t.text)}<span class="small ${t.bare ? 'loss' : 'soft'}">${t.guard}</span></li>`)}</ul>` : ''}
+${p.startText ? html`<p>${p.startText}</p>` : ''}<p class="small soft">Nakit ${nf(p.cash)} USDT. ${p.tradeText}</p>
+<div class="o-araclar">${ui.Segmented({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}${ui.Segmented({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER })}</div>
+<p data-bugun>${tone(p.dayGain, p.dayText)}</p><p class="small soft">${p.dayNote}</p>
+${govde}${p.coinNote && p.gorunum !== 'grafik' ? html`<p class="small soft">${p.coinNote}</p>` : ''}
 ${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler', variant: 'quiet' })] })}` });
-  const feed = ui.Section({ id: 'o4', title: 'Siz yokken olanlar', body: html`<p class="small soft">${vm.feed.source === 'nobetci' ? 'Bu kayıtları sunucudaki nöbetçi yazdı.' : 'Bu kayıtları bu tarayıcıdaki panel yazdı.'}</p>${ui.Feed({ items: vm.feed.items, empty: vm.feed.empty })}${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Bütün kaydı gör', href: vm.feed.source === 'nobetci' ? '#baglanti' : '#gecmis', variant: 'quiet' })] })}` });
+  const feed = ui.Section({ id: 'o4', title: 'Siz yokken olanlar', cls: 'u-akis', body: html`<p class="small soft">${vm.feed.source === 'nobetci' ? 'Bu kayıtları sunucudaki nöbetçi yazdı.' : 'Bu kayıtları bu tarayıcıdaki panel yazdı.'}</p>${akis(vm.feed)}${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Bütün kaydı gör', href: vm.feed.source === 'nobetci' ? '#baglanti' : '#gecmis', variant: 'quiet' })] })}` });
   const limits = ui.Section({ id: 'o5', title: 'Sınırlar', body: html`${vm.limits.map(m => ui.Measure(m))}` });
   const rule = ui.Section({ id: 'o6', title: 'Alım kuralının sonucu', body: html`<ul class="t-facts"><li><span class="k">Gerçekleşen sonuç</span>${tone(r.realGain, r.realText)}</li><li><span class="k">Geçmiş deneme</span><span data-kanit-ozet="${r.testTone}">${r.testText}</span></li></ul>
 <p class="small soft">Geçmiş sonuç geleceği göstermez. Bu sayfa yatırım tavsiyesi değildir.</p>${r.hasTest ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Denemenin ayrıntısını aç', href: '#baglanti', variant: 'quiet' })] }) : ''}` });
@@ -112,5 +147,27 @@ ${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler'
 }
 
 export class OzetFeature extends Feature {
-  views() { return { ozet: ozetView }; }
+  constructor() { super(); this.donem = '1'; this.gorunum = 'liste'; this.host = null; }
+  reset() { this.donem = '1'; this.gorunum = 'liste'; }
+  views() { return { ozet: ctx => ozetView(ctx, this) }; }
+  actions() {
+    return {
+      'ozet-donem': (a, el, ctx) => { if (PERIODS.some(x => x[0] === a)) this.donem = a; ctx.render(true); },
+      'ozet-gorunum': (a, el, ctx) => { if (GORUNUMLER.some(x => x[0] === a)) this.gorunum = a; ctx.render(true); },
+    };
+  }
+  /* Grafiğin kabı sayfa yeniden çizilince kaybolmaz. Grafik paketi yalnız "Grafik" görünümü seçilince yüklenir. */
+  install(app) {
+    this.host = document.createElement('div'); this.host.className = 'o-grafik-kap';
+    app.hook('before', () => this.host.remove());
+    app.hook('after', ctx => {
+      const slot = document.querySelector('[data-ozet-grafik]'); if (!slot) return;
+      let points; try { points = JSON.parse(slot.dataset.ozetGrafik); } catch (e) { return; }
+      slot.appendChild(this.host);
+      ctx.packs.load('grafik', () => {
+        if (!this.host.isConnected) return;
+        try { globalThis.IkaGrafik.cubuk.show(this.host, { points }); } catch (e) { ctx.packs.setState('grafik', 'broken'); queueMicrotask(() => ctx.render(true)); }
+      }, 'özet');
+    });
+  }
 }

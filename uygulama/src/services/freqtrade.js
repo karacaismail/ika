@@ -89,10 +89,10 @@ export class FreqtradeClient {
   /* Panelin bir çizim için gereken bütün verisi. İstekler aynı anda gider. */
   async snapshot(now = Date.now()) {
     const [config, health, balance, status, whitelist, locks, profit, daily] = await Promise.all(
-      ['/show_config', '/health', '/balance', '/status', '/whitelist', '/locks', '/profit', '/daily?timescale=1'].map(p => this.get(p)));
+      ['/show_config', '/health', '/balance', '/status', '/whitelist', '/locks', '/profit', '/daily?timescale=28'].map(p => this.get(p)));
     // Sonuç verisi ek bilgidir. Okunamazsa panel çalışmaya devam eder ve "okunamadı" der.
     const extra = p => this.get(p).catch(e => { if (e && e.kind === 'auth') throw e; return null; });
-    const [trades, performance, blacklist] = await Promise.all([extra('/trades?limit=50&order_by_id=false'), extra('/performance'), extra('/blacklist')]);
+    const [trades, performance, blacklist] = await Promise.all([extra('/trades?limit=500&order_by_id=false'), extra('/performance'), extra('/blacklist')]);
     return { at: now, config, health, balance, status, whitelist, locks, profit, daily, trades, performance, blacklist };
   }
 }

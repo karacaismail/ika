@@ -166,6 +166,20 @@ test('canlı veri: bugün kapanan işlemlerin sonucu Freqtrade\'den gelir, okuna
   assert.equal(live({ daily: { data: [] } }).dayGain, null);
 });
 
+test('canlı veri: son 28 günün günlük sonuçları ve kapanan işlemleri okunur', () => {
+  const gun = (abs, n) => ({ abs_profit: abs, trade_count: n });
+  const s = live({ daily: { data: [gun(2, 1), gun(-1.5, 2), ...Array.from({ length: 40 }, () => gun(0, 0))] },
+    trades: { trades: [{ trade_id: 1, pair: 'BTC/USDT', is_open: false, close_profit_abs: 2.004, close_timestamp: NOW - 3600000 }, { trade_id: 2, pair: 'ETH/USDT', is_open: false, close_profit_abs: -1, close_timestamp: NOW - 40 * 86400000 }, { trade_id: 3, pair: 'SOL/USDT', is_open: true }] } });
+  assert.equal(s.days.length, 28); assert.deepEqual(s.days.slice(0, 2), [{ abs: 2, count: 1 }, { abs: -1.5, count: 2 }]);
+  // 40 gün önce kapanan işlem ve açık işlem listeye girmez.
+  assert.deepEqual(s.closedAll, [{ coin: 'BTC', profit: 2, at: NOW - 3600000 }]);
+  assert.equal(s.closedFull, true);
+  // Bir günün sayısı eksikse panel günleri uydurmaz.
+  assert.equal(live({ daily: { data: [gun(2, 1), { rel_profit: 0.1 }] } }).days, null);
+  const y = live({ daily: null, trades: null });
+  assert.equal(y.days, null); assert.equal(y.closedAll, null); assert.equal(y.closedFull, null);
+});
+
 test('canlı veri: açık emirler emir listesine gelir', () => {
   const st = snap(); st.status[0].orders.push({ pair: 'BTC/USDT', order_id: 'x9', status: 'open', amount: 0.0003, filled: 0.0001, safe_price: 101000, cost: 30.3, ft_order_side: 'sell', order_type: 'limit', is_open: true, order_timestamp: NOW - 60_000 });
   const s = E.initialState(); applyLive(E, s, st);

@@ -59,7 +59,7 @@ ${onayli.length ? html`<h3>Onayınızla eklenen coinler</h3><p class="small soft
 ${rows.length ? html`<h3>Nöbetçinin son kayıtları</h3><ul class="t-list">${rows.map(x => html`<li>${zaman(x.at)}. ${x.who}: ${x.text}</li>`)}</ul>` : html`<p class="small soft">Nöbetçi henüz bir kayıt yazmadı.</p>`}` });
 }
 // Ekranı değiştiren alanlar. "ftLast" her okumada değişir, bu yüzden sayılmaz.
-const sig = s => JSON.stringify([s.live, s.liveAlert, s.ftState, s.cash, s.coins, s.orders, { ...s.health, ftLast: 0 }, s.bot, s.ddPct, s.dayLossPct, s.dayGain, s.profitSum, s.perf, s.closed && s.closed[0], s.blacklist, s.ftLocks]);
+const sig = s => JSON.stringify([s.live, s.liveAlert, s.ftState, s.cash, s.coins, s.orders, { ...s.health, ftLast: 0 }, s.bot, s.ddPct, s.dayLossPct, s.dayGain, s.days, s.closedAll && s.closedAll.length, s.profitSum, s.perf, s.closed && s.closed[0], s.blacklist, s.ftLocks]);
 const CONFIRM_WAIT_MS = 500, STOP_KEY = 'ika-canli-durdurma-v1';
 // Birden çok sekme açıksa IKA'nın kendi işini aynı anda yalnız bir sekme yapar.
 const AUTO_LOCK = 'ika-canli-otomatik';

@@ -100,6 +100,34 @@ html.kbd .u-level-card[aria-pressed="true"]:focus-visible * { color: inherit; ba
   .u-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ---------- Özet: dönem, görünüm ve olay akışı ---------- */
+.o-araclar { display: grid; gap: var(--space-2); }
+/* Kutu görünümü. Her coin ayrı bir kutudur. Kutular sığdığı kadar yan yana durur. */
+.o-kutular { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+.o-kutular li { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3); border-radius: var(--radius-control); background: var(--color-surface-raised); }
+.o-grafik { height: 15rem; min-width: 0; }
+.o-grafik-kap { width: 100%; height: 100%; }
+/* Olay akışı kart listesine benzemez. Yüzey koyudur ve solda düz bir zaman çizgisi vardır.
+   Her kaydın noktası kaydı yapana göre renk alır. Kaydı yapanın adı yazıyla da verilir. */
+.t-block.u-akis { background: var(--color-canvas); }
+.o-akis { list-style: none; margin: 0; padding: 0; display: grid; }
+.o-akis li { --akis-renk: var(--color-warning); position: relative; display: grid; gap: var(--space-1); padding: 0 0 var(--space-5) var(--space-6); }
+.o-akis li[data-kim="ika"] { --akis-renk: var(--color-info); }
+.o-akis li[data-kim="siz"] { --akis-renk: var(--color-human); }
+.o-akis li[data-kim="nobetci"] { --akis-renk: var(--color-brand); }
+.o-akis li:last-child { padding-bottom: 0; }
+.o-akis li::before { content: ""; position: absolute; left: .1875rem; top: .375rem; width: .75rem; height: .75rem; border-radius: var(--radius-pill); background: var(--akis-renk); }
+.o-akis li::after { content: ""; position: absolute; left: .5rem; top: 1.375rem; bottom: -.125rem; width: 2px; background: var(--color-line); }
+.o-akis li:last-child::after { display: none; }
+.o-akis li:first-child::before { left: 0; top: .1875rem; width: 1.125rem; height: 1.125rem; box-shadow: inset 0 0 0 .25rem var(--color-canvas), 0 0 0 0 transparent; outline: 0; border: 2px solid var(--akis-renk); background: var(--akis-renk); box-sizing: border-box; }
+.o-akis-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--font-size-small); }
+.o-akis-saat { font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; }
+.o-akis-kim, .o-akis-yeni { padding: .0625rem var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-raised); color: var(--color-ink); }
+.o-akis-yeni { background: var(--akis-renk); color: var(--color-on-data); font-weight: var(--font-weight-medium); }
+.o-akis p { margin: 0; }
+.o-akis li:first-child p { font-weight: var(--font-weight-medium); }
+@media (forced-colors: active) { .o-akis li::before { background: CanvasText; } .o-akis li::after { background: CanvasText; } }
+
 @media (min-width: 64rem) {
   .t-main { max-width: 80rem; padding-bottom: var(--space-10); gap: var(--space-6); }
   .u-grid-main { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }

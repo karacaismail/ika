@@ -84,7 +84,7 @@ test('özet: para başlangıçla karşılaştırılır, açık işlemin kazancı
   assert.equal(p.total, m.total());
   assert.match(p.startText, /Başlangıç parası 990 USDT/); assert.match(p.startText, fark < 0 ? /zarar/ : /kazanç/);
   assert.equal(p.trades.length, 3);
-  assert.deepEqual(p.trades[0], { coin: m.s.coins[0].id, gain: true, text: 'Yüzde 10 kazanç. Yaklaşık 5 USDT.', guard: 'Koruyucu satış emri borsada.', bare: false });
+  assert.deepEqual(p.trades[0], { coin: m.s.coins[0].id, open: true, gain: true, text: 'Yüzde 10 kazanç. Yaklaşık 5 USDT.', guard: 'Koruyucu satış emri borsada.', bare: false, period: null });
   assert.equal(p.trades[1].gain, false); assert.match(p.trades[1].text, /Yüzde 4 zarar/); assert.equal(p.trades[1].bare, true); assert.match(p.trades[1].guard, /borsada görünmüyor/);
   assert.equal(p.trades[2].gain, null); assert.match(p.trades[2].guard, /ölçülemedi/);
   const bos = canli(); bos.s.coins.forEach(c => { c.trade = null; });
@@ -106,10 +106,63 @@ test('özet: "Paranız" bugün kapanan işlemlerin sonucunu yazar, okunamayan so
   assert.equal(o.dayGain, null); assert.equal(o.dayText, 'Bugünkü kazanç okunamadı.');
   // Açık işlemler bu sayıya girmez. Gün botun saatine göre başlar. Sayfa ikisini de söyler.
   assert.match(k.dayNote, /^Açık işlemler bu sayıya girmez\. Gün saat \d\d[.:]\d\d olunca yeniden başlar\.$/);
-  // Örnek veride bugünkü kazanç satırı yoktur.
-  const or = vm(model(), null).money; assert.equal(or.dayText, ''); assert.equal(or.dayNote, '');
+  // Örnek veride dönem örnek işlemlerle çalışır.
+  assert.match(vm(model(), null).money.dayText, /^Bugün kapanan 2 işlemin sonucu 1,8 USDT kazanç\.$/);
   globalThis.IkaW3 ??= new Proxy({}, { get: () => () => '' });
   assert.match(String(ozetView({ model: canli({ dayGain: { abs: 2.4, count: 3 } }), conn: () => ({ nb: NB }), now: NOW })), /data-bugun[^>]*>.*Bugün kapanan 3 işlemin sonucu 2,4 USDT kazanç\./s);
+});
+
+const GUN = 86400000;
+const donemli = () => canli({ days: [{ abs: 2, count: 1 }, { abs: -3.5, count: 2 }, { abs: 0, count: 0 }, { abs: 4, count: 1 }, { abs: 0, count: 0 }, { abs: 0, count: 0 }, { abs: 0, count: 0 }, { abs: 9, count: 1 }],
+  closedAll: [{ coin: 'BTC', profit: 2, at: NOW - 1000 }, { coin: 'XRP', profit: -3.5, at: NOW - GUN }, { coin: 'XRP', profit: 4, at: NOW - 3 * GUN }], closedFull: true });
+const vmD = (m, opt) => new OzetViewModel(m, { nb: NB }, NOW, opt);
+
+test('özet: dönem seçimi toplamı ve coin satırlarını seçilen döneme göre yazar', () => {
+  const m = donemli(); m.s.coins.forEach(c => { c.trade = null; }); m.s.coins[0].trade = { id: 1, qty: 0.5, entry: 100, now: 110, stop: 92, onExch: true };
+  const b = vmD(m, { donem: '1' }).money;
+  assert.equal(b.period, '1'); assert.equal(b.gorunum, 'liste');
+  assert.equal(b.dayText, 'Bugün kapanan 1 işlemin sonucu 2 USDT kazanç.');
+  const h = vmD(m, { donem: '7' }).money;
+  assert.equal(h.dayText, 'Son 7 günde kapanan 4 işlemin sonucu 2,5 USDT kazanç.'); assert.equal(h.dayGain, true);
+  // Açık işlemi olan coin başta durur. Dönemde işlemi kapanan coin de listeye girer.
+  assert.equal(h.rows[0].coin, m.s.coins[0].id); assert.equal(h.rows[0].open, true);
+  const x = h.rows.find(r => r.coin === 'XRP');
+  assert.deepEqual(x, { coin: 'XRP', open: false, gain: null, text: 'Açık işlem yok.', guard: '', bare: false, period: { gain: true, text: 'Bu dönemde kapanan 2 işlemin sonucu 0,5 USDT kazanç.' } });
+  assert.equal(vmD(m, { donem: '14' }).money.dayText, 'Son 14 günde kapanan 5 işlemin sonucu 11,5 USDT kazanç.');
+  // Tanınmayan dönem ve görünüm ilk seçeneğe döner.
+  const y = vmD(m, { donem: '99', gorunum: 'yok' }).money; assert.equal(y.period, '1'); assert.equal(y.gorunum, 'liste');
+  // Okunamayan dönem uydurulmaz.
+  const o = vmD(canli({ days: null, dayGain: null, closedAll: null }), { donem: '7' }).money;
+  assert.equal(o.dayText, 'Son 7 günün sonucu okunamadı.'); assert.equal(o.coinNote, 'Coinlerin dönem sonucu okunamadı.');
+  assert.match(vmD(canli({ days: [{ abs: 1, count: 1 }], closedAll: [], closedFull: false }), {}).money.coinNote, /son 500 işlemi okur/);
+});
+
+test('özet: grafik günlük sonuçları verir, tek günle grafik çizilmez', () => {
+  const m = donemli();
+  const b = vmD(m, { donem: '1', gorunum: 'grafik' }).money.chart;
+  assert.equal(b.points, null); assert.match(b.text, /Bugün tek gündür/);
+  const h = vmD(m, { donem: '7', gorunum: 'grafik' }).money.chart;
+  assert.equal(h.points.length, 7); assert.deepEqual(h.points[6], { time: new Date(NOW).toISOString().slice(0, 10), value: 2 });
+  assert.match(h.text, /^En iyi gün \d+ \S+\. Sonuç 4 USDT kazanç\. En kötü gün \d+ \S+\. Sonuç 3,5 USDT zarar\.$/);
+  assert.match(vmD(canli({ days: null, dayGain: null }), { donem: '7', gorunum: 'grafik' }).money.chart.text, /Grafik çizilemiyor/);
+  globalThis.IkaW3 ??= new Proxy({}, { get: () => () => '' });
+  const g = String(ozetView({ model: m, conn: () => ({ nb: NB }), now: NOW }, { donem: '7', gorunum: 'grafik' }));
+  assert.match(g, /data-ozet-grafik=/); assert.doesNotMatch(g, /data-islemler/);
+  const k = String(ozetView({ model: m, conn: () => ({ nb: NB }), now: NOW }, { donem: '7', gorunum: 'kutu' }));
+  assert.match(k, /class="o-kutular" data-islemler="kutu"/);
+  // Dönem ve görünüm düğmeleri seçili olanı bildirir.
+  assert.match(k, /data-act="ozet-donem" data-arg="7" aria-pressed="true"/); assert.match(k, /data-act="ozet-gorunum" data-arg="kutu" aria-pressed="true"/);
+});
+
+test('özet: olay akışı kaydın saatini ve kaydı yapanı ayrı verir', () => {
+  const f = vm(canli()).feed;
+  assert.deepEqual(f.items.map(x => x.kind), ['ika', 'olay', 'nobetci']);
+  assert.equal(f.items[0].who, 'IKA'); assert.match(f.items[0].time, /^\d\d[.:]\d\d$/);
+  globalThis.IkaW3 ??= new Proxy({}, { get: () => () => '' });
+  const out = String(ozetView({ model: canli(), conn: () => ({ nb: NB }), now: NOW }));
+  assert.match(out, /class="t-block u-akis"/); assert.match(out, /<ol class="o-akis" data-akis><li data-kim="ika">/);
+  // "En yeni kayıt" yazısı yalnız ilk kayıtta vardır.
+  assert.equal(out.split('En yeni kayıt').length, 2);
 });
 
 test('özet: "Siz yokken olanlar" nöbetçinin son üç kaydını gösterir, nöbetçi yoksa panelin kaydını gösterir', () => {

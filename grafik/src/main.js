@@ -5,6 +5,7 @@
 import { createChart, CandlestickSeries, ColorType } from 'lightweight-charts';
 import * as V from './veri.js';
 import { createLive, HttpError } from './canli.js';
+import { cubuk } from './cubuk.js';
 
 const TIMEOUT_MS = 10000;
 const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -203,6 +204,8 @@ function setCoins(coins) {
 }
 
 globalThis.IkaGrafik = {
+  // Günlük sonuç grafiği. Fiyat grafiğinden bağımsızdır.
+  cubuk,
   mount(el, opts = {}) {
     if (root) this.destroy();
     root = el; ui.coins = []; ui.coin = ''; ui.status = ''; ui.last = null;

@@ -26,6 +26,7 @@ const num = x => typeof x === 'number' && Number.isFinite(x);
 const obj = x => (x && typeof x === 'object' ? x : {});
 
 export const CLOSED_MAX = 50;
+export const DAYS_MAX = 28, TRADES_LIMIT = 500;
 // Dış gözün bilgisi bu süreden eskiyse kullanılmaz.
 export const DIS_MAX_MS = 180000;
 // Cüzdan işlemin son değişiminden en az bu kadar sonra okunmuş olmalıdır.
@@ -162,6 +163,9 @@ export function applyLive(E, s, snap) {
   s.dayLossPct = day && num(day.rel_profit) && day.rel_profit < 0 ? r1(-day.rel_profit * 100) : 0;
   // Bugün kapanan işlemlerin sonucu. Sunucu sayıyı vermezse değer boş kalır ve panel sıfır yazmaz.
   s.dayGain = day && num(day.abs_profit) ? { abs: r2(day.abs_profit), count: num(day.trade_count) ? day.trade_count : null } : null;
+  // Son 28 günün günlük sonuçları. En yeni gün baştadır. Bir günün sayısı eksikse liste boş kalır.
+  { const dl = Array.isArray(daily.data) ? daily.data.slice(0, DAYS_MAX) : [];
+    s.days = dl.length && dl.every(d => d && num(d.abs_profit)) ? dl.map(d => ({ abs: r2(d.abs_profit), count: num(d.trade_count) ? d.trade_count : null })) : null; }
 
   // Kara liste ve Freqtrade'in kendi kilitleri. Okunamayan liste boş liste sayılmaz.
   s.blacklist = snap.blacklist && Array.isArray(snap.blacklist.blacklist) ? snap.blacklist.blacklist.filter(x => typeof x === 'string' && x) : null;
@@ -172,6 +176,12 @@ export function applyLive(E, s, snap) {
   s.closed = tl ? tl.filter(t => t && typeof t === 'object' && t.is_open === false && num(t.close_profit_abs) && num(t.close_timestamp) && baseOf(t))
     .sort((a, b) => b.close_timestamp - a.close_timestamp).slice(0, CLOSED_MAX)
     .map(t => ({ id: t.trade_id, coin: baseOf(t), profit: r2(t.close_profit_abs), pct: num(t.close_profit) ? r2(t.close_profit * 100) : null, when: whenText(t.close_timestamp), reason: typeof t.exit_reason === 'string' ? t.exit_reason : '' })) : null;
+  // Son 28 günde kapanan bütün işlemler. "Özet" sayfası coin sonuçlarını bu listeden hesaplar.
+  { const from = Math.floor(snap.at / 86400000) * 86400000 - (DAYS_MAX - 1) * 86400000;
+    const ok = tl ? tl.filter(t => t && typeof t === 'object' && t.is_open === false && num(t.close_profit_abs) && num(t.close_timestamp) && baseOf(t)) : null;
+    s.closedAll = ok ? ok.filter(t => t.close_timestamp >= from).map(t => ({ coin: baseOf(t), profit: r2(t.close_profit_abs), at: t.close_timestamp })) : null;
+    // Sunucu en çok 500 işlem verir. Liste doluysa ve en eski işlem dönemin içindeyse liste eksik olabilir.
+    s.closedFull = ok ? !(tl.length >= TRADES_LIMIT && ok.every(t => t.close_timestamp >= from)) : null; }
   // Koruyucu satışla kapanan işlemler. Oran, gerçek kaybın planlanan kayba bölümüdür. K12 kuralı bu orana bakar.
   s.stopExits = tl ? tl.filter(t => t && t.is_open === false && (t.exit_reason === 'stop_loss' || t.exit_reason === 'stoploss_on_exchange') && num(t.close_profit) && t.close_profit < 0 && baseOf(t))
     .map(t => { const plan = Math.abs(num(t.initial_stop_loss_ratio) ? t.initial_stop_loss_ratio : num(t.stop_loss_ratio) ? t.stop_loss_ratio : 0);
