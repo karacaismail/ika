@@ -86,7 +86,10 @@ Nöbetçi panelin kural kodunu aynen kullanır. Bu yüzden panel ile nöbetçi a
 - Nöbetçi Freqtrade'i 5 saniyede bir okur.
 - Nöbetçi bir sorun görünce kuralı çalıştırır.
 - Nöbetçi yalnız riski azaltan işi gönderir. Nöbetçi yeni alımı durdurur, coini dondurur ve işlemi yeniden okutur.
-- Nöbetçi satış göndermez ve alım açmaz. Satış kararı panelde hesap sahibini bekler.
+- Nöbetçi kuralın satışını hesap sahibine sormadan gönderir. Örneğin bir coinin payı sınırı aşarsa nöbetçi fazla kısmı satar.
+- Nöbetçi bekleyen emri olan coinde satış göndermez. Güncel fiyat okunamazsa nöbetçi kısmi satış göndermez.
+- Nöbetçi alım açmaz ve kilit açmaz. Bu işler panelde hesap sahibini bekler.
+- Panel satışı hesap sahibine sormadan göndermez. Panel açıkken aynı satış için karar kartı da çıkabilir.
 - Nöbetçi borsa anahtarını görmez.
 
 Panel kuralları, ayarları ve coin sınırlarını nöbetçiye gönderir.

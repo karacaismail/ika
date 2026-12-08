@@ -44,7 +44,7 @@ test('kural: pay sınırı aşılınca IKA satışı kendi başına göndermez, 
   assert.equal(ev.first, undefined);
   const out = liveReact(E, s, ev, NOW), c = s.coins[0];
   assert.equal(out.win, 'K11'); assert.equal(out.plan, null, 'satış sorulmadan gitmez');
-  assert.equal(s.queue.length, 1); assert.match(s.queue[0].body, /kendi başına göndermez/);
+  assert.equal(s.queue.length, 1); assert.match(s.queue[0].body, /size sormadan göndermez/);
   // Aynı olay yeniden gelirse ikinci soru açılmaz.
   liveReact(E, s, ev, NOW); assert.equal(s.queue.length, 1);
   const yes = liveResolve(E, s, s.queue[0].id, 0, NOW);

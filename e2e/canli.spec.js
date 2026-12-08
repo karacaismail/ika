@@ -537,7 +537,7 @@ test('canlı: pay sınırı aşılınca IKA satışı kendi başına göndermez,
   const d = DATA(); d.status[0].amount = 0.006;
   st.over.status = d.status;
   await expect(page.locator('main')).toContainText('Pay sınırı aşıldı: IKA bu işi yapsın mı?');
-  await expect(page.locator('main')).toContainText('IKA satışı kendi başına göndermez.');
+  await expect(page.locator('main')).toContainText('Panel satışı size sormadan göndermez.');
   await page.waitForTimeout(1200);
   expect(st.sent.length).toBe(0);
   await page.locator('main [data-act="karar"]').filter({ hasText: 'Evet, yap' }).first().click();
@@ -583,7 +583,7 @@ test('canlı: Freqtrade yeniden başlarsa ve sınır hâlâ aşılmışsa IKA al
 test('canlı: bağlantı sayfası IKA\'nın kendi başına ne yaptığını söyler', async ({ page }) => {
   await mock(page);
   await connect(page);
-  await expect(page.locator('main')).toContainText('IKA satışı kendi başına göndermez.');
+  await expect(page.locator('main')).toContainText('Panel satışı size sormadan göndermez.');
   await expect(page.locator('main')).toContainText('Kurallar yalnız bu panel açıkken çalışır.');
 });
 

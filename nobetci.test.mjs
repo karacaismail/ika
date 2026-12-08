@@ -17,11 +17,11 @@ const DATA = () => ({
 });
 /* Sahte Freqtrade. Komutlar sahte sunucunun durumunu değiştirir. */
 function sahte(over = {}) {
-  const st = { d: { ...DATA(), ...over }, sent: [], down: false };
+  const st = { d: { ...DATA(), ...over }, sent: [], body: [], down: false };
   st.client = {
     async snapshot(now = Date.now()) { if (st.down) throw Object.assign(new Error('net'), { kind: 'net' }); return { at: now, ...structuredClone(st.d) }; },
     async request(method, path, body) {
-      st.sent.push(method + ' ' + path);
+      st.sent.push(method + ' ' + path); st.body.push(body || null);
       if (path === '/pause') st.d.config = { ...st.d.config, state: 'paused' };
       return { status: 'ok' };
     },
@@ -53,14 +53,36 @@ test('nöbetçi: açılışta süren sorunu da görür ve alımı durdurur', asy
   assert.deepEqual(st.sent, ['POST /pause']);
 });
 
-test('nöbetçi: satışı kendi başına göndermez, kararı panele bırakır', async () => {
+test('nöbetçi: pay sınırı aşılınca fazla kısmı kendi başına satar', async () => {
   const st = sahte(), n = kur(st);
   await n.tur();
   st.d.status[0].amount = 0.006;
+  await n.tur(); await n.tur(); await n.tur();
+  // Satış bir kez gider. Sonraki turlar aynı satışı yeniden göndermez.
+  assert.deepEqual(st.sent.filter(x => x.includes('forceexit')), ['POST /forceexit'], st.sent.join());
+  const body = st.body[st.sent.indexOf('POST /forceexit')];
+  assert.equal(body.tradeid, '7');
+  // Kural yalnız fazla kısmı satar. Bütün coin satılmaz.
+  assert.ok(body.amount > 0 && body.amount < 0.006, JSON.stringify(body));
+  assert.equal(n.durum().bekleyen, 0);
+  assert.ok(n.durum().kayit.some(x => /iş gönderildi: BTC kısmi satışı/.test(x.text)), JSON.stringify(n.durum().kayit));
+});
+
+test('nöbetçi: bekleyen emri olan coinde satış göndermez', async () => {
+  const st = sahte(), n = kur(st);
+  await n.tur();
+  st.d.status[0].amount = 0.006;
+  st.d.status[0].orders.push({ order_id: 'x9', amount: 0.001, filled: 0, cost: 100, ft_order_side: 'sell', is_open: true, order_timestamp: Date.now() });
   await n.tur(); await n.tur();
   assert.ok(!st.sent.some(x => x.includes('forceexit')), st.sent.join());
-  assert.ok(n.durum().kayit.some(x => /Kararınız/.test(x.text)));
-  assert.equal(n.durum().bekleyen, 1);
+  assert.ok(n.durum().kayit.some(x => /Bekleyen emir var/.test(x.text)), JSON.stringify(n.durum().kayit));
+});
+
+test('nöbetçi: alım açma ve kilit açma isteğini hiçbir planda göndermez', async () => {
+  const st = sahte(), n = kur(st);
+  await n.tur();
+  await n.gonder({ calls: [{ label: 'a', method: 'POST', path: '/start', soft: true }, { label: 'b', method: 'POST', path: '/forceenter', soft: true }, { label: 'c', method: 'DELETE', path: '/locks/1', soft: true }], log: 'x', who: 'IKA' });
+  assert.deepEqual(st.sent, []);
 });
 
 test('nöbetçi: panelden gelen ayarı kullanır', async () => {

@@ -1,7 +1,8 @@
 /* Nöbetçi. Panelin kural motoru sunucuda, tarayıcı olmadan çalışır. Böylece kurallar panel kapalıyken de çalışır.
    Nöbetçi panelin kendi kodunu kullanır: olay bulma, kural seçme ve plan kurma.
-   Nöbetçi yalnız riski azaltan işi gönderir: yeni alımı durdurur, coini dondurur ve işlemi yeniden okutur.
-   Nöbetçi satış göndermez ve alım açmaz. Satış kararı panelde hesap sahibine sorulur. */
+   Nöbetçi yalnız riski azaltan işi gönderir: yeni alımı durdurur, coini dondurur, işlemi yeniden okutur ve kuralın satışını gönderir.
+   Nöbetçi satışı hesap sahibine sormadan gönderir. Bu, hesap sahibinin 8 Aralık 2026 Salı günkü kararıdır.
+   Nöbetçi alım açmaz ve kilit açmaz. Kuralın hesap sahibine sorduğu karar panelde bekler. */
 import { applyLive, commandReport, staleGap } from '../uygulama/src/domain/live.js';
 import { liveView, detectEvents } from '../uygulama/src/domain/live-events.js';
 import { liveReact } from '../uygulama/src/domain/live-rules.js';
@@ -98,9 +99,9 @@ export class Nobetci {
     } finally { this.surer = false; this.sakla(); }
   }
 
-  /* Olay kurala verilir. Nöbetçi yalnız kuralın riski azaltan işini gönderir. */
+  /* Olay kurala verilir. Nöbetçi kuralın riski azaltan işini gönderir. Satış da bu işlerdendir. */
   async isle(e) {
-    const out = liveReact(this.E, this.s, e, this.now(), { hold: false });
+    const out = liveReact(this.E, this.s, e, this.now(), { hold: false, selfSell: true });
     for (const l of out.lines) this.not(l, 'IKA');
     if (out.asks.length) this.not('Kararınız gerekiyor. Paneli açın ve "Kararlar" bölümüne bakın.', 'IKA');
     if (out.plan) await this.gonder(out.plan);
@@ -113,8 +114,8 @@ export class Nobetci {
       catch (e) { if (c.alt && e.kind === 'http' && (e.status === 404 || e.status === 405)) return c1.request(c.method, c.alt, c.body, { timeout: c.timeout }); throw e; }
     };
     for (const c of plan.calls) {
-      // Nöbetçi satış ve alım açma isteği göndermez. Plan böyle bir iş taşırsa o iş atlanır.
-      if (c.path === '/forceexit' || c.path === '/start' || c.method === 'DELETE' || c.path === '/forceenter') { results.push({ label: c.label, state: 'refused', detail: 'Nöbetçi bu işi yapmaz.' }); continue; }
+      // Nöbetçi alım açma ve kilit açma isteği göndermez. Plan böyle bir iş taşırsa o iş atlanır.
+      if (c.path === '/start' || c.method === 'DELETE' || c.path === '/forceenter') { results.push({ label: c.label, state: 'refused', detail: 'Nöbetçi bu işi yapmaz.' }); continue; }
       let err = null; try { await send(c); } catch (e) { err = e; }
       const refused = err && err.kind === 'http' && err.status >= 400 && err.status < 500;
       results.push({ label: c.label, state: !err ? 'ok' : refused ? 'refused' : 'unknown', detail: err ? err.detail || '' : '' });
