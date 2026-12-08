@@ -84,7 +84,7 @@ test('özet: para başlangıçla karşılaştırılır, açık işlemin kazancı
   assert.equal(p.total, m.total());
   assert.match(p.startText, /Başlangıç parası 990 USDT/); assert.match(p.startText, fark < 0 ? /zarar/ : /kazanç/);
   assert.equal(p.trades.length, 3);
-  assert.deepEqual(p.trades[0], { coin: m.s.coins[0].id, open: true, gain: true, text: 'Yüzde 10 kazanç. Yaklaşık 5 USDT.', guard: 'Koruyucu satış emri borsada.', bare: false, period: null });
+  assert.deepEqual(p.trades[0], { coin: m.s.coins[0].id, open: true, pct: 10, gain: true, text: 'Yüzde 10 kazanç. Yaklaşık 5 USDT.', guard: 'Koruyucu satış emri borsada.', bare: false, period: null });
   assert.equal(p.trades[1].gain, false); assert.match(p.trades[1].text, /Yüzde 4 zarar/); assert.equal(p.trades[1].bare, true); assert.match(p.trades[1].guard, /borsada görünmüyor/);
   assert.equal(p.trades[2].gain, null); assert.match(p.trades[2].guard, /ölçülemedi/);
   const bos = canli(); bos.s.coins.forEach(c => { c.trade = null; });
@@ -127,7 +127,7 @@ test('özet: dönem seçimi toplamı ve coin satırlarını seçilen döneme gö
   // Açık işlemi olan coin başta durur. Dönemde işlemi kapanan coin de listeye girer.
   assert.equal(h.rows[0].coin, m.s.coins[0].id); assert.equal(h.rows[0].open, true);
   const x = h.rows.find(r => r.coin === 'XRP');
-  assert.deepEqual(x, { coin: 'XRP', open: false, gain: null, text: 'Açık işlem yok.', guard: '', bare: false, period: { gain: true, text: 'Bu dönemde kapanan 2 işlemin sonucu 0,5 USDT kazanç.' } });
+  assert.deepEqual(x, { coin: 'XRP', open: false, pct: null, gain: null, text: 'Açık işlem yok.', guard: '', bare: false, period: { gain: true, text: 'Bu dönemde kapanan 2 işlemin sonucu 0,5 USDT kazanç.' } });
   assert.equal(vmD(m, { donem: '14' }).money.dayText, 'Son 14 günde kapanan 5 işlemin sonucu 11,5 USDT kazanç.');
   // Tanınmayan dönem ve görünüm ilk seçeneğe döner.
   const y = vmD(m, { donem: '99', gorunum: 'yok' }).money; assert.equal(y.period, '1'); assert.equal(y.gorunum, 'liste');

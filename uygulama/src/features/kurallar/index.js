@@ -92,7 +92,8 @@ function listView(ctx, f) {
       { label: 'IKA ne yapar', size: 'text', cell: r => html`<span class="small">${r.action}</span>` },
       { label: 'İşlem', cell: ruleOps },
     ],
-    card: r => ui.rowCard(r.id + ' ' + r.name, html`${r.levelText}.<br>Şu olayda çalışır: ${r.events}.<br>Koşul: ${r.cond}<br>IKA ne yapar: ${r.action}${r.notes.map(t => html`<br>${t}`)}<br>${r.state}`),
+    // Kart kuralın kimliğini, karar sahibini ve işini öne çıkarır. Olay ve koşul daha sessiz yazılır.
+    card: r => ui.rowCard(html`<span class="d-kimlik">${r.id}</span> ${r.name}`, html`<span class="d-line">${ui.LevelTag({ level: r.level, text: r.levelText })}<span>${r.state}</span></span><span class="d-is">IKA ne yapar: ${r.action}</span><span>Şu olayda çalışır: ${r.events}.</span><span>Koşul: ${r.cond}</span>${r.notes.map(t => html`<span>${t}</span>`)}`),
     actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.id + ' ' + r.name, act: 'rule-menu', arg: r.id, dialog: true })}</div>`,
   });
   const filter = ui.Segmented({ act: 'rule-who', label: 'Kuralları karar sahibine göre süz', current: vm.who, items: [['hepsi', 'Hepsi'], ['size', 'Size soranlar'], ['ika', "IKA'nın işleri"]] });

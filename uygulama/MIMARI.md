@@ -348,3 +348,14 @@ Kod `src/services/cek-yenile.js` dosyasındadır. Yeniden yükleme sitenin son s
 Tarayıcının kendi çekme hareketi kapalıdır. Böylece sayfa iki kez yenilenmez.
 
 Pencere ya da kural editörü açıkken hareket çalışmaz. Kaydedilmemiş değişiklik varken de çalışmaz. Böylece yazılan şey kaybolmaz.
+
+## Veri dili
+
+Sayfalarda sayı önce okunur, açıklama ikinci sırada kalır. Kurallar `uygulama.css` dosyasındaki "Veri dili" bölümündedir.
+
+- Bölüm başlığı sessizdir. Sayı ve cevap güçlüdür.
+- Kazanç ve zarar rozetle gösterilir. Rozet ok ve renk taşır. Ekran okuyucu tam cümleyi okur.
+- Durum rengi zemin olmaz. Renk denetimi bunu reddeder.
+- Liste satırının işleri satırla aynı kutudadır. "İşlemler" düğmesi küçük ve sağdadır.
+- Süzgeç düğmeleri tek bir rayda durur. Seçili düğme yüzer.
+- Sekmelerde gösterge seçili sekmeye kayar. Kod `src/services/sekme.js` dosyasındadır.

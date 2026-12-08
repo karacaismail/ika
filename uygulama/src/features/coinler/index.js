@@ -92,7 +92,10 @@ function listView(ctx) {
     ],
     actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, dialog: true })}</div>`,
     // Telefonda sağ sütun kısa kalır. Sonuç ve koruyucu satış soldaki yazıda ayrı satırlardır.
-    card: r => ui.rowCard(ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }), html`${r.status} Üst sınır yüzde ${nf(r.cap)}.<br>${resultCell(r)}<br>Koruyucu satış: ${r.stop}`, html`<span>${nf(r.value)} USDT</span><span class="small soft">Pay yüzde ${nf1(r.share)}</span>`),
+    // Kart üç şeyi öne çıkarır: coinin değeri, sonucu ve payın sınıra yakınlığı.
+    card: r => ui.rowCard(ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }),
+      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.result.replace(/\.$/, '') })}<span>${r.status}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış: ${r.stop}</span>`,
+      html`<span class="d-deger">${nf(r.value)} <span class="unit">USDT</span></span>`),
   });
   const cashText = nf(vm.cash.value) + ' USDT. Pay yüzde ' + nf1(vm.cash.share) + '. Nakit en az yüzde ' + nf(vm.cash.min) + ' olmalı.';
   if (!ctx.wide) {

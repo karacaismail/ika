@@ -58,6 +58,15 @@ class AnswerC extends Component {
   }
 }
 
+/* Sonuç rozeti. Ok yönü ve renk birlikte kazancı ya da zararı gösterir. Yön yalnız renge bırakılmaz.
+   Görünen yazı kısadır. "full" verilirse ekran okuyucu tam cümleyi okur. */
+class DeltaC extends Component {
+  render() {
+    const { gain, text, full } = this.props, k = gain === true ? 'gain' : gain === false ? 'loss' : 'flat';
+    return html`<span class="d-chip is-${k}"><span aria-hidden="true">${k === 'gain' ? '▲' : k === 'loss' ? '▼' : '•'} ${text}</span><span class="sr-only">${full || text}</span></span>`;
+  }
+}
+export const Delta = factory(DeltaC);
 export const StateMark = factory(StateMarkC);
 export const BotPill = factory(BotPillC);
 export const CoinName = factory(CoinNameC);

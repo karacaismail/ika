@@ -76,12 +76,12 @@ export class OzetViewModel {
     const trades = s.coins.filter(c => c.trade).map(c => {
       const t = c.trade, pct = t.entry > 0 ? ((t.now - t.entry) / t.entry) * 100 : 0, abs = typeof t.qty === 'number' ? (t.now - t.entry) * t.qty : null;
       const r = Math.round(pct * 100) / 100;
-      return { coin: c.id, open: true, gain: r > 0 ? true : r < 0 ? false : null,
+      return { coin: c.id, open: true, pct: r, gain: r > 0 ? true : r < 0 ? false : null,
         text: r === 0 ? 'Kazanç ya da zarar yok.' : 'Yüzde ' + nf1(Math.abs(r)) + ' ' + yon(r) + '.' + (abs != null ? ' Yaklaşık ' + nf1(Math.abs(abs)) + ' USDT.' : ''),
         guard: t.onExch === true ? 'Koruyucu satış emri borsada.' : t.onExch === false ? 'Koruyucu satış emri borsada görünmüyor.' : 'Koruyucu satış emri ölçülemedi.', bare: t.onExch === false, period: donemSatir(c.id) };
     });
     const acik = new Set(trades.map(x => x.coin));
-    const satirlar = [...trades, ...(dn.coins || []).filter(x => !acik.has(x.coin)).map(x => ({ coin: x.coin, open: false, gain: null, text: 'Açık işlem yok.', guard: '', bare: false, period: donemSatir(x.coin) }))];
+    const satirlar = [...trades, ...(dn.coins || []).filter(x => !acik.has(x.coin)).map(x => ({ coin: x.coin, open: false, pct: null, gain: null, text: 'Açık işlem yok.', guard: '', bare: false, period: donemSatir(x.coin) }))];
     // Grafik günlük sonucu gösterir. Tek günle grafik çizilmez.
     let chart = { points: null, text: '' };
     if (!dn.daily) chart.text = 'Günlük sonuçlar okunamadı. Grafik çizilemiyor.';
@@ -119,7 +119,8 @@ export class OzetViewModel {
 const tone = (g, t) => (g == null ? html`<span>${t}</span>` : html`<span class="${g ? 'gain' : 'loss'}">${t}</span>`);
 const nextBody = n => html`${ui.Answer({ tone: n.tone, text: n.text })}${n.why ? html`<p class="small soft">${n.why}</p>` : ''}${n.button ? ui.ButtonRow({ items: [n.button.href ? ui.LinkButton({ label: n.button.label, href: n.button.href, variant: 'primary' }) : ui.Button({ label: n.button.label, act: n.button.act, arg: n.button.arg, variant: 'primary' })] }) : ''}`;
 
-const coinRow = t => html`<li><span class="k">${ui.CoinName({ id: t.coin, text: t.coin })}</span>${tone(t.gain, t.text)}${t.guard ? html`<span class="small ${t.bare ? 'loss' : 'soft'}">${t.guard}</span>` : ''}${t.period ? html`<span class="small">${tone(t.period.gain, t.period.text)}</span>` : ''}</li>`;
+/* Coin satırı. Ad solda, sonuç rozeti sağdadır. Rozet kısa sayıdır. Aynı bilgi ekran okuyucuya tam cümleyle okunur. */
+const coinRow = t => html`<li><div class="d-row"><span class="d-row-ad">${ui.CoinName({ id: t.coin, text: t.coin })}</span>${t.open ? ui.Delta({ gain: t.gain, text: t.pct === 0 ? '%0' : '%' + nf1(Math.abs(t.pct)), full: t.text }) : html`<span class="small soft">${t.text}</span>`}</div>${t.open ? html`<span class="small d-alt">${t.text}</span>` : ''}${t.guard ? html`<span class="small ${t.bare ? 'loss' : 'soft'}">${t.guard}</span>` : ''}${t.period ? html`<span class="small">${tone(t.period.gain, t.period.text)}</span>` : ''}</li>`;
 /* Olay akışı. Kart listesine benzemez: solda zaman çizgisi vardır ve en yeni kayıt en üstte, vurgulu durur. */
 const akis = f => (f.items.length ? html`<ol class="o-akis" data-akis>${f.items.map((e, i) => html`<li data-kim="${e.kind}"><div class="o-akis-ust"><span class="o-akis-saat">Saat ${e.time}</span>${e.who ? html`<span class="o-akis-kim">${e.who}</span>` : ''}${i === 0 ? html`<span class="o-akis-yeni">En yeni kayıt</span>` : ''}</div><p>${e.text}</p></li>`)}</ol>` : html`<p>${f.empty}</p>`);
 
@@ -127,12 +128,12 @@ export function ozetView(ctx, f = {}) {
   const conn = ctx.conn ? ctx.conn() : {}, vm = new OzetViewModel(ctx.model, conn, ctx.now || Date.now(), f), p = vm.money, r = vm.rule;
   const govde = p.gorunum === 'grafik'
     ? html`${p.chart.points ? html`<p class="small soft">Her çubuk bir günün sonucudur. Birim USDT.</p><div class="o-grafik" data-ozet-grafik="${JSON.stringify(p.chart.points)}"></div>${ctx.packs ? ctx.packs.note('grafik') : ''}` : ''}<p data-grafik-yazi>${p.chart.text}</p>`
-    : p.rows.length ? html`<ul class="${p.gorunum === 'kutu' ? 'o-kutular' : 't-facts'}" data-islemler="${p.gorunum}">${p.rows.map(coinRow)}</ul>` : html`<p class="small soft">Bu dönemde gösterilecek coin yok.</p>`;
+    : p.rows.length ? html`<ul class="${p.gorunum === 'kutu' ? 'o-kutular' : 'o-liste'}" data-islemler="${p.gorunum}">${p.rows.map(coinRow)}</ul>` : html`<p class="small soft">Bu dönemde gösterilecek coin yok.</p>`;
   const strip = ui.Section({ id: 'o1', title: 'Veri ve mod', cls: 'u-ozet-strip', body: html`<ul class="t-facts t-health" data-mod="${vm.strip.mode}" data-ton="${vm.strip.tone}">${vm.strip.rows.map(x => html`<li>${ui.StateMark({ state: x.state, word: x.word })}<span>${x.text}</span></li>`)}</ul>
 ${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w => html`<li>${w}</li>`)}</ul>` : ''}` });
   const next = ui.Section({ id: 'o2', title: 'Şimdi yapılacak iş', cls: 'u-next', body: nextBody(vm.next) });
   const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)}<span class="unit">USDT</span></p>
-${p.startText ? html`<p>${p.startText}</p>` : ''}<p class="small soft">Nakit ${nf(p.cash)} USDT. ${p.tradeText}</p>
+${p.startText ? html`<p>${p.startText}</p>` : ''}<dl class="d-stats"><div><dt>Nakit</dt><dd>${nf(p.cash)} <span class="unit">USDT</span></dd></div><div><dt>Açık işlem</dt><dd>${p.trades.length}</dd></div></dl>
 <div class="o-araclar">${ui.Tabs({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}${ui.Tabs({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER })}</div>
 <p data-bugun>${tone(p.dayGain, p.dayText)}</p><p class="small soft">${p.dayNote}</p>
 ${govde}${p.coinNote && p.gorunum !== 'grafik' ? html`<p class="small soft">${p.coinNote}</p>` : ''}

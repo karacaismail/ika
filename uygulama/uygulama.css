@@ -72,7 +72,6 @@
 .u-table .u-w-acts .u-row-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .u-table .u-w-acts .u-row-acts .btn { white-space: normal; min-width: 0; }
 .u-table { --u-col-acts: 17rem; }
-.t-rows > li > .u-row-acts { padding-top: var(--space-2); }
 .modal .u-row-acts { flex-direction: column; align-items: stretch; }
 
 /* Tablonun üstündeki süzgeç ve notlar. */
@@ -107,6 +106,48 @@ html { overscroll-behavior-y: contain; }
 /* Parmak çekerken gösterge parmağı gecikmesiz izler. */
 .pull.pull-drag { transition: none; }
 .pull[hidden] { display: none; }
+
+/* ---------- Veri dili ----------
+   Amaç: sayı ilk bakışta okunur, açıklama ikinci sırada kalır.
+   Bölüm başlığı sessizdir. Sayı ve cevap güçlüdür. Kazanç ve zarar ok ve renkle birlikte verilir. */
+.t-block h2 { font-size: var(--font-size-body); font-weight: var(--font-weight-medium); color: var(--color-ink-soft); }
+.t-big { font-size: clamp(2.25rem, 9vw, 3rem); font-weight: var(--font-weight-strong); letter-spacing: -.01em; }
+.d-chip { display: inline-flex; align-items: center; padding: .125rem var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-raised); color: var(--color-ink); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.d-chip.is-gain { color: var(--color-success); }
+.d-chip.is-loss { color: var(--color-danger); }
+/* Küçük sayı kutuları: ad üstte ve sessiz, sayı altta ve güçlü. */
+.d-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.d-stats > div { display: grid; gap: .125rem; padding: var(--space-3); border-radius: var(--radius-control); background: var(--color-surface-raised); }
+.d-stats dt { font-size: var(--font-size-small); color: var(--color-ink-soft); }
+.d-stats dd { margin: 0; font-size: var(--font-size-title); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; }
+.d-stats .unit, .d-deger .unit { font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--color-ink-soft); }
+/* Veri satırı: ad solda, sonuç sağda. */
+.d-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.d-row-ad { min-width: 0; font-weight: var(--font-weight-strong); }
+/* Rozet sonucu kısa gösterir. Aynı cümle ayrıca görünmez. Kutu görünümünde de cümle gizlidir. */
+.d-alt { display: none; }
+.d-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.d-pay { display: grid; gap: var(--space-1); }
+.d-pay .meter span { background: var(--color-ink-soft); }
+.d-deger { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.d-kimlik { display: inline-block; padding: 0 var(--space-2); border-radius: var(--radius-control); background: var(--color-surface-raised); color: var(--color-ink-soft); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
+.t-row-sub { display: grid; gap: var(--space-1); }
+.t-row-sub .d-is { color: var(--color-ink); }
+.o-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+.o-liste li { display: grid; gap: .125rem; padding: var(--space-3) 0; }
+.o-liste li + li { box-shadow: 0 -1px 0 var(--color-line); }
+.o-kutular .d-row { align-items: flex-start; }
+
+/* Satır ve satırın işleri tek kutudur. "İşlemler" düğmesi küçük ve sağdadır. Böylece liste düğme duvarına dönmez. */
+.t-rows > li:has(> .u-row-acts) { border-radius: var(--radius-surface); background: var(--color-surface); }
+.t-rows > li:has(> .u-row-acts) > .t-row { background: transparent; }
+.t-rows > li > .u-row-acts { display: flex; justify-content: flex-end; padding: 0 var(--space-3) var(--space-3); }
+.t-rows > li > .u-row-acts .btn { flex: 0 0 auto; min-width: 7.5rem; }
+
+/* Süzgeç düğmeleri de sekmeler gibi tek bir rayda durur. Seçili düğme yüzer. */
+.seg { display: inline-flex; flex-wrap: wrap; gap: .125rem; max-width: 100%; justify-self: start; align-self: start; padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-action-2); }
+.seg button { background: transparent; }
+.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { box-shadow: var(--shadow-node); }
 
 /* ---------- Sekmeler ----------
    Sekmeler tek bir ray üstünde eşit genişlikte durur. Seçili sekmenin altında yüzen bir gösterge vardır.
