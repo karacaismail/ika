@@ -657,3 +657,17 @@ test('simetri: karar rozeti tam dairedir ve sayı ortadadır', async ({ page }) 
   expect(Math.abs(m.dx)).toBeLessThanOrEqual(1);
   expect(Math.abs(m.dy)).toBeLessThanOrEqual(1);
 });
+
+test('logo: logoya basınca Özet sayfası açılır', async ({ page }) => {
+  await open(page, 'durum');
+  await page.locator('.t-top a.brand').click();
+  await expect(page.locator('#h-ekran')).toHaveText('Özet');
+});
+
+test('sayfa başı: geniş ekranda başlık ve açıklama aynı satırda başlar', async ({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'yalnız geniş ekran');
+  await open(page, 'ayarlar');
+  const h = await page.locator('#h-ekran').boundingBox(), l = await page.locator('main .u-pagetop .u-lead').boundingBox();
+  expect(l.x).toBeGreaterThan(h.x + h.width);
+  expect(Math.abs(l.y - h.y)).toBeLessThan(16);
+});

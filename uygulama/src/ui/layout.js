@@ -9,7 +9,7 @@ class PageHeaderC extends Component {
   render() {
     const { title, back, lead, aside } = this.props;
     return html`${back ? html`<a class="btn btn-quiet t-back" href="#${back[0]}">${icon('geri')}${back[1]}</a>` : ''}
-<div class="u-pagehead"><h1 id="h-ekran" tabindex="-1">${title}</h1>${aside || ''}</div>${lead ? html`<div class="u-lead">${lead}</div>` : ''}`;
+<div class="u-pagetop"><div class="u-pagehead"><h1 id="h-ekran" tabindex="-1">${title}</h1>${aside || ''}</div>${lead ? html`<div class="u-lead">${lead}</div>` : ''}</div>`;
   }
 }
 

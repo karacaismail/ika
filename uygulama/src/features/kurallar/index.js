@@ -62,8 +62,8 @@ const ruleLinks = ids => ids.map((id, i) => html`${i ? ', ' : ''}<a href="#kural
 const LIVE_RULE_NOTE = 'Kural değişikliği gerçek olaylarda geçerli olur. Riski artıran değişiklik son onayınızı ister. Canlı bağlantıda karar süresi işlemez.';
 const ruleButtons = r => [
   r.locked ? null : ui.Button({ label: 'Pencerede düzenle', act: 'rule-dialog', arg: r.id, dialog: true }),
-  r.locked ? null : ui.Button({ label: 'Editörde düzenle', act: 'edit-visual', arg: r.id, variant: 'quiet', dialog: true }),
-  r.canCopy ? ui.Button({ label: 'Kopyasını oluştur', act: 'rule-copy', arg: r.id, variant: 'quiet', dialog: true }) : null];
+  r.locked ? null : ui.Button({ label: 'Editörde düzenle', act: 'edit-visual', arg: r.id, dialog: true }),
+  r.canCopy ? ui.Button({ label: 'Kopyasını oluştur', act: 'rule-copy', arg: r.id, dialog: true }) : null];
 const ruleOps = r => { const b = ruleButtons(r).filter(Boolean); return b.length ? html`<div class="u-row-acts" role="group" aria-label="${r.id} işleri">${b}</div>` : html`<span class="small soft">Bu kural değiştirilemez.</span>`; };
 
 // Kuralın ayarı bir sınırsa sayfa bugünkü değeri de gösterir. Böylece okur sınıra ne kadar kaldığını görür.
@@ -76,7 +76,7 @@ const ruleMenuBtn = (r, phone) => !phone && !ruleButtons(r).some(Boolean) ? html
 
 function levelCards(vm) {
   return html`<p class="small soft">Düzey, kararı kimin vereceğini söyler. Bir düzeye basın. Liste o düzeyi gösterir.</p>
-<ul class="u-level-cards">${vm.levels.map(l => html`<li><button type="button" class="u-level-card" data-act="rule-level" data-arg="${l.key}" aria-pressed="${String(vm.level === l.key)}">${ui.LevelTag({ level: l.level, text: l.name })}<span>${l.text}</span><span class="small soft">Bu düzeyde ${l.count} açık kural var.</span>${vm.level === l.key ? html`<span class="small u-level-on">Liste bu düzeyi gösteriyor.</span>` : ''}</button></li>`)}</ul>`;
+<ul class="u-level-cards">${vm.levels.map(l => html`<li><button type="button" class="u-level-card" data-act="rule-level" data-arg="${l.key}" aria-pressed="${String(vm.level === l.key)}"><span class="u-level-top"><span class="u-level-ad lv${l.level}">${l.name}</span><span class="u-level-sayi" aria-hidden="true">${l.count}</span></span><span class="small soft">${l.text}</span><span class="sr-only">Bu düzeyde ${l.count} açık kural var.</span>${vm.level === l.key ? html`<span class="small u-level-on">Liste bu düzeyi gösteriyor.</span>` : ''}</button></li>`)}</ul>`;
 }
 const lastBody = vm => vm.last
   ? html`<p><strong>${vm.last.ev}.</strong></p><p>${vm.last.message}</p><p class="small soft">Bu olayı ${vm.last.count} kural denetledi. ${vm.last.winText}</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kararın adımlarını gör', href: '#deneme' })] })}`
@@ -85,7 +85,8 @@ const lastBody = vm => vm.last
 function menuHtml(model, id) {
   const vm = new KurallarViewModel(model, 'hepsi'), r = vm.rows.find(x => x.id === id);
   return dialogHead(esc, r.id + ' ' + r.name, 'Ne yapmak istiyorsunuz?') +
-    ui.ButtonRow({ items: [...ruleButtons(r), ui.LinkButton({ label: 'Kuralın sayfasını aç', href: '#kural/' + encodeURIComponent(r.id), act: 'dlg-close' }), ui.Button({ label: 'Vazgeç', act: 'dlg-close', variant: 'quiet' })] });
+    // Pencere tek sütunlu bir listedir. Bütün işler aynı genişlikte ve aynı ağırlıktadır. "Vazgeç" ayrı durur.
+    html`<div class="u-menu">${ruleButtons(r)}${ui.LinkButton({ label: 'Kuralın sayfasını aç', href: '#kural/' + encodeURIComponent(r.id), act: 'dlg-close' })}</div><div class="u-menu u-menu-son">${ui.Button({ label: 'Vazgeç', act: 'dlg-close', variant: 'quiet' })}</div>`;
 }
 
 function listView(ctx, f) {
@@ -117,7 +118,7 @@ ${filter}${count}${table}`;
   }
   return html`${ui.PageHeader({ title: 'Kurallar', aside: add, lead: html`<p class="soft">Olay gelir. Kural koşulu denetler. Kural işi IKA'ya ya da size verir.</p>` })}
 <section class="u-band" data-group="duzey" aria-labelledby="kl0"><h2 id="kl0" class="sr-only">Karar düzeyleri</h2>${levelCards(vm)}</section>
-${ctx.packs.note('editor')}${ui.Section({ id: 'kl1', title: 'Son değerlendirme', group: 'son', body: lastBody(vm) })}
+${ctx.packs.note('editor')}<section class="t-block u-son" data-group="son" aria-labelledby="kl1"><div class="u-son-yazi"><h2 id="kl1" tabindex="-1">Son değerlendirme</h2>${vm.last ? html`<p><strong>${vm.last.ev}.</strong> ${vm.last.message}</p><p class="small soft">Bu olayı ${vm.last.count} kural denetledi. ${vm.last.winText}</p>` : html`<p>Henüz olay yok. IKA her kuralı nasıl denetledi, burada görünür.</p>`}</div>${ui.LinkButton({ label: vm.last ? 'Kararın adımlarını gör' : 'Bir olay dene', href: '#deneme' })}</section>
 ${ui.Section({ id: 'kl2', title: 'Kural listesi', cls: 'u-flush', body: html`<div class="u-table-tools">${filter}${count}</div>${table}` })}`;
 }
 

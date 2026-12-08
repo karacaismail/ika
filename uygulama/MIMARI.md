@@ -389,3 +389,14 @@ Arayüzü bağımsız modeller iki turda inceledi. Bu bölüm o turlardan çıka
 - Yazı tipi "Roboto Condensed" yazı tipidir. Bu yazı tipinde Türk lirası simgesi vardır. "Ubuntu Condensed" yazı tipinde bu simge yoktur.
 - Köşeler az yuvarlaktır. Düğme ve alan köşesi 5 pikseldir. Kutu köşesi 6 pikseldir. Hap biçimli parçalar tam yuvarlak kalır.
 - Rozet tam dairedir. Rozetin içindeki sayı yatayda ve dikeyde ortadadır. Bunu bir tarayıcı testi denetler.
+
+## Sıkışık yerleşim kararları
+
+- Sayfa başı tek bloktur. Geniş ekranda başlık ve açıklama aynı satırda durur.
+- Geniş ekranda üst şerit tek satırdır.
+- Logo "Özet" sayfasını açar.
+- Karar seçenekleri yan yana ve eşit genişlikte durur. Dar kartta alt alta iner.
+- "İşlemler" penceresinde düğmeler tek sütunda ve eşit genişlikte durur.
+- Ayar, sistem parçası, dağılım ve emir durumu tek satırlık sıralarla gösterilir.
+- Geniş ekranda düğme satırı boyunca uzamaz.
+- Tablonun son satırının altında çizgi olmaz.

@@ -23,6 +23,7 @@
 @media (max-width: 29.99rem) { .gr-chart { margin-inline: calc(-1 * var(--space-5)); } }
 @media (min-width: 22rem) { .gr-ohlc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 40rem) {
-  .gr-ohlc { grid-template-columns: auto repeat(4, minmax(0, 1fr)); }
-  .gr-ohlc .gr-when { grid-column: auto; }
+  /* Geniş ekranda değerler yan yana ve sıkı durur. Ad ile sayı arasında boş alan kalmaz. */
+  .gr-ohlc { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
+  .gr-ohlc div { justify-content: flex-start; }
 }

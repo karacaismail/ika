@@ -256,3 +256,87 @@ html { overscroll-behavior-y: contain; }
 .u-seg-scroll { overflow-x: auto; max-width: 100%; }
 .u-seg-scroll .seg { flex-wrap: nowrap; max-width: none; }
 .u-seg-scroll .seg button { white-space: nowrap; }
+
+/* İşlem penceresi: tek sütunlu liste. Bütün düğmeler aynı genişliktedir. Böylece pencere simetrik durur. */
+.u-menu, .modal .u-row-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.u-menu .btn, .modal .u-row-acts .btn { width: 100%; }
+.u-menu-son { margin-top: var(--space-2); }
+/* Son satırın başlık hücresi de çizgisizdir. Yoksa satırın altında yarım çizgi kalır. */
+table.data tbody tr:last-child th { border-bottom: 0; }
+/* Tabloda düzey etiketi kutu değildir. Düz yazıdır ve satır yüksekliğini büyütmez. */
+.u-table .level { background: none; padding: 0; border-radius: 0; }
+/* Düzey kartı: ad ve kural sayısı aynı satırdadır. Açıklama küçük yazıdır. */
+.u-level-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); width: 100%; }
+.u-level-ad { font-weight: var(--font-weight-strong); }
+.u-level-sayi { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; }
+.u-level-card { padding: var(--space-3); gap: var(--space-1); }
+/* Paranın dağılımı: ad solda, sayılar sağda ve alt alta hizalı. */
+.u-alloc { list-style: none; margin: 0; padding: 0; display: grid; }
+.u-alloc li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
+.u-alloc li:last-child { border-bottom: 0; }
+.u-alloc-deger, .u-alloc-pay { text-align: right; font-variant-numeric: tabular-nums; }
+.u-alloc-deger { font-weight: var(--font-weight-strong); }
+.u-alloc-pay { grid-column: 2; }
+.u-alloc-sinir { grid-column: 1; grid-row: 2; }
+/* Son değerlendirme şeridi. */
+.u-son-yazi { display: grid; gap: var(--space-1); min-width: 0; }
+@media (min-width: 64rem) {
+  /* Geniş ekranda düğme yazısı kadar yer tutar. Satırı boydan boya kaplamaz. */
+  .t-main .btn-row .btn { flex: 0 0 auto; }
+  .u-son { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-5); }
+  .u-alloc li { grid-template-columns: minmax(10rem, 1.4fr) 8rem 6rem minmax(0, 1.6fr); }
+  .u-alloc-pay, .u-alloc-sinir { grid-column: auto; grid-row: auto; }
+}
+
+/* Sistem listesi: her parça tek satırdır. Ad solda, durum sağdadır. Yalnız "Durum" sayfasındaki liste böyledir. */
+.u-saglik { gap: 0; }
+.u-saglik li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
+.u-saglik li:last-child { border-bottom: 0; }
+.u-saglik li > :not(.t-mark) { grid-column: auto; }
+.u-saglik li > :last-child { text-align: right; font-weight: var(--font-weight-medium); }
+.u-saglik .k { font-size: var(--font-size-body); color: var(--color-ink); }
+.u-yon { display: grid; gap: var(--space-2); }
+
+/* Terim listesi: terim solda, açıklaması sağda. Satırlar ince çizgiyle ayrılır. */
+.u-terms { list-style: none; margin: 0; padding: 0; display: grid; }
+.u-terms li { display: grid; gap: .125rem var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
+.u-terms li:last-child { border-bottom: 0; }
+@media (min-width: 30rem) { .u-terms li { grid-template-columns: 11rem minmax(0, 1fr); align-items: baseline; } }
+
+/* Ayar satırı: ad solda, kısa sayı kutusu sağda. Açıklama satırın altındadır. Böylece ekrana daha çok ayar sığar. */
+.u-ayar { grid-template-columns: minmax(0, 1fr) 7.5rem; align-items: center; column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
+.u-ayar:last-child { border-bottom: 0; }
+.u-ayar label { grid-column: 1; grid-row: 1; }
+.u-ayar .input-wrap { grid-column: 2; grid-row: 1; }
+.u-ayar .input-wrap input { text-align: right; }
+.u-ayar .hint { grid-column: 1 / -1; }
+.fields:has(> .u-ayar) { gap: 0; }
+/* Deneme sayfasındaki olay düğmeleri: tek sütun, aynı genişlik, yazı solda. */
+.u-sim .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.t-main .u-sim .btn-row .btn { width: 100%; justify-content: flex-start; text-align: left; }
+
+/* Deneme satırı: kararın adı solda, düğme sağda. */
+.u-dene { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.u-dene li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+
+/* Sayfa başı sıkışıktır. Başlık ve açıklama tek blokta durur. Geniş ekranda aynı satıra gelir. */
+.u-pagetop { display: grid; gap: var(--space-1); min-width: 0; }
+.u-pagetop .u-lead { gap: 0; font-size: var(--font-size-small); color: var(--color-ink-soft); }
+.u-pagetop .u-lead p { font-size: inherit; }
+/* Karar: açıklama ve seçenekler. Seçenek düğmeleri eşit genişliktedir. */
+.u-karar-yazi { display: grid; gap: var(--space-1); min-width: 0; }
+.u-karar .t-opts { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); align-items: start; }
+.u-karar .t-opts li { justify-items: stretch; }
+.u-karar .t-opts .btn { width: 100%; }
+@media (min-width: 64rem) {
+  .u-pagetop { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--space-5); }
+  .u-pagetop .u-lead { display: block; }
+  .u-pagetop .u-lead > p { display: inline; }
+  .u-pagetop .u-lead > p + p::before { content: " "; }
+  .u-karar { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); column-gap: var(--space-8); align-items: start; }
+  .t-main .u-karar .t-opts .btn { flex: 1 1 auto; }
+}
+/* Kararlar sayfasında da seçenekler yan yana ve eşit genişliktedir. Dar kartta alt alta iner. */
+.u-ask .t-opts { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); align-items: start; }
+.u-ask .t-opts .btn { justify-content: center; text-align: center; }
+@media (max-width: 63.99rem) { .u-pagetop .u-lead { gap: var(--space-1); } }

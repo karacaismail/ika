@@ -61,7 +61,7 @@ function ordersBody(ctx, vm) {
     ],
     card: o => html`${ui.CoinName({ id: o.coin, text: html`<span class="t-row-title">${o.coin} ${o.side} emri</span>` })}<span class="small soft">Emir numarası ${o.id}. ${nf(o.amount)} USDT. Bunun ${nf(o.filled)} USDT kısmı gerçekleşti. Emrin durumu "${o.status}". Saat ${o.time}. ${o.by}</span>${replies(o)}`,
   }) : '';
-  const states = html`<p>IKA borsaya emir gönderir. Emrin durumu şunlardan biridir:</p><ul class="t-facts">${vm.states.map(o => html`<li><span class="t-row-title">${o.name}</span><span>${o.text}</span></li>`)}</ul><p class="small soft">Bakiyeye yalnız gerçekleşen kısım işlenir.</p>`;
+  const states = html`<p>IKA borsaya emir gönderir. Emrin durumu şunlardan biridir:</p><ul class="u-terms">${vm.states.map(o => html`<li><span class="t-row-title">${o.name}</span><span>${o.text}</span></li>`)}</ul><p class="small soft">Bakiyeye yalnız gerçekleşen kısım işlenir.</p>`;
   if (ctx.wide) {
     return html`${ui.Section({ id: 'gc2', title: 'Emir listesi', cls: 'u-flush', body: html`<div class="u-table-tools">${note}${vm.orders.length ? '' : html`<p>Henüz emir yok.</p>`}</div>${table}` })}
 ${ui.Section({ id: 'gc3', title: 'Emrin beş durumu', group: 'emir-durum', body: states })}`;

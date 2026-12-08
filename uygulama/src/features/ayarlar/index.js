@@ -34,7 +34,7 @@ function field(f, d) {
   const { Y } = f.model, p = f.params, raw = f.d.raw[d.key];
   const v = raw !== undefined ? raw : Y.inputNum(f.d.draft[d.key]), bad = raw !== undefined && Number.isNaN(Y.num(raw));
   const ch = !bad && f.d.draft[d.key] !== p[d.key];
-  return html`<div class="field${bad ? ' invalid' : ch ? ' changed' : ''}"><label for="p-${d.key}">${d.label}</label>
+  return html`<div class="field u-ayar${bad ? ' invalid' : ch ? ' changed' : ''}"><label for="p-${d.key}">${d.label}</label>
 <div class="input-wrap"><input id="p-${d.key}" inputmode="decimal" autocomplete="off" data-param="${d.key}" value="${v}" aria-describedby="h-${d.key}"${bad ? html` aria-invalid="true"` : ''}><span class="unit">${d.unit === '%' ? 'yüzde' : d.unit}</span></div>
 <span class="hint" id="h-${d.key}">${bad ? html`<span class="err">Bir sayı yazın. Örneğin 1,5.</span> ` : ''}En az ${nf1(d.min)}, en çok ${nf1(d.max)}. Şimdi ${nf1(p[d.key])}. ${Y.riskWord(d)}</span></div>`;
 }
@@ -51,10 +51,9 @@ function view(ctx, f) {
   const live = ui.Disclosure({ group: 'gecis', title: 'Gerçek paraya geçiş', wideOpen: true, body: html`<p>Gerçek paraya geçmeden önce bütün kapılar geçilmelidir.</p><p><strong>${gates.length} kapıdan ${passed} tanesi geçildi.</strong></p><p>Geçiş kapıları "Rehber" sayfasındadır.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Geçiş kapılarını gör', href: '#rehber', act: 'open-topic', arg: 'gecis' })] })}` });
   const ft = ui.Disclosure({ group: 'freqtrade', title: 'Freqtrade ayarları', wideOpen: true, body: html`<p>${s.live ? 'Panel Freqtrade\'in ayarını değiştirmez. Aşağıdaki değerler sunucudan okundu.' : 'Bu değerler yukarıdaki ayarlardan çıkar. Elle yazılmaz.'}</p><ul class="t-facts">${Y.freqtradeKv(s.params, ctx.s).map(([k, v, t]) => html`<li><span class="t-row-title">${t}</span><span>Değer ${v}.</span><code class="small">${k}</code></li>`)}</ul>` });
   const groupsHtml = ctx.wide ? ui.Grid({ kind: 'half', items: groups.map(groupBox) }) : groups.map(groupBox);
-  return html`${ui.PageHeader({ title: 'Ayarlar', back: ctx.wide ? null : ['diger', 'Diğer'] })}
-<p class="soft">${ctx.wide ? 'Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.' : 'Bir grubu açın. Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.'}</p>
+  return html`${ui.PageHeader({ title: 'Ayarlar', back: ctx.wide ? null : ['diger', 'Diğer'], lead: html`<p class="soft">${ctx.wide ? 'Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.' : 'Bir grubu açın. Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.'}</p>
 <p class="soft">Riski azaltan değişiklik hemen uygulanır. Riski artıran değişiklik son onayınızı bekler.</p>
-<p class="small soft" data-surum>Ayar sürümü ${s.paramsVersion}. Kural sürümü ${s.rulesVersion}.</p>
+<p class="small soft" data-surum>Ayar sürümü ${s.paramsVersion}. Kural sürümü ${s.rulesVersion}.</p>` })}
 ${pending ? ui.NoteBox({ body: html`<p>Bir ayar değişikliği son onayınızı bekliyor.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kararı aç', href: '#kararlar' })] })}` }) : ''}
 ${groupsHtml}${ctx.wide ? ui.Grid({ kind: 'half', items: [fixed, ft, live] }) : html`${fixed}${ft}${live}`}
 ${ui.Section({ id: 'ay-son', title: 'Başlangıç değerleri', body: html`<p class="small soft">Bu düğme başlangıç değerlerini forma yazar. Değerler siz kaydedene kadar uygulanmaz.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Başlangıç değerlerini forma yükle', act: 'defaults', variant: 'quiet' })] })}` })}${n ? savebar(n, f.d.badCount()) : ''}`;

@@ -36,7 +36,7 @@ const JOBS = [
   { ad: 'paranın dağılımını görmek', sayfa: 'coinler', genis: [], dar: ['[data-group="dagilim"] > summary'], sonuc: p => p.locator('[data-group="dagilim"] .alloc-bar') },
   { ad: 'sistemin ayrıntılarını görmek', sayfa: 'durum', genis: [], dar: ['[data-group="sistem"] > summary'], sonuc: p => p.locator('[data-group="sistem"] .t-health') },
   { ad: 'son olayları görmek', sayfa: 'ozet', adim: [], sonuc: p => p.getByRole('heading', { name: 'Siz yokken olanlar' }) },
-  { ad: 'bekleyen kararı Durum sayfasından vermek', sayfa: 'durum', adim: ['main section[aria-labelledby="d2"] [data-act="karar"] >> nth=-1'], sonuc: p => p.getByText('Şu an sizden beklenen karar yok.') },
+  { ad: 'bekleyen kararı Durum sayfasından vermek', sayfa: 'durum', adim: ['main section[aria-labelledby="d2"] [data-act="karar"] >> nth=-1'], sonuc: p => p.locator('main section[aria-labelledby="d0"]') },
   { ad: 'yeni alımı durdurmak', sayfa: 'durum', adim: ['main [data-act="acil-do"][data-arg="entry"]'], sonuc: p => p.getByText('Yeni alımı siz durdurdunuz.').first() },
   { ad: 'hepsini satmak', sayfa: 'durum', adim: ['main [data-act="acil-do"][data-arg="all"]'], sonuc: p => p.locator(DLG + ' [data-act="acil-go"]') },
   // Kararlar

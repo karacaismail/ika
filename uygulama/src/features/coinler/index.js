@@ -118,7 +118,7 @@ function listView(ctx) {
   const dagilim = body => html`${ui.AllocationBar({ items: dv.allocation })}${body}`;
   const cashText = nf(vm.cash.value) + ' USDT. Pay yüzde ' + nf1(vm.cash.share) + '. Nakit en az yüzde ' + nf(vm.cash.min) + ' olmalı.';
   if (!ctx.wide) {
-    return html`${ui.PageHeader({ title: 'Coinler' })}<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="small soft">Coine dokununca coinin sayfası açılır. Satış ve sınır işleri "İşlemler" düğmesindedir.</p>
+    return html`${ui.PageHeader({ title: 'Coinler', lead: html`<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="small soft">Coine dokununca coinin sayfası açılır. Satış ve sınır işleri "İşlemler" düğmesindedir.</p>` })}
 ${table}${ui.Section({ body: html`${cashName}<span class="small soft">${cashText}</span>` })}${ui.Disclosure({ group: 'dagilim', title: 'Paranın dağılımı', body: dagilim(allocList(dv)) })}${blockSection(ctx.model)}`;
   }
   return html`${ui.PageHeader({ title: 'Coinler', lead: html`<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="soft">Coinin işleri "İşlemler" düğmesindedir. Satış önce onayınızı ister.</p>` })}
@@ -188,7 +188,7 @@ ${ui.Section({ id: 'fy1', title: c.name + ' (' + c.id + ') canlı fiyatı', body
 function menuHtml(model, id) {
   const c = model.coin(id);
   return dialogHead(esc, c.name + ' (' + c.id + ')', 'Ne yapmak istiyorsunuz?') + coinButtons(coinOps(model, c), 'com-') +
-    ui.ButtonRow({ items: [ui.Button({ label: 'Vazgeç', act: 'dlg-close', variant: 'quiet' })] });
+    html`<div class="u-menu u-menu-son">${ui.Button({ label: 'Vazgeç', act: 'dlg-close', variant: 'quiet' })}</div>`;
 }
 
 function sellHtml(model, id, kind) {
