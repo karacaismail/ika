@@ -247,3 +247,33 @@ Nöbetçi özeti panele verir. Panel özeti "Bağlantı" sayfasındaki "Alım ku
 Başlangıç gününü siz seçebilirsiniz. Örneğin `sh gecmis-dene.sh 20240101` komutu denemeyi 1 Ocak 2024 Pazartesi gününden başlatır.
 
 Özet bir söz değildir. Geçmiş sonuç geleceği göstermez. Alıp bekleyen kişinin sonucu denemenin bittiği güne göre çok değişir.
+
+## Telefon bildirimi
+
+Nöbetçi önemli kaydı Telegram ile telefonunuza gönderir. Örneğin bir coin koruyucu satışla kapanınca mesaj gelir.
+
+Nöbetçi şu kayıtları gönderir:
+
+- Nöbetçinin gördüğü olaylar.
+- Kuralın yaptığı işler.
+- Kararınızı bekleyen sorular.
+- Freqtrade'in okunamadığı anlar.
+
+Nöbetçi Telegram'a yalnız mesaj gönderir. Nöbetçi Telegram'dan komut okumaz. Bu yüzden Telegram'dan bota emir verilemez.
+
+Nöbetçi aynı mesajı 10 dakika içinde yinelemez. Nöbetçi saatte en çok 20 mesaj gönderir.
+
+Bildirimi yalnız hesap sahibi açar. Sıra şöyledir:
+
+1. Telegram'da "BotFather" ile bir bot açın. BotFather size bir anahtar verir.
+2. Açtığınız bota Telegram'dan bir mesaj yazın.
+3. Sunucuda `sh bildirim.sh ac` komutunu çalıştırın.
+4. Anahtarı betiğe yapıştırın. Anahtar ekranda görünmez.
+
+Betik anahtarı `.env` dosyasına yazar. Anahtar depoya ve kayda girmez.
+
+`sh bildirim.sh dene` komutu bir deneme mesajı gönderir. `sh bildirim.sh kapat` komutu bildirimi kapatır.
+
+Mesajlar Telegram'ın sunucularından geçer. Mesajda coin adı ve yapılan iş yazar. Mesajda parola ve borsa anahtarı yazmaz.
+
+Nöbetçi durursa mesaj da gelmez. Nöbetçinin sustuğunu haber veren ayrı bir alarm henüz yok.

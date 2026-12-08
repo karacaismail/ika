@@ -596,7 +596,7 @@ async function nobetci(page, ilk = {}) {
     if (req.headers().authorization !== 'Bearer A') return json(401, { error: 'Oturum geçerli değil.' });
     if (req.method() === 'PUT' && yol === '/ika/coin') { const p = req.postDataJSON(); (nb.coin = nb.coin || []).push(p); if (p.karar === 'onayla') { nb.onayli = [...(nb.onayli || []), p.coin]; if (nb.dis) nb.dis.aday = null; } if (p.karar === 'cikar') nb.onayli = (nb.onayli || []).filter(c => c !== p.coin); return json(200, { ok: true }); }
     if (req.method() === 'PUT' && yol === '/ika/kayit') { const p = req.postDataJSON(); nb.put.push(p); nb.imza = 'sunucu-' + nb.put.length; nb.son = p; return json(200, { ok: true, imza: nb.imza }); }
-    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, onayli: nb.onayli || [], kanit: nb.kanit || null, kayit: nb.kayit });
+    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, onayli: nb.onayli || [], kanit: nb.kanit || null, bildirim: nb.bildirim || { acik: false, son: 0, hata: false }, kayit: nb.kayit });
     return json(404, {});
   });
   return nb;
@@ -922,4 +922,16 @@ test('canlı: geçmiş deneme yoksa bağlantı sayfası bunu söyler', async ({ 
   await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   await open(page, 'baglanti');
   await expect(page.locator('main [data-kanit="yok"]')).toHaveText('Geçmiş deneme henüz yapılmadı.');
+});
+
+test('canlı: bağlantı sayfası telefon bildiriminin durumunu söyler', async ({ page }) => {
+  await mock(page);
+  const nb = await nobetci(page);
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await open(page, 'baglanti');
+  await expect(page.locator('main')).toContainText('Kapalı. Bildirimi sunucudaki "bildirim.sh" betiği açar.');
+  nb.bildirim = { acik: true, son: 0, hata: false };
+  await page.reload(); await open(page, 'baglanti');
+  await expect(page.locator('main')).toContainText('Açık. Nöbetçi henüz mesaj göndermedi.');
 });

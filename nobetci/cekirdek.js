@@ -23,8 +23,8 @@ const spot = snap => { const m = snap && snap.config && snap.config.trading_mode
 
 export class Nobetci {
   /* "client" Freqtrade istemcisidir. "oku" ve "yaz" kaydı diskten okur ve diske yazar. */
-  constructor({ E, client, goz = null, oku = () => null, yaz = () => {}, yazOnay = () => {}, okuKanit = () => null, now = () => Date.now() }) {
-    this.okuKanit = okuKanit;
+  constructor({ E, client, goz = null, oku = () => null, yaz = () => {}, yazOnay = () => {}, okuKanit = () => null, bildir = null, now = () => Date.now() }) {
+    this.okuKanit = okuKanit; this.bildir = bildir;
     this.E = E; this.client = client; this.goz = goz; this.yaz = yaz; this.yazOnay = yazOnay; this.now = now;
     // "onayli" sizin onayınızla eklenen coinlerdir. "atlanan" reddedilen adaylardır. "para" alım parasıdır.
     this.onayli = []; this.atlanan = {}; this.para = 'USDT';
@@ -43,7 +43,8 @@ export class Nobetci {
     // Freqtrade onaylı coinleri bir dosyadan okur. Dosya açılışta kayıtla eşitlenir.
     if (this.onayli.length) { try { this.yazOnay(this.onayli.map(c => c + '/' + this.para)); } catch (e) { this.not('Onaylı coin dosyası yazılamadı.'); } }
   }
-  not(text, who = 'Nöbetçi') { this.kayit.unshift({ at: this.now(), who, text }); this.kayit.length = Math.min(this.kayit.length, KAYIT_MAX); this.kirli = true; }
+  /* Kayıt yazar. Sizin yaptığınız iş dışındaki her kayıt telefonunuza da gider. */
+  not(text, who = 'Nöbetçi') { this.kayit.unshift({ at: this.now(), who, text }); if (this.bildir && who !== 'Siz') this.bildir.ekle(text); this.kayit.length = Math.min(this.kayit.length, KAYIT_MAX); this.kirli = true; }
   sakla() { if (!this.kirli) return; this.kirli = false; try { this.yaz(JSON.stringify({ v: 1, paket: this.paket, kayit: this.kayit, durduran: this.durduran, onayli: this.onayli, atlanan: this.atlanan, para: this.para })); } catch (e) { /* disk yazılamadı, nöbet sürer */ } }
 
   /* Panelden gelen kurallar, ayarlar ve coin sınırları. Kayıt panelin kendi denetiminden geçer.
@@ -71,7 +72,7 @@ export class Nobetci {
 
   durum() {
     return { v: 1, okuma: this.okuma, sonOkuma: this.sonOkuma, imza: this.paket ? imza(this.paket) : '', kuralSurumu: this.s.rulesVersion, ayarSurumu: this.s.paramsVersion,
-      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.disAl(this.now()) : null, onayli: [...this.onayli], kanit: this.kanit(), kayit: this.kayit.slice(0, 30) };
+      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.disAl(this.now()) : null, onayli: [...this.onayli], kanit: this.kanit(), bildirim: this.bildir ? this.bildir.durum() : { acik: false, son: 0, hata: false }, kayit: this.kayit.slice(0, 30) };
   }
 
   /* Yeni coin için kararınız. Nöbetçi coini kendi başına eklemez. Bu iş yalnız panelden gelen kararla yapılır.

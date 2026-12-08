@@ -39,6 +39,12 @@ function kanitView(f) {
   return ui.Section({ id: 'bg6', title: 'Alım kuralının geçmiş denemesi', body: html`<p><strong data-kanit="${m.sonuc}">${m.baslik}</strong></p><ul class="t-list">${m.satirlar.map(x => html`<li>${x}</li>`)}</ul>
 ${k ? html`<p class="small soft">Denemenin yapıldığı gün: ${zaman(k.at)}.</p>` : html`<p class="small soft">Denemeyi sunucudaki "gecmis-dene.sh" betiği yapar.</p>`}<p class="small soft">Bu bölüm yatırım tavsiyesi değildir.</p>` });
 }
+/* Telefon bildiriminin durumu. Bildirimi sunucudaki betik açar. */
+function bildirimSatir(b) {
+  if (!b || b.acik !== true) return 'Kapalı. Bildirimi sunucudaki "bildirim.sh" betiği açar.';
+  if (b.hata) return 'Açık ama son mesaj gönderilemedi.';
+  return b.son ? 'Açık. Son mesaj: ' + zaman(b.son) + '.' : 'Açık. Nöbetçi henüz mesaj göndermedi.';
+}
 /* Nöbetçi bölümü. Nöbetçi sunucuda 7/24 çalışır. Bölüm nöbetçinin durumunu ve son işlerini gösterir. */
 function nobetView(f) {
   const nb = f.nb, d = nb.d;
@@ -47,7 +53,7 @@ function nobetView(f) {
   const onayli = Array.isArray(d.onayli) ? d.onayli.filter(c => typeof c === 'string' && /^[A-Z0-9]{2,15}$/.test(c)) : [];
   return ui.Section({ id: 'bg5', title: '7/24 nöbetçi', body: html`<p>Nöbetçi sunucuda çalışır. Nöbetçi kuralları panel kapalıyken de çalıştırır.</p><p>Nöbetçi kuralın satışını size sormadan gönderir. Nöbetçi alım açmaz.</p>
 ${ui.FactList({ items: [['Durum', d.okuma === 'ok' ? 'Nöbetçi çalışıyor ve Freqtrade\'i okuyor.' : 'Nöbetçi çalışıyor ama Freqtrade\'i okuyamıyor.'], ['Son okuma', d.sonOkuma ? zaman(d.sonOkuma) : 'Henüz okuma yok'],
-    ['Kurallar', ayni ? 'Nöbetçideki kurallar bu tarayıcıdaki kurallarla aynı.' : 'Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı.'], ['Bekleyen karar', String(d.bekleyen || 0)], ...gozRows(d.dis)] })}
+    ['Kurallar', ayni ? 'Nöbetçideki kurallar bu tarayıcıdaki kurallarla aynı.' : 'Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı.'], ['Bekleyen karar', String(d.bekleyen || 0)], ['Telefon bildirimi', bildirimSatir(d.bildirim)], ...gozRows(d.dis)] })}
 ${ayni ? '' : html`<p class="small soft">Başka bir cihazdan kural göndermiş olabilirsiniz. Düğmeye basarsanız nöbetçi bu tarayıcıdaki kuralları kullanır.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Bu tarayıcıdaki kuralları nöbetçiye gönder', act: 'nobet-gonder' })] })}`}
 ${onayli.length ? html`<h3>Onayınızla eklenen coinler</h3><p class="small soft">Bu coinleri siz onayladınız. Düğme coini Freqtrade'in listesinden çıkarır. Açık işlem varsa Freqtrade o işlemi izlemeye devam eder.</p>${ui.ButtonRow({ items: onayli.map(c => ui.Button({ label: c + ' coinini listeden çıkar', act: 'nobet-coin-cikar', arg: c })) })}` : ''}
 ${rows.length ? html`<h3>Nöbetçinin son kayıtları</h3><ul class="t-list">${rows.map(x => html`<li>${zaman(x.at)}. ${x.who}: ${x.text}</li>`)}</ul>` : html`<p class="small soft">Nöbetçi henüz bir kayıt yazmadı.</p>`}` });
@@ -378,7 +384,7 @@ export class BaglantiFeature extends Feature {
     if (nb.busy || !model.live) return;
     const paket = nobetPaketi(ctx.E, model.s, this.client.base), im = imza(paket), now = Date.now();
     if (nb.esas === null) nb.esas = im;
-    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.kanit && nb.d.kanit.at, nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday]]]), eski = gor();
+    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.kanit && nb.d.kanit.at, nb.d.bildirim && [nb.d.bildirim.acik, nb.d.bildirim.hata], nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday]]]), eski = gor();
     if (!force && !changed && now - nb.at < NOBET_MS) { nb.imza = im; return; }
     nb.busy = true; nb.at = now;
     try {

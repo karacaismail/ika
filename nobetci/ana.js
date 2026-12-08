@@ -6,6 +6,7 @@ import { FreqtradeClient } from '../uygulama/src/services/freqtrade.js';
 import { Nobetci } from './cekirdek.js';
 import { httpSunucu, ftDogrula } from './sunucu.js';
 import { Goz } from './goz.js';
+import { Bildirim } from './bildirim.js';
 
 const env = process.env;
 const BASE = env.IKA_FT_ADRES || 'http://freqtrade:8080';
@@ -27,8 +28,10 @@ const giris = async () => { if (client.connected) return true; const r = await c
 const goz = new Goz({ anahtar: env.FREQTRADE__EXCHANGE__KEY || '', gizli: env.FREQTRADE__EXCHANGE__SECRET || '' });
 const bak = async () => { try { await goz.tazele(); } catch (e) { console.error('Göz hatası:', e && e.message); } setTimeout(bak, 15000); };
 bak();
+/* Telefon bildirimi. Anahtar yoksa bildirim kapalıdır. Bildirimin hatası nöbeti durdurmaz. */
+const bildir = new Bildirim({ token: env.IKA_TELEGRAM_TOKEN || '', chat: env.IKA_TELEGRAM_CHAT || '' });
 const nobetci = new Nobetci({
-  E: globalThis.IkaEngine, goz,
+  E: globalThis.IkaEngine, goz, bildir,
   client: { snapshot: async now => { if (!await giris()) throw Object.assign(new Error('auth'), { kind: 'auth' }); return client.snapshot(now); }, request: (...a) => client.request(...a) },
   oku: () => { try { return fs.readFileSync(DOSYA, 'utf8'); } catch (e) { return null; } },
   yaz: j => { fs.writeFileSync(DOSYA + '.yeni', j, { mode: 0o600 }); fs.renameSync(DOSYA + '.yeni', DOSYA); },
@@ -36,6 +39,7 @@ const nobetci = new Nobetci({
   yazOnay: pairs => { fs.writeFileSync(ONAY + '.yeni', JSON.stringify({ pairs, refresh_period: 60 }), { mode: 0o644 }); fs.renameSync(ONAY + '.yeni', ONAY); },
 });
 httpSunucu({ nobetci, dogrula: ftDogrula(BASE), origin: ORIGIN }).listen(Number(env.IKA_PORT) || 8081, '0.0.0.0');
-const dongu = async () => { try { await nobetci.tur(); } catch (e) { console.error('Tur hatası:', e && e.message); } setTimeout(dongu, ARALIK); };
+const dongu = async () => { try { await nobetci.tur(); } catch (e) { console.error('Tur hatası:', e && e.message); } try { await bildir.bosalt(); } catch (e) { /* bildirim gitmedi, nöbet sürer */ } setTimeout(dongu, ARALIK); };
 dongu();
+bildir.ekle('Nöbetçi başladı. Telefon bildirimi açık.');
 console.log('Nöbetçi çalışıyor. Freqtrade adresi:', BASE);

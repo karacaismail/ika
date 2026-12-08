@@ -40,6 +40,9 @@ services:
       # Borsa anahtarı yalnız gerçek paraya geçişte vardır. Nöbetçi anahtarla yalnız okuma isteği gönderir.
       FREQTRADE__EXCHANGE__KEY: ${FREQTRADE__EXCHANGE__KEY:-}
       FREQTRADE__EXCHANGE__SECRET: ${FREQTRADE__EXCHANGE__SECRET:-}
+      # Telefon bildirimi. Anahtarı yalnız hesap sahibi "bildirim.sh" betiğiyle yazar. Nöbetçi yalnız mesaj gönderir.
+      IKA_TELEGRAM_TOKEN: ${IKA_TELEGRAM_TOKEN:-}
+      IKA_TELEGRAM_CHAT: ${IKA_TELEGRAM_CHAT:-}
       IKA_FT_ADRES: http://freqtrade:8080
       IKA_ORIGIN: https://para.karacaismail.com
       TZ: Europe/Istanbul
