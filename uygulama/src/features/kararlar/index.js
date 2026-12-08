@@ -29,15 +29,16 @@ const askCard = q => ui.Section({ id: 'q-' + q.id, title: q.title, cls: 'u-ask',
 ${q.coin ? ui.CoinName({ id: q.coin, text: q.coin }) : ''}<span class="small soft">${q.meta}</span>
 <div class="t-ask-body"><p>${q.body}</p><p class="small soft">${q.timeNote}</p>${q.recheck ? html`<p class="small soft">Onay verdiğiniz anda kurallar yeniden denetlenir.</p>` : ''}</div>
 <ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'on-' + q.id + '-' + o.i })}<span class="small opt-not ${o.risk ? 'is-risk' : 'is-safe'}" id="on-${q.id}-${o.i}">${o.note}</span></li>`)}</ul>
-${q.ruleId ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kural ' + q.ruleId + ' sayfasını aç', href: '#kural/' + q.ruleId, variant: 'quiet' })] }) : ''}
-${q.hasTimeout ? ui.ButtonRow({ items: [ui.Button({ label: 'Süre dolmuş gibi dene', act: 'timeout', arg: q.id, variant: 'quiet' })] }) : ''}` });
+${q.ruleId ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kural ' + q.ruleId + ' sayfasını aç', href: '#kural/' + q.ruleId, variant: 'quiet' })] }) : ''}` });
+// Bu düğme yalnız örnek veride vardır. Gerçek karar kartında durmaz. Böylece okur düğmeyi bir seçenek sanmaz.
+const denemeBolumu = vm => { const list = vm.pending.filter(q => q.hasTimeout); return !list.length ? '' : ui.Section({ id: 'kr-dene', title: 'Örnek veride deneme', body: html`<p class="small soft">Bu düğmeler yalnız örnek veride görünür. Düğme, kararın süresi dolmuş gibi davranır.</p><ul class="t-facts">${list.map(q => html`<li><span class="k">${q.title}</span>${ui.Button({ label: 'Süre dolmuş gibi dene', ariaLabel: 'Süre dolmuş gibi dene: ' + q.title, act: 'timeout', arg: q.id, variant: 'quiet' })}</li>`)}</ul>` }); };
 
 function view(ctx, f) {
   const vm = new KararlarViewModel(ctx.model, f.tab);
   const tabs = ui.Segmented({ act: 'dec-tab', label: 'Kararları süz', current: vm.tab, items: [['bekleyen', 'Bekleyen (' + vm.pending.length + ')'], ['verilen', 'Verilen (' + vm.done.length + ')']] });
   let body;
   if (vm.tab === 'bekleyen') {
-    body = vm.pending.length ? html`<div class="u-ask-grid">${vm.pending.map(askCard)}</div>` : ui.Section({ body: html`<p>Şu an sizden beklenen karar yok.</p>` });
+    body = vm.pending.length ? html`<div class="u-ask-grid">${vm.pending.map(askCard)}</div>${denemeBolumu(vm)}` : ui.Section({ body: html`<p>Şu an sizden beklenen karar yok.</p>` });
   } else {
     body = vm.done.length ? ui.DataTable({
       caption: 'Verilen kararlar', rows: vm.done, rowKey: d => d.key, rowHeader: 1,

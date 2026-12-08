@@ -32,10 +32,10 @@ const JOBS = [
   { ad: 'şimdi yapılacak işi görmek', sayfa: 'durum', adim: [], sonuc: p => p.locator('main section.u-next .t-answer').first() },
   // Bekleyen karar sayfanın ilk kartıdır. Karara gitmek için dokunmak gerekmez.
   { ad: 'karttan karara gitmek', sayfa: 'durum', adim: [], sonuc: p => p.locator('main section.u-next[aria-labelledby="d2"] [data-act="karar"]').first() },
-  { ad: 'toplam parayı görmek', sayfa: 'durum', adim: [], sonuc: p => p.getByText('Toplam para').or(p.locator('.t-big')).first() },
-  { ad: 'paranın dağılımını görmek', sayfa: 'durum', genis: [], dar: ['[data-group="dagilim"] > summary'], sonuc: p => p.locator('[data-group="dagilim"] .alloc-bar') },
+  { ad: 'toplam parayı görmek', sayfa: 'ozet', adim: [], sonuc: p => p.getByText('Toplam para').or(p.locator('.t-big')).first() },
+  { ad: 'paranın dağılımını görmek', sayfa: 'coinler', genis: [], dar: ['[data-group="dagilim"] > summary'], sonuc: p => p.locator('[data-group="dagilim"] .alloc-bar') },
   { ad: 'sistemin ayrıntılarını görmek', sayfa: 'durum', genis: [], dar: ['[data-group="sistem"] > summary'], sonuc: p => p.locator('[data-group="sistem"] .t-health') },
-  { ad: 'son olayları görmek', sayfa: 'durum', adim: [], sonuc: p => p.getByRole('heading', { name: 'Son olaylar' }) },
+  { ad: 'son olayları görmek', sayfa: 'ozet', adim: [], sonuc: p => p.getByRole('heading', { name: 'Siz yokken olanlar' }) },
   { ad: 'bekleyen kararı Durum sayfasından vermek', sayfa: 'durum', adim: ['main section[aria-labelledby="d2"] [data-act="karar"] >> nth=-1'], sonuc: p => p.getByText('Şu an sizden beklenen karar yok.') },
   { ad: 'yeni alımı durdurmak', sayfa: 'durum', adim: ['main [data-act="acil-do"][data-arg="entry"]'], sonuc: p => p.getByText('Yeni alımı siz durdurdunuz.').first() },
   { ad: 'hepsini satmak', sayfa: 'durum', adim: ['main [data-act="acil-do"][data-arg="all"]'], sonuc: p => p.locator(DLG + ' [data-act="acil-go"]') },
@@ -44,11 +44,11 @@ const JOBS = [
   { ad: 'süre dolmuş gibi denemek', sayfa: 'kararlar', adim: ['main [data-act="timeout"]'], sonuc: p => p.getByText('Şu an sizden beklenen karar yok.') },
   // Coinler
   { ad: 'coin listesini görmek', sayfa: 'coinler', adim: [], sonuc: p => p.locator(row('BTC')) },
-  { ad: 'coinin yarısını satmak', sayfa: 'coinler', genis: [row('BTC') + ' [data-act="sell"][data-arg="BTC:half"]'], dar: [row('BTC') + ' [data-act="coin-menu"]', DLG + ' [data-act="sell"][data-arg="BTC:half"]'], sonuc: p => p.locator(DLG + ' [data-act="sell-go"][data-arg="BTC:half"]') },
-  { ad: 'coinin tamamını satmak', sayfa: 'coinler', genis: [row('BTC') + ' [data-act="sell"][data-arg="BTC:full"]'], dar: [row('BTC') + ' [data-act="coin-menu"]', DLG + ' [data-act="sell"][data-arg="BTC:full"]'], sonuc: p => p.locator(DLG + ' [data-act="sell-go"][data-arg="BTC:full"]') },
-  { ad: 'coinde alımı dondurmak', sayfa: 'coinler', genis: [row('ETH') + ' [data-act="lock"]'], dar: [row('ETH') + ' [data-act="coin-menu"]', DLG + ' [data-act="lock"]'], sonuc: p => p.locator('[data-toast]').getByText('ETH için alım donduruldu.') },
-  { ad: 'coinin sınırını artırmak', sayfa: 'coinler', genis: [row('ETH') + ' [data-act="raise"]'], dar: [row('ETH') + ' [data-act="coin-menu"]', DLG + ' [data-act="raise"]'], sonuc: p => p.locator(DLG).getByText('üst sınırı artırılsın mı?') },
-  { ad: 'coinin sınırını azaltmak', sayfa: 'coinler', genis: [row('ETH') + ' [data-act="lower"]'], dar: [row('ETH') + ' [data-act="coin-menu"]', DLG + ' [data-act="lower"]'], sonuc: p => p.locator('[data-toast]').getByText('ETH üst sınırı') },
+  { ad: 'coinin yarısını satmak', sayfa: 'coinler', sinir: 2, adim: [row('BTC') + ' [data-act="coin-menu"]', DLG + ' [data-act="sell"][data-arg="BTC:half"]'], sonuc: p => p.locator(DLG + ' [data-act="sell-go"][data-arg="BTC:half"]') },
+  { ad: 'coinin tamamını satmak', sayfa: 'coinler', sinir: 2, adim: [row('BTC') + ' [data-act="coin-menu"]', DLG + ' [data-act="sell"][data-arg="BTC:full"]'], sonuc: p => p.locator(DLG + ' [data-act="sell-go"][data-arg="BTC:full"]') },
+  { ad: 'coinde alımı dondurmak', sayfa: 'coinler', sinir: 2, adim: [row('ETH') + ' [data-act="coin-menu"]', DLG + ' [data-act="lock"]'], sonuc: p => p.locator('[data-toast]').getByText('ETH için alım donduruldu.') },
+  { ad: 'coinin sınırını artırmak', sayfa: 'coinler', sinir: 2, adim: [row('ETH') + ' [data-act="coin-menu"]', DLG + ' [data-act="raise"]'], sonuc: p => p.locator(DLG).getByText('üst sınırı artırılsın mı?') },
+  { ad: 'coinin sınırını azaltmak', sayfa: 'coinler', sinir: 2, adim: [row('ETH') + ' [data-act="coin-menu"]', DLG + ' [data-act="lower"]'], sonuc: p => p.locator('[data-toast]').getByText('ETH üst sınırı') },
   // Fiyat
   { ad: 'canlı fiyat grafiğini görmek', sayfa: 'fiyat', adim: [], sonuc: p => p.locator('main [data-gr-slot]') },
   { ad: 'grafikte başka coine geçmek', sayfa: 'fiyat', adim: ['main [data-act="fiyat-coin"][data-arg="ETH"]'], sonuc: p => p.locator('main [data-act="fiyat-coin"][data-arg="ETH"][aria-pressed="true"]') },
@@ -62,9 +62,9 @@ const JOBS = [
   { ad: 'kural listesini görmek', sayfa: 'kurallar', adim: [], sonuc: p => p.locator(row('K04')) },
   { ad: 'karar düzeylerini ve kural sayılarını görmek', sayfa: 'kurallar', genis: [], dar: ['[data-group="duzey"] > summary'], sonuc: p => p.locator('[data-group="duzey"]').getByText(/Bu düzeyde \d+ açık kural var\./).first() },
   { ad: 'son değerlendirmeyi görmek', sayfa: 'kurallar', genis: [], dar: ['[data-group="son"] > summary'], sonuc: p => p.locator('[data-group="son"]').getByText(/kural denetledi|Henüz olay yok/) },
-  { ad: 'kuralı pencerede düzenlemek', sayfa: 'kurallar', genis: [row('K04') + ' [data-act="rule-dialog"]'], dar: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="rule-dialog"]'], sonuc: p => p.locator(DLG + ' [data-reditor]') },
-  { ad: 'kuralı editörde açmak', sayfa: 'kurallar', genis: [row('K04') + ' [data-act="edit-visual"]'], dar: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="edit-visual"]'], sonuc: p => p.locator('dialog.ed-ws[open]') },
-  { ad: 'kuralı kopyalamak', sayfa: 'kurallar', genis: [row('K04') + ' [data-act="rule-copy"]'], dar: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="rule-copy"]'], sonuc: p => p.locator(DLG + ' [data-reditor]') },
+  { ad: 'kuralı pencerede düzenlemek', sayfa: 'kurallar', sinir: 2, adim: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="rule-dialog"]'], sonuc: p => p.locator(DLG + ' [data-reditor]') },
+  { ad: 'kuralı editörde açmak', sayfa: 'kurallar', sinir: 2, adim: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="edit-visual"]'], sonuc: p => p.locator('dialog.ed-ws[open]') },
+  { ad: 'kuralı kopyalamak', sayfa: 'kurallar', sinir: 2, adim: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="rule-copy"]'], sonuc: p => p.locator(DLG + ' [data-reditor]') },
   { ad: 'hızlı kural eklemek', sayfa: 'kurallar', genis: [], dar: ['main a[href="#editor/yeni"]'], sonuc: p => p.getByRole('heading', { name: 'Hızlı kural ekle' }) },
   // Deneme
   { ad: 'bir olayı denemek', sayfa: 'deneme', genis: ['main [data-act="sim"] >> nth=2'], dar: ['[data-group="sim-0"] > summary', 'main [data-act="sim"] >> nth=2'], sonuc: p => p.getByRole('heading', { name: 'Son olay' }) },
@@ -83,7 +83,7 @@ const JOBS = [
 
 for (const j of JOBS) {
   test('tık kapısı: ' + j.ad, async ({ page }) => {
-    const wide = page.viewportSize().width >= 1024, steps = j.adim || (wide ? j.genis : j.dar), limit = wide ? 1 : 2;
+    const wide = page.viewportSize().width >= 1024, steps = j.adim || (wide ? j.genis : j.dar), limit = j.sinir || (wide ? 1 : 2);
     expect(steps.length, 'bu iş ' + steps.length + ' tık istiyor').toBeLessThanOrEqual(limit);
     await open(page, 'durum');
     if (j.hazirlik) await j.hazirlik(page);

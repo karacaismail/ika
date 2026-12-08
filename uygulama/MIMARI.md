@@ -375,3 +375,14 @@ Arayüzü bağımsız modeller iki turda inceledi. Bu bölüm o turlardan çıka
 - Sekme rayı nötr renktedir. Süzgeç rayı eylem rengindedir, çünkü renk denetimi düğme zemininde iskelet rengine izin vermez.
 - Acil durdurma penceresinde onay düğmesi seçilen işin adını taşır.
 - Alt sayfada üst bölüm menüde vurgulu kalır.
+- "Durum" sayfası parayı, sınırları ve olayları yinelemez. Para ve olaylar "Özet" sayfasındadır. Paranın dağılımı "Coinler" sayfasındadır.
+- Coin ve kural tablosunda satırda tek düğme vardır. Düğmenin adı "İşlemler" düğmesidir. Bu yüzden satır işi geniş ekranda da iki tık ister.
+- Coin tablosunda her sayı kendi sütunundadır ve sağa yaslıdır. Açık işlemin sonucu yüzde ve USDT olarak yazılır.
+- Koruyucu satış fiyatının yanında fiyata uzaklığı yazar. Örneğin "Şimdiki fiyatın yüzde 4 altında."
+- Kural ve kayıt cümlelerinde Freqtrade adresi yazmaz. Örneğin "/stopentry" yazısı cümlede durmaz.
+- Üstteki durdurma düğmesinin adı "Acil durdur" düğmesidir. Açılan pencerenin başlığıyla aynı sözü kullanır.
+- "Süre dolmuş gibi dene" düğmesi karar kartında durmaz. Düğme yalnız örnek veride, kartların altındaki ayrı bölümdedir.
+- Karar seçeneği tam genişlikte bir satırdır.
+- Düzey etiketi uyarı rengi taşımaz. Sarı ve kırmızı yalnız gerçek uyarı içindir.
+- Grafik, geçmiş mumlar gelince "yükleniyor" demez. Canlı fiyatı beklediğini yazar.
+- "Geçmiş" sayfasında indirme düğmesi listenin altındadır. "Ayarlar" sayfasında başlangıç değerleri düğmesi sayfanın sonundadır.

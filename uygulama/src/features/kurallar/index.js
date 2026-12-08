@@ -70,6 +70,10 @@ const ruleOps = r => { const b = ruleButtons(r).filter(Boolean); return b.length
 const OLCU = { dayLoss: 'kayip', drawdown: 'dusus', openRisk: 'risk' };
 const olcu = (model, key) => { const m = OLCU[key] && new DurumViewModel(model).money.measures.find(x => x.key === OLCU[key]); return m ? html`<div data-kural-olcu>${ui.Measure({ ...m, label: 'Şu anki değer', note: '' })}</div>` : ''; };
 
+// Kilitli ve kopyalanamayan kuralda yapılacak iş yoktur. Geniş ekranda düğme çizilmez. Telefonda pencere kuralın sayfasına götürür.
+const ruleMenuBtn = (r, phone) => !phone && !ruleButtons(r).some(Boolean) ? html`<span class="small soft">Bu kural değiştirilemez.</span>`
+  : html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.id + ' ' + r.name, act: 'rule-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`;
+
 function levelCards(vm) {
   return html`<p class="small soft">Düzey, kararı kimin vereceğini söyler. Bir düzeye basın. Liste o düzeyi gösterir.</p>
 <ul class="u-level-cards">${vm.levels.map(l => html`<li><button type="button" class="u-level-card" data-act="rule-level" data-arg="${l.key}" aria-pressed="${String(vm.level === l.key)}">${ui.LevelTag({ level: l.level, text: l.name })}<span>${l.text}</span><span class="small soft">Bu düzeyde ${l.count} açık kural var.</span>${vm.level === l.key ? html`<span class="small u-level-on">Liste bu düzeyi gösteriyor.</span>` : ''}</button></li>`)}</ul>`;
@@ -95,11 +99,12 @@ function listView(ctx, f) {
       { label: 'Kim karar verir', size: 'duzey', cell: r => html`<span class="u-cell-stack">${ui.LevelTag({ level: r.level, text: r.levelText })}${r.noAnswer ? html`<span class="small soft">${r.noAnswer}</span>` : ''}</span>` },
       { label: 'Olay ve koşul', size: 'text', cell: r => html`<span class="u-cell-stack"><span>${r.events}</span><span class="small soft">${r.cond}</span></span>` },
       { label: 'IKA ne yapar', size: 'text', cell: r => html`<span class="small">${r.action}</span>` },
-      { label: 'İşlem', cell: ruleOps },
+      // Satırda tek düğme vardır. Kilitli kuralda düğme yerine kısa bir not durur.
+      { label: 'İşlem', cell: r => ruleMenuBtn(r) },
     ],
     // Kart kısadır: kimlik, karar sahibi, durum ve IKA'nın işi. Olay ve koşul kuralın sayfasındadır. Böylece 23 kural telefonda taranabilir.
     card: r => ui.rowCard(html`<span class="d-kimlik">${r.id}</span> ${r.name}`, html`<span class="d-line">${ui.LevelTag({ level: r.level, text: r.levelText })}${r.state === 'Kural açık.' ? '' : html`<span>${r.state}</span>`}</span><span class="d-is">IKA ne yapar: ${r.action}</span>${r.notes.map(t => html`<span>${t}</span>`)}`),
-    actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.id + ' ' + r.name, act: 'rule-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`,
+    actions: r => ruleMenuBtn(r, true),
   });
   const filter = ui.Segmented({ act: 'rule-who', label: 'Kuralları karar sahibine göre süz', current: vm.who, items: [['hepsi', 'Hepsi'], ['size', 'Size soranlar'], ['ika', "IKA'nın işleri"]] });
   const count = html`<p class="small soft">${vm.rows.length} kural gösteriliyor. Kural sürümü ${vm.version}.${vm.level !== '' ? html` Yalnız seçili düzey gösteriliyor.` : ''}</p>${vm.level !== '' ? ui.ButtonRow({ items: [ui.Button({ label: 'Bütün düzeyleri göster', act: 'rule-level-clear', variant: 'quiet' })] }) : ''}

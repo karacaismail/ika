@@ -145,7 +145,7 @@ test('coin listesi kâr ya da zararı ve koruyucu satışı yazar', () => {
   assert.match(open.result, /^(Kâr|Zarar) yüzde [\d,]+\.$/); assert.match(open.stop, /^[\d.,]+ USDT$/);
   assert.equal(idle.result, 'Açık işlem yok.'); assert.equal(idle.stop, 'Yok.');
   const c = new CoinViewModel(m, open.id);
-  assert.ok(c.facts.some(f => f && f[0] === 'Sonuç' && f[1] === open.result));
+  assert.ok(c.facts.some(f => f && f[0] === 'Sonuç' && f[1].startsWith(open.result)));
 });
 
 test('kural listesi koşulu ve IKA\'nın işini yazar', () => {

@@ -71,8 +71,10 @@ test('canlı: panel bağlanır ve IKA\'nın gerçek parasını gösterir', async
   await expect(page.locator('main [data-row="BTC"]')).toContainText('60 USDT');
   await expect(page.locator('main [data-row="ETH"]')).toBeVisible();
   await expect(page.locator('main [data-row="SOL"]')).toHaveCount(0);
-  await open(page, 'durum');
+  // Para "Özet" sayfasındadır. "Durum" sayfası sistemin sağlığını gösterir.
+  await open(page, 'ozet');
   await expect(page.locator('main')).toContainText('1.000');
+  await open(page, 'durum');
   await expect(page.locator('main')).not.toContainText('Freqtrade sessiz');
 });
 
@@ -97,8 +99,7 @@ test('canlı: Enter tuşu formu gönderir', async ({ page }) => {
 });
 
 const lower = async (page, wide) => {
-  if (wide) await page.locator('main [data-row="BTC"] [data-act="lower"]').click();
-  else { await page.locator('main [data-row="BTC"] [data-act="coin-menu"]').click(); await page.waitForTimeout(600); await page.locator('#dlg[open] [data-act="lower"]').click(); }
+  { await page.locator('main [data-row="BTC"] [data-act="coin-menu"]').click(); await page.waitForTimeout(600); await page.locator('#dlg[open] [data-act="lower"]').click(); }
 };
 
 test('canlı: geçersiz kural kaydı reddedilir, hiçbir şey değişmez ve istek gitmez', async ({ page }) => {
@@ -525,6 +526,8 @@ test('canlı: soran kural kararı "Durum" sayfasına getirir ve cevap tek tıkla
   expect(st.sent.length).toBe(0);
   await page.locator('main [data-act="karar"]').filter({ hasText: 'Bekle' }).first().click();
   await expect(page.locator('main [data-act="karar"]')).toHaveCount(0);
+  // Verilen karar olay kaydına yazılır.
+  await open(page, 'gecmis');
   await expect(page.locator('main')).toContainText('Kararınız: Bekle.');
   expect(st.sent.length).toBe(0);
 });
@@ -711,8 +714,7 @@ test('canlı: kural pencerede kapatılınca son onay ister, onaydan sonra kapan�
   await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   await open(page, 'kurallar');
   await expect(page.locator('main')).toContainText('Riski artıran değişiklik son onayınızı ister.');
-  if (wide) await page.locator('main [data-row="K04"] [data-act="rule-dialog"]').click();
-  else { await page.locator('main [data-row="K04"] [data-act="rule-menu"]').click(); await page.locator('#dlg[open] [data-act="rule-dialog"]').click(); }
+  { await page.locator('main [data-row="K04"] [data-act="rule-menu"]').click(); await page.locator('#dlg[open] [data-act="rule-dialog"]').click(); }
   await page.locator('#dlg[open] [data-act="r-enabled"]').click();
   await page.locator('#dlg[open] [data-act="r-save"]').click();
   await expect(page).toHaveURL(/#kararlar$/);
@@ -827,8 +829,7 @@ test('canlı kayıt varken "Örneği baştan başlat" kuralları sormadan silmez
   await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   // Canlıda bir kural kapatılır ve onaylanır.
   await open(page, 'kurallar');
-  if (wide) await page.locator('main [data-row="K04"] [data-act="rule-dialog"]').click();
-  else { await page.locator('main [data-row="K04"] [data-act="rule-menu"]').click(); await page.locator('#dlg[open] [data-act="rule-dialog"]').click(); }
+  { await page.locator('main [data-row="K04"] [data-act="rule-menu"]').click(); await page.locator('#dlg[open] [data-act="rule-dialog"]').click(); }
   await page.locator('#dlg[open] [data-act="r-enabled"]').click();
   await page.locator('#dlg[open] [data-act="r-save"]').click();
   await page.locator('main [data-act="karar"]').filter({ hasText: 'Son onay' }).click();
@@ -1029,7 +1030,7 @@ test('çek yenile: sayfa en üstteyken aşağı çekip bırakınca sayfa yeniden
 test('çek yenile: pencere açıkken çekiş sayfayı yenilemez', async ({ page }) => {
   await page.goto('/ika-panel.html');
   await page.evaluate(() => { window.__eski = true; });
-  await page.getByRole('button', { name: 'Durdur' }).first().click();
+  await page.getByRole('button', { name: 'Acil durdur' }).first().click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await dokun(page, 'touchstart', 100, 100, 'body'); await dokun(page, 'touchmove', 100, 400, 'body'); await dokun(page, 'touchend', 100, 400, 'body');
   await expect(page.locator('.pull')).toBeHidden();

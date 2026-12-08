@@ -12,7 +12,6 @@ const DLG = '#dlg[open]';
 const row = id => 'main [data-row="' + id + '"]';
 
 test('telefonda "Editörde aç" işi "İşlemler" penceresini kapatır', async ({ page }) => {
-  test.skip(isWide(page), 'Geniş ekranda "İşlemler" penceresi yoktur.');
   await open(page, 'kurallar');
   await page.locator(row('K04') + ' [data-act="rule-menu"]').click();
   await page.locator(DLG + ' [data-act="edit-visual"]').click();
@@ -23,13 +22,11 @@ test('telefonda "Editörde aç" işi "İşlemler" penceresini kapatır', async (
 test('editör dosyası yoksa "Editörde aç" hatayı gösterir', async ({ page }) => {
   await page.route(/ika-editor\.js/, r => r.abort());
   await open(page, 'kurallar');
-  if (isWide(page)) await page.locator(row('K04') + ' [data-act="edit-visual"]').click();
-  else { await page.locator(row('K04') + ' [data-act="rule-menu"]').click(); await page.locator(DLG + ' [data-act="edit-visual"]').click(); }
+  { await page.locator(row('K04') + ' [data-act="rule-menu"]').click(); await page.locator(DLG + ' [data-act="edit-visual"]').click(); }
   await expect(page.locator(DLG)).toHaveCount(0);
   await expect(page.locator('main [role="alert"]').getByText('Editör açılamadı.')).toBeVisible();
   // Dosya bozukken ikinci basış da sessiz kalmaz.
-  if (isWide(page)) await page.locator(row('K04') + ' [data-act="edit-visual"]').click();
-  else { await page.locator(row('K04') + ' [data-act="rule-menu"]').click(); await page.locator(DLG + ' [data-act="edit-visual"]').click(); }
+  { await page.locator(row('K04') + ' [data-act="rule-menu"]').click(); await page.locator(DLG + ' [data-act="edit-visual"]').click(); }
   await expect(page.locator('[data-toast].show')).toContainText('Editör açılamadı');
 });
 
@@ -56,8 +53,7 @@ test('"Sınırı azalt" satış doğuracaksa önce onay ister', async ({ page })
     const s = IkaPanel.state, c = s.coins.find(x => x.id === 'ETH'), total = s.cash + s.coins.reduce((a, x) => a + x.value, 0);
     c.cap = Math.ceil(c.value / total * 100); IkaPanel.render(); return c.cap;
   });
-  if (isWide(page)) await page.locator(row('ETH') + ' [data-act="lower"]').click();
-  else { await page.locator(row('ETH') + ' [data-act="coin-menu"]').click(); await page.locator(DLG + ' [data-act="lower"]').click(); }
+  { await page.locator(row('ETH') + ' [data-act="coin-menu"]').click(); await page.locator(DLG + ' [data-act="lower"]').click(); }
   const go = page.locator(DLG + ' [data-act="lower-go"]');
   await expect(go).toBeVisible();
   await expect(page.locator(DLG)).toContainText('satış emri');
@@ -81,7 +77,6 @@ test('seçili düzey kartı klavye odağında okunur kalır', async ({ page }) =
 });
 
 test('telefonda "İşlemler" düğmesinin adı satırı söyler', async ({ page }) => {
-  test.skip(isWide(page), 'Geniş ekranda "İşlemler" düğmesi yoktur.');
   await open(page, 'kurallar');
   await expect(page.locator(row('K04') + ' [data-act="rule-menu"]')).toHaveAccessibleName(/^İşlemler.*K04/);
   await open(page, 'coinler');

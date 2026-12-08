@@ -165,7 +165,7 @@ function systemSell(s, c, ruleId, amount, why) {
   applyFill(s, o, 1); settle(s, o, 'filled');
   if (!amount) { c.trade = null; c.value = 0; }
   if (why) c.why = why;
-  log(s, ruleId, c.id + ' satıldı: ' + money(o.filled) + '. Emir ' + o.id + ' tamamlandı. Freqtrade komutu: "/forceexit".', 'IKA');
+  log(s, ruleId, c.id + ' satıldı: ' + money(o.filled) + '. Emir ' + o.id + ' tamamlandı.', 'IKA');
   return o.filled;
 }
 
@@ -284,7 +284,7 @@ const RISK_EVENTS = ['ENTRY_SIGNAL', 'NEW_COIN', 'CAP_RAISE', 'LIVE_REQUEST'];
 const RULES = [
   { id: 'K01', name: 'Koruyucu satış emri kayboldu', level: 1, prio: 1, events: ['STOP_MISSING'],
     tree: ALL(F('positionOpen', 'eq', true), F('stopMissingSec', 'gte', 60)),
-    action: 'Coinde alımı kilitler. Emri yeniden kurar ("/trades/{id}/reload"). 5 dakikada kuramazsa işlemi kapatır.', safe: 'İşlem kapatılır.',
+    action: 'Coinde alımı kilitler. Emri yeniden kurar. 5 dakikada kuramazsa işlemi kapatır.', safe: 'İşlem kapatılır.',
     run(s, x) {
       const c = findCoin(s, x.facts.coin); s.health.stops = 'bad'; c.trade.onExch = false; lockCoin(c, 'K01');
       log(s, 'K01', c.id + ' yeni alıma kilitlendi. Emir yeniden kuruluyor: "/trades/' + c.trade.id + '/reload".', 'IKA');
@@ -302,13 +302,13 @@ const RULES = [
     } },
   { id: 'K03', name: 'Binance bağlantısı yok', level: 1, prio: 2, events: ['EXCH_DOWN'],
     tree: ALL(F('exchangeUp', 'eq', false), F('exchDownMin', 'gte', 2)),
-    action: 'Yeni alımları durdurur ("/stopentry"). Bağlantı gelince bakiye ve emirleri karşılaştırır.', safe: 'Yeni alım kapalı kalır.',
-    run(s) { setBot(s, 'stopentry', 'Binance bağlantısı yok.', 'machine', 'K03'); log(s, 'K03', 'Yeni alımlar durduruldu: "/stopentry".', 'IKA'); return 'IKA yeni alımları durdurdu.'; } },
+    action: 'Yeni alımları durdurur. Bağlantı gelince bakiye ve emirleri karşılaştırır.', safe: 'Yeni alım kapalı kalır.',
+    run(s) { setBot(s, 'stopentry', 'Binance bağlantısı yok.', 'machine', 'K03'); log(s, 'K03', 'Yeni alımlar durduruldu.', 'IKA'); return 'IKA yeni alımları durdurdu.'; } },
   { id: 'K04', name: 'Günlük kayıp sınırı', level: 1, prio: 3, events: ['DAY_LOSS', 'ENTRY_SIGNAL'],
     tree: F('dayLossPct', 'gte', P('dayLoss')),
     action: 'Yeni alımları gün sonuna kadar durdurur. Ertesi gün kendisi açar.', safe: 'Yeni alım gün boyu kapalı.',
     run(s, x) {
-      if (setBot(s, 'stopentry', 'Günlük kayıp sınırına ulaşıldı.', 'loss', 'K04')) log(s, 'K04', 'Yeni alımlar gün sonuna kadar durduruldu: "/stopentry".', 'IKA');
+      if (setBot(s, 'stopentry', 'Günlük kayıp sınırına ulaşıldı.', 'loss', 'K04')) log(s, 'K04', 'Yeni alımlar gün sonuna kadar durduruldu.', 'IKA');
       if (x.ev === 'ENTRY_SIGNAL') log(s, 'K04', x.facts.coin + ' alım sinyali yok sayıldı. Günlük kayıp sınırı dolu.', 'IKA');
       return 'IKA bugün yeni alım yapmayacak.';
     } },
@@ -318,14 +318,14 @@ const RULES = [
     run(s) {
       s.coins.forEach(c => systemSell(s, c, 'K05', null, 'Tepeden düşüş sınırı nedeniyle satıldı.'));
       s.halted = true; setBot(s, 'stopped', 'Tepeden düşüş sınırı aşıldı.', 'loss', 'K05');
-      log(s, 'K05', 'Bot durduruldu: "/stop". Yeniden başlatma yalnız sizin onayınızla olur.', 'IKA');
+      log(s, 'K05', 'Bot durduruldu. Yeniden başlatma yalnız sizin onayınızla olur.', 'IKA');
       return 'IKA her şeyi sattı ve durdu.';
     } },
   { id: 'K06', name: 'Bakiye uyuşmuyor', level: 2, prio: 2, events: ['BALANCE_DIFF'], tkey: 't06',
     tree: F('balanceDiffPct', 'gt', P('balanceDiff')),
     action: 'Yeni alımları durdurur. Farkı size gösterir. Devam edilip edilmeyeceğini sorar.', safe: 'Yeni alım kapalı kalır.',
     run(s, x) {
-      s.health.balance = 'bad'; setBot(s, 'stopentry', 'Bakiye uyuşmuyor.', 'decision', 'K06'); log(s, 'K06', 'Yeni alımlar durduruldu: "/stopentry".', 'IKA');
+      s.health.balance = 'bad'; setBot(s, 'stopentry', 'Bakiye uyuşmuyor.', 'decision', 'K06'); log(s, 'K06', 'Yeni alımlar durduruldu.', 'IKA');
       ask(s, 'K06', 'Bakiye farkı incelendi mi?', 'Binance bakiyesi IKA\'nın kaydından yüzde ' + nf(x.facts.balanceDiffPct) + ' farklı. Fark çözülmeden yeni alım yapılmaz.',
         [{ label: 'Farkı anladım, devam et', act: 'resume_entry', health: 'balance', risk: true }, { label: 'Durdurulmuş kalsın', act: 'noop' }]);
       return 'IKA yeni alımları durdurdu ve size sordu.';
@@ -334,7 +334,7 @@ const RULES = [
     tree: F('byIka', 'eq', false),
     action: 'Yeni alımları durdurur. İşlemi sizin yapıp yapmadığınızı sorar.', safe: 'Yeni alım kapalı kalır. Anahtar için uyarı gider.',
     run(s) {
-      if (s.health.balance === 'ok') s.health.balance = 'warn'; setBot(s, 'stopentry', 'Dışarıdan işlem görüldü.', 'decision', 'K07'); log(s, 'K07', 'Yeni alımlar durduruldu: "/stopentry".', 'IKA');
+      if (s.health.balance === 'ok') s.health.balance = 'warn'; setBot(s, 'stopentry', 'Dışarıdan işlem görüldü.', 'decision', 'K07'); log(s, 'K07', 'Yeni alımlar durduruldu.', 'IKA');
       ask(s, 'K07', 'Bu işlemi siz mi yaptınız?', 'Binance hesabında IKA\'nın yapmadığı bir satış var. İşlemi siz yapmadıysanız anahtar çalınmış olabilir.',
         [{ label: 'Evet, ben yaptım', act: 'resume_entry', health: 'balance', risk: true }, { label: 'Hayır, ben yapmadım', act: 'key_alarm', protect: true }]);
       return 'IKA yeni alımları durdurdu ve size sordu.';
@@ -345,19 +345,19 @@ const RULES = [
     run(s) { setBot(s, 'stopentry', 'Borsa anahtarı çalışmıyor.', 'decision', 'K08'); log(s, 'K08', 'Yeni alımlar durduruldu. Yeni anahtar gerekiyor.', 'IKA'); return 'IKA yeni alımları durdurdu.'; } },
   { id: 'K09', name: 'Coin listeden çıkarılacak', level: 1, prio: 2, events: ['DELIST'],
     tree: ALL(F('coinHeld', 'eq', true), F('delistAnnounced', 'eq', true)),
-    action: 'Coini kilitler. Açık işlemi kapatır. Coini listeden çıkarır ("/blacklist").', safe: 'Coin satılır.',
+    action: 'Coini kilitler. Açık işlemi kapatır. Coini listeden çıkarır.', safe: 'Coin satılır.',
     run(s, x) {
       const c = findCoin(s, x.facts.coin); lockCoin(c, 'K09'); systemSell(s, c, 'K09', null, 'Binance listeden çıkarıyor. IKA sattı.');
-      c.out = true; c.cap = 0; s.pv++; log(s, 'K09', c.id + ' kara listeye eklendi: "/blacklist".', 'IKA');
+      c.out = true; c.cap = 0; s.pv++; log(s, 'K09', c.id + ' kara listeye eklendi.', 'IKA');
       return 'IKA ' + c.id + '\'i sattı ve listeden çıkardı.';
     } },
   { id: 'K10', name: 'Alım emri tekrar tekrar gerçekleşmiyor', level: 1, prio: 4, events: ['ENTRY_CANCEL'],
     tree: F('cancelCount', 'gte', P('cancelCount')),
-    action: 'Coini 24 saat kilitler ("/locks").', safe: 'Coin 24 saat kilitli.',
-    run(s, x) { const c = findCoin(s, x.facts.coin); lockCoin(c, 'K10'); c.why = 'Alım emirleri gerçekleşmedi. Coin 24 saat kilitli.'; log(s, 'K10', c.id + ' 24 saat kilitlendi: "/locks".', 'IKA'); return 'IKA ' + c.id + '\'i 24 saat kilitledi.'; } },
+    action: 'Coini 24 saat kilitler.', safe: 'Coin 24 saat kilitli.',
+    run(s, x) { const c = findCoin(s, x.facts.coin); lockCoin(c, 'K10'); c.why = 'Alım emirleri gerçekleşmedi. Coin 24 saat kilitli.'; log(s, 'K10', c.id + ' 24 saat kilitlendi.', 'IKA'); return 'IKA ' + c.id + '\'i 24 saat kilitledi.'; } },
   { id: 'K11', name: 'Pay sınırı aşıldı', level: 1, prio: 4, events: ['OVER_CAP'],
     tree: F('overBy', 'gt', 2),
-    action: 'Fazla kısmı satar ("/forceexit" ve "amount"). Bu bir kısmi satıştır.', safe: 'Fazla kısım satılır.',
+    action: 'Fazla kısmı satar. Bu bir kısmi satıştır.', safe: 'Fazla kısım satılır.',
     run(s, x) { const c = findCoin(s, x.facts.coin), extra = r2(c.value - total(s) * c.cap / 100); systemSell(s, c, 'K11', extra); return 'IKA ' + c.id + '\'nin fazla kısmını sattı.'; } },
   { id: 'K12', name: 'Satış beklenenden kötü oldu', level: 2, prio: 3, events: ['BAD_FILL'], tkey: 't12',
     tree: F('lossRatio', 'gt', 1.5),
@@ -372,7 +372,7 @@ const RULES = [
     tree: F('usdtPrice', 'lt', P('usdtFloor')),
     action: 'Yeni alımları durdurur. Size ne yapılacağını sorar.', safe: 'Yeni alım kapalı kalır.',
     run(s) {
-      s.health.usdt = 'bad'; setBot(s, 'stopentry', 'USDT değer kaybediyor.', 'decision', 'K13'); log(s, 'K13', 'Yeni alımlar durduruldu: "/stopentry".', 'IKA');
+      s.health.usdt = 'bad'; setBot(s, 'stopentry', 'USDT değer kaybediyor.', 'decision', 'K13'); log(s, 'K13', 'Yeni alımlar durduruldu.', 'IKA');
       ask(s, 'K13', 'USDT değer kaybediyor. Ne yapılsın?', 'Nakit USDT olarak duruyor. USDT ' + nf(s.params.usdtFloor, 3) + ' doların altına indi.',
         [{ label: 'Durumu izle, alım kapalı kalsın', act: 'noop' }, { label: 'Alımları yeniden aç', act: 'resume_entry', health: 'usdt', risk: true }]);
       return 'IKA yeni alımları durdurdu ve size sordu.';
@@ -433,7 +433,7 @@ const RULES = [
     tree: F('quoteAgeSec', 'gt', P('quoteMax')),
     action: 'Yeni riski engeller. Yeni alımları durdurur. Koruyucu satışlar sürer.', safe: 'Yeni risk kapalı kalır.',
     run(s, x) {
-      if (setBot(s, 'stopentry', 'Fiyat verisi eski ya da yok.', 'machine', 'K19')) log(s, 'K19', 'Yeni alımlar durduruldu: "/stopentry".', 'IKA');
+      if (setBot(s, 'stopentry', 'Fiyat verisi eski ya da yok.', 'machine', 'K19')) log(s, 'K19', 'Yeni alımlar durduruldu.', 'IKA');
       if (x.ev !== 'DATA_STALE' && x.ev !== 'RECOVERED') log(s, 'K19', EVENTS[x.ev] + ': engellendi. Fiyat verisi güvenilir değil.', 'IKA');
       return 'Engel: fiyat verisi güvenilir değil. Yeni risk açılmadı.';
     } },
@@ -441,7 +441,7 @@ const RULES = [
     tree: F('unknownOrders', 'gt', 0),
     action: 'Yeni alımları durdurur. Emri yeniden göndermez. Emri borsadan sorgular.', safe: 'Yeni risk kapalı kalır.',
     run(s, x) {
-      if (setBot(s, 'stopentry', 'Sonucu bilinmeyen emir var.', 'machine', 'K20')) log(s, 'K20', 'Yeni alımlar durduruldu: "/stopentry".', 'IKA');
+      if (setBot(s, 'stopentry', 'Sonucu bilinmeyen emir var.', 'machine', 'K20')) log(s, 'K20', 'Yeni alımlar durduruldu.', 'IKA');
       log(s, 'K20', x.ev === 'ORDER_UNKNOWN' ? 'Emir yeniden gönderilmedi. IKA emri borsadan sorgulayacak.' : EVENTS[x.ev] + ': engellendi. Önce bilinmeyen emir çözülmeli.', 'IKA');
       return 'Engel: sonucu bilinmeyen emir var.';
     } },
@@ -457,10 +457,10 @@ const RULES = [
     // Bütün koşullar temel koşuldur. Siz yalnız ek koşul ekleyebilirsiniz.
     core: [F('exchangeUp', 'eq', true), F('quoteAgeSec', 'lte', P('quoteMax')), F('unknownOrders', 'eq', 0), F('otherProblems', 'eq', 0), F('stopByMachine', 'eq', true)],
     tree: null,
-    action: 'Yeni alımları yeniden açar ("/start"). Bunu yalnız sistem sorunu durdurduysa yapar.', safe: 'Yeni alım kapalı kalır.',
+    action: 'Yeni alımları yeniden açar. Bunu yalnız sistem sorunu durdurduysa yapar.', safe: 'Yeni alım kapalı kalır.',
     run(s) {
       clearStops(s, x => x.src === 'machine');
-      if (s.bot === 'running') { log(s, 'K23', 'Sorun düzeldi. Yeni alımlar açıldı: "/start".', 'IKA'); return 'IKA yeni alımları yeniden açtı.'; }
+      if (s.bot === 'running') { log(s, 'K23', 'Sorun düzeldi. Yeni alımlar açıldı.', 'IKA'); return 'IKA yeni alımları yeniden açtı.'; }
       log(s, 'K23', 'Sistem sorunu düzeldi. Başka durdurma nedeni sürüyor: ' + s.stopReason, 'IKA');
       return 'Sistem sorunu düzeldi. Yeni alım kapalı kalıyor.';
     } },
@@ -539,15 +539,15 @@ function runCustom(s, d, x) {
   if (cat.coin && !c) { log(s, d.id, 'Olayda coin yok. İş yapılmadı.', 'IKA'); return 'Olayda coin yok. İş yapılmadı.'; }
   switch (d.act) {
     case 'notify': log(s, d.id, d.name + '. Size haber verildi.', 'IKA'); break;
-    case 'stop_entry': if (setBot(s, 'stopentry', d.name + '.', 'rule', d.id)) log(s, d.id, 'Yeni alımlar durduruldu: "/stopentry".', 'IKA'); break;
+    case 'stop_entry': if (setBot(s, 'stopentry', d.name + '.', 'rule', d.id)) log(s, d.id, 'Yeni alımlar durduruldu.', 'IKA'); break;
     case 'block': setBot(s, 'stopentry', d.name + '.', 'rule', d.id); log(s, d.id, EVENTS[x.ev] + ': engellendi.', 'IKA'); break;
-    case 'lock_coin': lockCoin(c, 'rule'); c.why = d.name + '. Alım donduruldu.'; log(s, d.id, c.id + ' için alım donduruldu: "/locks".', 'IKA'); break;
+    case 'lock_coin': lockCoin(c, 'rule'); c.why = d.name + '. Alım donduruldu.'; log(s, d.id, c.id + ' için alım donduruldu.', 'IKA'); break;
     case 'sell_half': if (c.pending || c.value <= 0) return 'Satılacak tutar yok ya da emir bekliyor.'; systemSell(s, c, d.id, r2(c.value / 2)); break;
     case 'sell_coin': if (c.pending || c.value <= 0) return 'Satılacak tutar yok ya da emir bekliyor.'; systemSell(s, c, d.id, null, d.name + '. IKA sattı.'); break;
-    case 'sell_all': s.coins.filter(k => !k.pending).forEach(k => systemSell(s, k, d.id, null, d.name + '. IKA sattı.')); s.halted = true; setBot(s, 'stopped', d.name + '.', 'rule', d.id); log(s, d.id, 'Bot durduruldu: "/stop".', 'IKA'); break;
+    case 'sell_all': s.coins.filter(k => !k.pending).forEach(k => systemSell(s, k, d.id, null, d.name + '. IKA sattı.')); s.halted = true; setBot(s, 'stopped', d.name + '.', 'rule', d.id); log(s, d.id, 'Bot durduruldu.', 'IKA'); break;
     case 'resume_entry':
       if (s.halted || !clearStops(s, x => x.src === 'rule')) return 'Bu kuralın açabileceği durdurma yok.';
-      log(s, d.id, s.bot === 'running' ? 'Yeni alımlar açıldı: "/start".' : 'Kural durdurmaları kalktı. Başka neden sürüyor: ' + s.stopReason, 'IKA'); break;
+      log(s, d.id, s.bot === 'running' ? 'Yeni alımlar açıldı.' : 'Kural durdurmaları kalktı. Başka neden sürüyor: ' + s.stopReason, 'IKA'); break;
     case 'unlock_coin': unlockCoin(c, 'rule'); c.why = 'Alım izni açık. IKA uygun sinyali bekliyor.'; log(s, d.id, c.id + ' kilidi açıldı: "/locks/delete".', 'IKA'); break;
   }
   return d.name + ': ' + cat.label.toLowerCase() + '.';
@@ -797,7 +797,7 @@ function resolve(s, item, opt, byTimeout) {
       if (opt.health && !s.queue.some(q => q.options.some(o => o.health === opt.health))) s.health[opt.health] = 'ok';
       clearStops(s, x => x.key === item.ruleId);
       if (s.bot !== 'running') { log(s, item.ruleId, 'Bu kuralın durdurması kalktı. Başka neden sürüyor: ' + s.stopReason, who); break; }
-      log(s, item.ruleId, 'Yeni alımlar yeniden açıldı: "/start".', who); break;
+      log(s, item.ruleId, 'Yeni alımlar yeniden açıldı.', who); break;
     case 'key_alarm': s.health.key = 'bad'; log(s, item.ruleId, 'Anahtar çalınmış olabilir. Anahtarı Binance\'ten silin ve yenisini oluşturun.', who); break;
     case 'unlock': { const c = findCoin(s, item.coin); unlockCoin(c, item.ruleId); c.why = 'Alım izni yeniden açıldı. IKA uygun koşulu bekliyor.'; log(s, item.ruleId, c.id + ' kilidi açıldı: "/locks/delete".', who); break; }
     case 'add_coin': {
@@ -809,8 +809,8 @@ function resolve(s, item, opt, byTimeout) {
       // Motoru siz durdurduysanız kayıp sayılmaz. Tepe değeri ve öteki durdurma nedenleri korunur.
       const userStop = s.stops.some(x => x.key === 'user-engine') && !s.stops.some(x => x.src === 'loss');
       s.halted = false;
-      if (userStop) { s.stops = s.stops.filter(x => x.key !== 'user-engine'); syncBot(s); log(s, item.ruleId, 'Bot yeniden başlatıldı: "/start". Tepe değeri korundu.', who); break; }
-      s.stops = []; syncBot(s); s.ddPct = 0; s.peak = total(s); log(s, item.ruleId, 'Bot yeniden başlatıldı: "/start". Tepe değeri sıfırlandı.', who); break;
+      if (userStop) { s.stops = s.stops.filter(x => x.key !== 'user-engine'); syncBot(s); log(s, item.ruleId, 'Bot yeniden başlatıldı. Tepe değeri korundu.', who); break; }
+      s.stops = []; syncBot(s); s.ddPct = 0; s.peak = total(s); log(s, item.ruleId, 'Bot yeniden başlatıldı. Tepe değeri sıfırlandı.', who); break;
     }
     case 'raise': { const c = findCoin(s, item.coin); c.cap = item.newCap; s.pv++; log(s, item.ruleId, c.id + ' üst sınırı yüzde ' + nf(item.newCap) + ' oldu. Henüz alım yapılmadı.', who); break; }
     case 'apply_params': applyParams(s, item.draft, who); break;
@@ -1268,7 +1268,7 @@ function copyRuleDraft(s, id) {
 function sellAll(s) {
   s.coins.filter(c => c.value > 0 && !c.pending).forEach(c => { const o = placeOrder(s, { coin: c.id, side: 'sell', amount: c.value, by: 'Siz', kind: 'all' }); log(s, 'K05', c.id + ' için satış emri ' + o.id + ' gönderildi.', 'Siz'); });
   s.halted = true; setBot(s, 'stopped', 'Siz acil satış istediniz.', 'user', 'user-all');
-  log(s, 'K05', 'Bot durduruldu: "/stop". Satış emirleri borsada.', 'Siz');
+  log(s, 'K05', 'Bot durduruldu. Satış emirleri borsada.', 'Siz');
 }
 /* Borsa yanıtı. Örnekte siz seçersiniz. */
 function exchangeReply(s, orderId, reply) {

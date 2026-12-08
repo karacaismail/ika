@@ -242,3 +242,17 @@ html { overscroll-behavior-y: contain; }
 
 /* Alt sayfada üst bölüm menüde vurgulu kalır. Örneğin coin sayfasında "Coinler" vurguludur. */
 .t-tab[aria-current="true"] { background: var(--color-action-2); color: var(--color-on-action-2); }
+
+/* Karar seçenekleri: her seçenek tam genişlikte bir satırdır. Sonuç cümlesi düğmenin hemen altındadır. */
+.u-ask .t-opts li { justify-items: stretch; }
+.u-ask .t-opts .btn { width: 100%; justify-content: flex-start; text-align: start; }
+
+/* Düzey etiketi uyarı rengi taşımaz. Sarı ve kırmızı yalnız gerçek uyarı içindir. */
+.level.lv2 { color: var(--color-ink); }
+/* Kapalı grubun başlığı: ad üstte, kısa özet altta. */
+.u-sum-title { display: grid; gap: var(--space-1); }
+.u-sum-title .small { font-weight: var(--font-weight-body); }
+/* Fiyat sayfasındaki coin seçici tek satırdır. Coin çoksa satır kendi içinde kayar. */
+.u-seg-scroll { overflow-x: auto; max-width: 100%; }
+.u-seg-scroll .seg { flex-wrap: nowrap; max-width: none; }
+.u-seg-scroll .seg button { white-space: nowrap; }

@@ -53,7 +53,10 @@ export function createLive(d) {
       st.ctrl = null;
       if (!p) { d.onStatus('nopair'); return; }
       if (!bars.length) { d.onStatus('error'); return; }
-      take(p, bars); connect(gen);
+      take(p, bars);
+      // Geçmiş mumlar geldi. Canlı fiyat henüz gelmedi. Yazı bunu söyler, "yükleniyor" demez.
+      if (st.pair && st.pair.trading) d.onStatus('ready');
+      connect(gen);
     } catch (e) {
       if (gen !== st.gen || ctrl !== st.ctrl) return;
       st.ctrl = null; await failed(e, gen, sym);

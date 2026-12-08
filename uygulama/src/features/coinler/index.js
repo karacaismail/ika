@@ -7,6 +7,8 @@ import { html, esc } from '../../core/html.js';
 import { nf, nf1, pct } from '../../core/format.js';
 import { dialogHead } from '../../services/dialog.js';
 import * as ui from '../../ui/index.js';
+import { DurumViewModel } from '../durum/durum-viewmodel.js';
+import { allocList } from '../durum/durum-view.js';
 
 /* Açık işlemin sonucu ve koruyucu satış fiyatı. Renk yalnız yazıya eşlik eder. Anlamı "Kâr" ya da "Zarar" sözü taşır. */
 export function tradeResult(c) {
@@ -17,8 +19,14 @@ export function tradeResult(c) {
   // Canlı bağlantıda koruyucu emir borsada olmayabilir. Yazı bunu söyler.
   const stop = t.stop == null ? 'Fiyatı bilinmiyor.' : nf1(t.stop) + ' USDT' + (t.onExch === false ? '. Emir borsada görünmüyor.' : '');
   if (t.stale) return { result: 'Güncel fiyat okunamadı.', gain: null, stop };
-  if (r === 0) return { result: 'Değişim yok.', gain: null, stop };
-  return { result: (r > 0 ? 'Kâr' : 'Zarar') + ' yüzde ' + nf1(Math.abs(r)) + '.', gain: r > 0, stop, chip: '%' + nf1(Math.abs(r)) };
+  // Koruyucu satış fiyatının şimdiki fiyata uzaklığı. Okur fiyatın ne kadar düşünce satış olacağını görür.
+  const gap = t.stop == null || !t.now ? null : Math.round((1 - t.stop / t.now) * 1000) / 10;
+  const stopGap = gap == null || gap <= 0 ? '' : 'Şimdiki fiyatın yüzde ' + nf1(gap) + ' altında.';
+  if (r === 0) return { result: 'Değişim yok.', gain: null, stop, stopGap };
+  // Açık işlemin sonucu para olarak da yazılır. Tutar coinin değerinden hesaplanır.
+  const usdt = c.value > 0 ? Math.abs(c.value - c.value / (t.now / t.entry)) : null;
+  const money = usdt == null ? '' : (r > 0 ? '+' : '−') + nf(usdt, 2) + ' USDT';
+  return { result: (r > 0 ? 'Kâr' : 'Zarar') + ' yüzde ' + nf1(Math.abs(r)) + '.', gain: r > 0, stop, stopGap, money, chip: '%' + nf1(Math.abs(r)) };
 }
 // Sonuç ayrı yazıldığı için durum cümlesindeki yüzde tekrar edilmez.
 const kisaDurum = r => (r.gain == null ? r.status : r.status.replace(/ Yüzde [\d.,]+ (kârda|zararda)\./, ''));
@@ -68,9 +76,9 @@ export class CoinViewModel {
       t ? [model.live ? (t.stale ? 'Giriş fiyatı' : 'Son okunan fiyat') : 'Örnek fiyat', nf1(t.now) + ' USDT'] : ['İşlem', 'Bu coinde açık işlem yok.'],
       ['Değer', nf(c.value) + ' USDT'],
       ['Pay', 'Yüzde ' + nf1(pct(c.value, eq)) + '. Üst sınır yüzde ' + nf(c.cap) + '.'],
-      t && ['Sonuç', tradeResult(c).result],
+      t && ['Sonuç', tradeResult(c).result + (tradeResult(c).money ? ' ' + tradeResult(c).money + '.' : '')],
       t && ['Alış fiyatı', nf1(t.entry) + ' USDT'],
-      t && ['Koruyucu satış', t.stop == null || t.onExch === false ? tradeResult(c).stop : nf1(t.stop) + ' USDT. Fiyat buraya inerse IKA satar.'],
+      t && ['Koruyucu satış', t.stop == null || t.onExch === false ? tradeResult(c).stop : nf1(t.stop) + ' USDT. Fiyat buraya inerse IKA satar. ' + (tradeResult(c).stopGap || '')],
       ['IKA ne yapıyor', c.why],
     ];
     Object.assign(this, coinOps(model, c)); this.live = !!model.live;
@@ -80,6 +88,8 @@ export class CoinViewModel {
   }
 }
 
+const rowMenu = r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`;
+
 function listView(ctx) {
   const vm = new CoinlerViewModel(ctx.model);
   const cashName = ui.CoinName({ id: 'USDT', text: 'Nakit (USDT)' });
@@ -87,30 +97,35 @@ function listView(ctx) {
     caption: 'Portföydeki coinler', rows: vm.rows, rowKey: r => r.id, href: r => '#coin/' + encodeURIComponent(r.id),
     columns: [
       { label: 'Coin', cell: r => ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }) },
-      // Dört sütun 1280 pikselde yana taşmaz. İlgili bilgiler aynı hücrede alt alta durur.
-      { label: 'Değer ve pay', cell: r => html`<span class="u-cell-stack"><span>${nf(r.value)} USDT</span><span class="small soft">Pay yüzde ${nf1(r.share)}</span><span class="small soft">Üst sınır yüzde ${nf(r.cap)}</span></span>` },
-      { label: 'Durum ve sonuç', size: 'name', cell: r => html`<span class="u-cell-stack"><span>${kisaDurum(r)}</span>${resultCell(r)}<span class="small soft">Koruyucu satış fiyatı: ${r.stop}</span></span>` },
-      { label: 'İşlem', size: 'acts', cell: r => coinButtons(r.ops) },
+      // Her sayı kendi sütunundadır ve sağa yaslıdır. Böylece okur sayıları alt alta karşılaştırır.
+      { label: 'Değer', align: 'r', cell: r => html`${nf(r.value)} <span class="unit">USDT</span>` },
+      { label: 'Pay ve sınır', cell: r => html`<span class="u-cell-stack"><span>Yüzde ${nf1(r.share)}</span><span class="small soft">Üst sınır yüzde ${nf(r.cap)}</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span>` },
+      { label: 'Açık işlemin sonucu', align: 'r', cell: r => html`<span class="u-cell-stack">${resultCell(r)}${r.money ? html`<span class="small ${r.gain ? 'gain' : 'loss'}">${r.money}</span>` : ''}</span>` },
+      { label: 'Durum', size: 'name', cell: r => html`<span class="u-cell-stack"><span>${kisaDurum(r)}</span><span class="small soft">Koruyucu satış fiyatı: ${r.stop}</span>${r.stopGap ? html`<span class="small soft">${r.stopGap}</span>` : ''}</span>` },
+      // Satırda tek düğme vardır. Beş düğme her satırda yinelenince tablo okunmuyordu. İşler "İşlemler" penceresindedir.
+      { label: 'İşlem', cell: r => rowMenu(r) },
     ],
-    actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`,
+    actions: rowMenu,
     // Telefonda sağ sütun kısa kalır. Sonuç ve koruyucu satış soldaki yazıda ayrı satırlardır.
     // Kart üç şeyi öne çıkarır: coinin değeri, sonucu ve payın sınıra yakınlığı.
     card: r => ui.rowCard(ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }),
-      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.chip, full: r.result })}<span>${kisaDurum(r)}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış fiyatı: ${r.stop}</span>`,
+      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.chip, full: r.result })}${r.money ? html`<span class="${r.gain ? 'gain' : 'loss'}">${r.money}</span>` : ''}<span>${kisaDurum(r)}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış fiyatı: ${r.stop}${r.stopGap ? ' ' + r.stopGap : ''}</span>`,
       html`<span class="d-deger">${nf(r.value)} <span class="unit">USDT</span></span>`),
   });
+  const dv = new DurumViewModel(ctx.model);
+  const dagilim = body => html`${ui.AllocationBar({ items: dv.allocation })}${body}`;
   const cashText = nf(vm.cash.value) + ' USDT. Pay yüzde ' + nf1(vm.cash.share) + '. Nakit en az yüzde ' + nf(vm.cash.min) + ' olmalı.';
   if (!ctx.wide) {
     return html`${ui.PageHeader({ title: 'Coinler' })}<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="small soft">Coine dokununca coinin sayfası açılır. Satış ve sınır işleri "İşlemler" düğmesindedir.</p>
-${table}${ui.Section({ body: html`${cashName}<span class="small soft">${cashText}</span>` })}${blockSection(ctx.model)}`;
+${table}${ui.Section({ body: html`${cashName}<span class="small soft">${cashText}</span>` })}${ui.Disclosure({ group: 'dagilim', title: 'Paranın dağılımı', body: dagilim(allocList(dv)) })}${blockSection(ctx.model)}`;
   }
-  return html`${ui.PageHeader({ title: 'Coinler', lead: html`<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="soft">Coinin işleri satırdadır. Satış düğmesi önce onayınızı ister.</p>` })}
+  return html`${ui.PageHeader({ title: 'Coinler', lead: html`<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="soft">Coinin işleri "İşlemler" düğmesindedir. Satış önce onayınızı ister.</p>` })}
 ${ui.KpiGrid({ label: 'Coinlerin özeti', items: [
     { id: 'sayi', label: 'Portföydeki coin', value: String(vm.count), unit: 'en çok ' + nf(vm.max) },
     { id: 'acik', label: 'Açık işlem', value: String(vm.open), note: vm.unprotected ? vm.unprotected + ' işlemin koruyucu satış emri borsada görünmüyor.' : 'Açık işlemin koruyucu satış emri borsadadır.' },
     { id: 'nakit', label: 'Nakit', value: nf(vm.cash.value), unit: 'USDT', note: 'Pay yüzde ' + nf1(vm.cash.share) + '. En az yüzde ' + nf(vm.cash.min) + ' olmalı.' },
   ] })}
-${ui.Section({ id: 'cl1', title: 'Portföydeki coinler', cls: 'u-flush', body: table })}${blockSection(ctx.model)}`;
+${ui.Section({ id: 'cl1', title: 'Portföydeki coinler', cls: 'u-flush', body: table })}${ui.Section({ id: 'cl3', title: 'Paranın dağılımı', group: 'dagilim', body: dagilim(allocList(dv)) })}${blockSection(ctx.model)}`;
 }
 
 /* Freqtrade'in engelleri: kara liste ve Freqtrade'in kendi koyduğu kilitler. Yalnız canlı bağlantıda çizilir. */
@@ -162,7 +177,7 @@ function priceView(ctx, f) {
   if (!c) return html`${ui.PageHeader({ title: 'Fiyat', back: ctx.wide ? null : ['diger', 'Diğer'] })}<p>Listede coin yok. İşlem sunucusunun coin listesini denetleyin.</p>`;
   const pick = ui.Segmented({ act: 'fiyat-coin', label: 'Grafikteki coini seç', current: id, items: coins.map(x => [x.id, x.id]) });
   return html`${ui.PageHeader({ title: 'Fiyat', back: ctx.wide ? null : ['diger', 'Diğer'], lead: html`<p class="soft">Bir coin seçin. Grafik o coinin canlı fiyatını gösterir.</p>` })}
-${pick}
+<div class="u-seg-scroll">${pick}</div>
 ${ui.Section({ id: 'fy1', title: c.name + ' (' + c.id + ') canlı fiyatı', body: html`${priceBody(ctx)}${ui.ButtonRow({ items: [ui.LinkButton({ label: c.id + ' sayfasını aç', href: '#coin/' + encodeURIComponent(c.id), variant: 'quiet' })] })}` })}`;
 }
 

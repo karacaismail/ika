@@ -41,6 +41,7 @@ const disp = b => {
    Yazı yalnız durum değişince değişir. Böylece ekran okuyucu her fiyatta konuşmaz. */
 const STATUS = {
   loading: ['', () => 'Fiyat verisi yükleniyor.'],
+  ready: ['', () => 'Geçmiş fiyatlar geldi. Canlı fiyat bekleniyor.'],
   live: ['is-live', () => "Canlı. Fiyat Binance'ten geliyor."],
   closed: ['is-warn', () => "Binance'te " + pairName() + ' şu an işleme kapalı. Grafik son fiyatları gösterir.'],
   stale: ['is-warn', s => 'Veri eski. Son 15 saniyede yeni fiyat gelmedi. ' + s + ' saniye sonra yeniden bağlanılacak.'],

@@ -43,7 +43,9 @@ function view(ctx, f) {
   f.d.sync();
   const { E, Y, s } = ctx, groups = [...new Set(E.PARAMS.map(d => d.group))], n = f.d.changes().length;
   const pending = s.queue.find(q => q.ruleId === 'K15');
-  const groupBox = g => ui.Disclosure({ group: g, title: g, wideOpen: true, open: f.openGroup === g, body: html`<div class="fields">${E.PARAMS.filter(d => d.group === g).map(d => field(f, d))}</div>` });
+  // Telefonda kapalı grubun başlığı içindeki ayar sayısını ve değişen ayar sayısını yazar.
+  const sum = g => { const ds = E.PARAMS.filter(d => d.group === g), c = ds.filter(d => f.d.draft[d.key] !== s.params[d.key]).length; return ds.length + ' ayar' + (c ? ', ' + c + ' değişti' : ''); };
+  const groupBox = g => ui.Disclosure({ group: g, title: ctx.wide ? g : html`<span class="u-sum-title">${g}<span class="small soft">${sum(g)}</span></span>`, wideOpen: true, open: f.openGroup === g, body: html`<div class="fields">${E.PARAMS.filter(d => d.group === g).map(d => field(f, d))}</div>` });
   const fixed = ui.Disclosure({ group: 'sabit', title: 'Değişmeyen kurallar', wideOpen: true, body: html`<p>Bu kurallar ayarla değiştirilemez.</p><ul>${Y.FIXED_RULES.map(t => html`<li>${t}</li>`)}</ul>` });
   const gates = E.GATES, passed = gates.filter(g => g[0] === 'ok').length;
   const live = ui.Disclosure({ group: 'gecis', title: 'Gerçek paraya geçiş', wideOpen: true, body: html`<p>Gerçek paraya geçmeden önce bütün kapılar geçilmelidir.</p><p><strong>${gates.length} kapıdan ${passed} tanesi geçildi.</strong></p><p>Geçiş kapıları "Rehber" sayfasındadır.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Geçiş kapılarını gör', href: '#rehber', act: 'open-topic', arg: 'gecis' })] })}` });
@@ -53,8 +55,8 @@ function view(ctx, f) {
 <p class="soft">${ctx.wide ? 'Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.' : 'Bir grubu açın. Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.'}</p>
 <p class="soft">Riski azaltan değişiklik hemen uygulanır. Riski artıran değişiklik son onayınızı bekler.</p>
 ${pending ? ui.NoteBox({ body: html`<p>Bir ayar değişikliği son onayınızı bekliyor.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kararı aç', href: '#kararlar' })] })}` }) : ''}
-${ui.ButtonRow({ items: [ui.Button({ label: 'Başlangıç değerlerini forma yükle', act: 'defaults', variant: 'quiet' })] })}
-${groupsHtml}${ctx.wide ? ui.Grid({ kind: 'half', items: [fixed, ft, live] }) : html`${fixed}${ft}${live}`}${n ? savebar(n, f.d.badCount()) : ''}`;
+${groupsHtml}${ctx.wide ? ui.Grid({ kind: 'half', items: [fixed, ft, live] }) : html`${fixed}${ft}${live}`}
+${ui.Section({ id: 'ay-son', title: 'Başlangıç değerleri', body: html`<p class="small soft">Bu düğme başlangıç değerlerini forma yazar. Değerler siz kaydedene kadar uygulanmaz.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Başlangıç değerlerini forma yükle', act: 'defaults', variant: 'quiet' })] })}` })}${n ? savebar(n, f.d.badCount()) : ''}`;
 }
 
 function reviewHtml(f) {

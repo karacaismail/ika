@@ -288,14 +288,18 @@ test('denetim çalışır: odakta çevre çizgisi eklenirse test bunu yakalar', 
 });
 
 /* ---------- Bugünkü panelden taşınan bilgiler ---------- */
-test('durum: risk ölçüleri, paranın dağılımı, sistemin yedi parçası ve son olaylar görünür', async ({ page }) => {
-  await open(page, 'durum');
-  const main = page.locator('main');
-  await expect(main).toContainText('Açık işlemlerin olası kaybı');
+test('durum: sistemin yedi parçası görünür, para Özet sayfasında ve dağılım Coinler sayfasındadır', async ({ page }) => {
+  await open(page, 'ozet');
+  await expect(page.locator('main')).toContainText('Açık işlemlerin olası kaybı');
+  await go(page, 'coinler');
   const alloc = await reveal(page, 'dagilim');
   await expect(alloc.locator('.coin-symbol').first()).toBeVisible();
   await expect(alloc).toContainText('Nakit (USDT)');
   await expect(alloc).toContainText('Üst sınır');
+  await go(page, 'durum');
+  // Para ve olaylar bu sayfada yinelenmez. Sayfa okuru Özet sayfasına gönderir.
+  await expect(page.locator('main .t-big')).toHaveCount(0);
+  await expect(page.locator('main').getByRole('link', { name: 'Özet sayfasını aç' })).toHaveAttribute('href', '#ozet');
   const sysBox = await reveal(page, 'sistem');
   const sys = sysBox.locator('li');
   await expect(sys).toHaveCount(7);
@@ -305,8 +309,7 @@ test('durum: risk ölçüleri, paranın dağılımı, sistemin yedi parçası ve
   await expect(sys.nth(1).locator('[role="img"]')).toHaveAttribute('aria-label', 'Sorun yok');
   // Bekleyen kararın başlığı Durum ekranında yazılır.
   await expect(page.locator('section[aria-labelledby="d2"] h3').first()).toHaveText('Freqtrade yeniden başlatılsın mı?');
-  await expect(page.locator('#d4')).toHaveText('Son olaylar');
-  await expect(page.getByRole('link', { name: 'Bütün kaydı gör' })).toHaveAttribute('href', '#gecmis');
+  await expect(page.locator('#d4')).toHaveCount(0);
 });
 
 test('kararlar: seçeneğin türü, karar saati ve güvenli seçenek yazılır', async ({ page }) => {
@@ -457,11 +460,11 @@ test('düzen: telefonda alt sekme ve kart listesi, masaüstünde yan menü ve ta
   }
 });
 
-test('düzen: masaüstünde durum ekranı dört gösterge ve iki sütun gösterir', async ({ page }) => {
+test('düzen: masaüstünde durum ekranı iki sütun gösterir ve para göstergesi taşımaz', async ({ page }) => {
   await open(page, 'durum');
   const kpis = page.locator('main [data-kpi]');
-  if (!(await isWide(page))) { await expect(kpis).toHaveCount(0); return; }
-  await expect(kpis).toHaveCount(4);
+  await expect(kpis).toHaveCount(0);
+  if (!(await isWide(page))) return;
   const box = await page.locator('main .u-grid-main').boundingBox();
   const cols = await page.locator('main .u-grid-main > .u-col').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().left)));
   expect(cols.length).toBe(2);
@@ -540,7 +543,7 @@ test('eski panelden: coin listesi sonucu ve koruyucu satışı, coin sayfası mu
   await expect(main).toContainText(/(Kâr|Zarar) yüzde/);
   await expect(main).toContainText('Koruyucu satış');
   if ((page.viewportSize().width) >= 1024) {
-    await expect(page.locator('main thead')).toContainText('Durum ve sonuç');
+    await expect(page.locator('main thead')).toContainText('Açık işlemin sonucu');
   }
   await go(page, 'coin/BTC');
   await expect(main).toContainText('İçi boş mum');
