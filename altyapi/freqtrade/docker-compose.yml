@@ -32,6 +32,8 @@ services:
     volumes:
       - ./nobetci:/uygulama:ro
       - ./nobetci-veri:/veri
+      # Onaylı coin dosyası. Nöbetçi yazar, Freqtrade okur.
+      - ./user_data/ika-onay:/onay
     environment:
       FREQTRADE__API_SERVER__USERNAME: ${FREQTRADE__API_SERVER__USERNAME}
       FREQTRADE__API_SERVER__PASSWORD: ${FREQTRADE__API_SERVER__PASSWORD}

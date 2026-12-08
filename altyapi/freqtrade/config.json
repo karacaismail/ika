@@ -21,7 +21,10 @@
     "pair_whitelist": ["BTC/USDT", "ETH/USDT", "BNB/USDT"],
     "pair_blacklist": []
   },
-  "pairlists": [{ "method": "StaticPairList" }],
+  "pairlists": [
+    { "method": "StaticPairList" },
+    { "method": "RemotePairList", "mode": "whitelist", "processing_mode": "append", "pairlist_url": "file:///freqtrade/user_data/ika-onay/coinler.json", "refresh_period": 60, "keep_pairlist_on_failure": true }
+  ],
   "api_server": {
     "enabled": true,
     "listen_ip_address": "0.0.0.0",

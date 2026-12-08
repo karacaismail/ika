@@ -19,11 +19,12 @@ export function httpSunucu({ nobetci, dogrula, origin }) {
       const m = /^Bearer (.{10,4000})$/.exec(req.headers.authorization || '');
       if (!m || !await dogrula(m[1])) return yaz(401, { error: 'Oturum geçerli değil.' });
       if (req.method === 'GET' && yol === '/durum') return yaz(200, nobetci.durum());
-      if (req.method === 'PUT' && yol === '/kayit') {
+      if (req.method === 'PUT' && (yol === '/kayit' || yol === '/coin')) {
         let metin = '';
         for await (const parca of req) { metin += parca; if (metin.length > BODY_MAX) return yaz(413, { error: 'Kayıt çok büyük.' }); }
         let paket = null; try { paket = JSON.parse(metin); } catch (e) { paket = null; }
-        const r = nobetci.kayitAl(paket);
+        // "/coin" yeni coin için kararınızı taşır: onayla, reddet ya da çıkar.
+        const r = yol === '/coin' ? (paket && typeof paket === 'object' ? nobetci.coinKarar(paket.coin, paket.karar) : { ok: false, msg: 'Karar okunamadı.' }) : nobetci.kayitAl(paket);
         return yaz(r.ok ? 200 : 400, r.ok ? r : { error: r.msg });
       }
       return yaz(404, { error: 'Bu adres yok.' });

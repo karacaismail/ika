@@ -13,6 +13,7 @@ export function shareOf(s, c) {
   return total > 0 ? (c.value / total) * 100 : null;
 }
 const nf = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(n);
+const nf2 = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(n);
 const nf3 = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 }).format(n);
 // K03 kuralı kesinti 2 dakikayı geçince çalışır.
 const EXCH_WAIT_MIN = 2;
@@ -25,7 +26,7 @@ export function liveView(s) {
     // Dış gözün bilgisi. Bilgi yoksa alanlar boştur.
     exchDown: s.ext && s.ext.exchUp === false ? s.ext.exchDownMin : s.ext && s.ext.exchUp === true ? 0 : null, usdt: s.ext ? s.ext.usdt : null,
     delist: s.ext && s.ext.delist ? s.ext.delist : null, black: (s.blacklist || []).map(x => x.split('/')[0]),
-    stopExits: s.stopExits || null,
+    stopExits: s.stopExits || null, aday: s.ext && s.ext.aday ? s.ext.aday : null,
     // Anahtarlı bilgiler: anahtarın durumu, bakiye farkı ve borsada IKA'nın yapmadığı satışlar.
     keyOk: s.health.key === 'na' ? null : s.health.key === 'ok', balDiff: s.health.balance === 'na' ? null : s.balanceDiff, external: s.external || null,
     coins: s.coins.map(c => {
@@ -121,6 +122,11 @@ export function detectEvents(before, after, params) {
   if (!first && after.external) {
     const seen = new Set((before.external || []).map(x => x.orderId)), x = after.external.find(e => !seen.has(e.orderId));
     if (x) add('external', 'bad', 'Borsada IKA\'nın yapmadığı bir ' + x.coin + ' satışı var. Tutar yaklaşık ' + nf(x.usdt) + ' USDT.', { coin: x.coin, ev: 'EXTERNAL_TRADE', facts: { byIka: false, coin: x.coin } });
+  }
+  // K14: nöbetçi yeni bir coin adayı buldu. Kural yalnız sorar. Coini listeye kararınız ekler.
+  if (after.aday && !ids.has(after.aday.coin) && !(was.aday && was.aday.coin === after.aday.coin)) {
+    const a = after.aday;
+    add('new-coin', 'info', 'Yeni coin adayı: ' + a.coin + '. Coin ' + nf(a.ageDays) + ' gündür Binance\'te. Alış ve satış farkı yüzde ' + nf2(a.spreadPct) + '.', { coin: a.coin, ev: 'NEW_COIN', facts: { coin: a.coin, ageDays: a.ageDays, spreadPct: a.spreadPct } });
   }
   // K12: koruyucu satış planlanandan kötü fiyattan oldu. Yalnız yeni kapanan işlem olaydır.
   if (!first && after.stopExits && before.stopExits) {

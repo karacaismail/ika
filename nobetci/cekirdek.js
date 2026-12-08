@@ -12,6 +12,9 @@ import { imza } from '../uygulama/src/domain/nobet.js';
 export { imza };
 
 const KAYIT_MAX = 200, OLAY_MAX = 20, PAKET_MAX = 500000;
+// Onayla eklenen coin sayısının üst sınırı ve reddedilen adayın yeniden önerilmediği süre.
+const ONAY_MAX = 10, ATLA_MS = 30 * 86400000;
+const COIN = /^[A-Z0-9]{2,15}$/;
 const BASE = 'nobetci';
 const REPAUSE = { calls: [{ label: 'yeni alımı durdurma', method: 'POST', path: '/pause', alt: '/stopentry' }], who: 'IKA', mark: 'stop',
   done: '', log: 'Freqtrade yeniden başlamış. Sınır hâlâ aşılmış durumda. Nöbetçi yeni alımı yeniden durdurdu.' };
@@ -19,8 +22,10 @@ const spot = snap => { const m = snap && snap.config && snap.config.trading_mode
 
 export class Nobetci {
   /* "client" Freqtrade istemcisidir. "oku" ve "yaz" kaydı diskten okur ve diske yazar. */
-  constructor({ E, client, goz = null, oku = () => null, yaz = () => {}, now = () => Date.now() }) {
-    this.E = E; this.client = client; this.goz = goz; this.yaz = yaz; this.now = now;
+  constructor({ E, client, goz = null, oku = () => null, yaz = () => {}, yazOnay = () => {}, now = () => Date.now() }) {
+    this.E = E; this.client = client; this.goz = goz; this.yaz = yaz; this.yazOnay = yazOnay; this.now = now;
+    // "onayli" sizin onayınızla eklenen coinlerdir. "atlanan" reddedilen adaylardır. "para" alım parasıdır.
+    this.onayli = []; this.atlanan = {}; this.para = 'USDT';
     this.paket = null; this.kayit = []; this.durduran = false; this.okuma = 'yok'; this.sonOkuma = 0; this.sira = []; this.surer = false;
     this.s = E.initialState();
     let d = null; try { d = JSON.parse(oku() || 'null'); } catch (e) { d = null; }
@@ -28,10 +33,16 @@ export class Nobetci {
       if (d.paket && !this.kayitAl(d.paket, false).ok) this.not('Diskteki kural kaydı okunamadı. Nöbetçi hazır kurallarla çalışıyor.');
       if (Array.isArray(d.kayit)) this.kayit = d.kayit.filter(x => x && typeof x.text === 'string' && typeof x.at === 'number').slice(0, KAYIT_MAX).concat(this.kayit).slice(0, KAYIT_MAX);
       this.durduran = d.durduran === true;
+      if (Array.isArray(d.onayli)) this.onayli = [...new Set(d.onayli.filter(x => typeof x === 'string' && COIN.test(x)))].slice(0, ONAY_MAX);
+      if (typeof d.para === 'string' && /^[A-Z0-9]{2,10}$/.test(d.para)) this.para = d.para;
+      for (const [k, v] of Object.entries(d.atlanan && typeof d.atlanan === 'object' ? d.atlanan : {})) if (COIN.test(k) && typeof v === 'number' && this.now() - v < ATLA_MS) this.atlanan[k] = v;
     }
+    if (goz && goz.atla) [...this.onayli, ...Object.keys(this.atlanan)].forEach(c => goz.atla(c));
+    // Freqtrade onaylı coinleri bir dosyadan okur. Dosya açılışta kayıtla eşitlenir.
+    if (this.onayli.length) { try { this.yazOnay(this.onayli.map(c => c + '/' + this.para)); } catch (e) { this.not('Onaylı coin dosyası yazılamadı.'); } }
   }
   not(text, who = 'Nöbetçi') { this.kayit.unshift({ at: this.now(), who, text }); this.kayit.length = Math.min(this.kayit.length, KAYIT_MAX); this.kirli = true; }
-  sakla() { if (!this.kirli) return; this.kirli = false; try { this.yaz(JSON.stringify({ v: 1, paket: this.paket, kayit: this.kayit, durduran: this.durduran })); } catch (e) { /* disk yazılamadı, nöbet sürer */ } }
+  sakla() { if (!this.kirli) return; this.kirli = false; try { this.yaz(JSON.stringify({ v: 1, paket: this.paket, kayit: this.kayit, durduran: this.durduran, onayli: this.onayli, atlanan: this.atlanan, para: this.para })); } catch (e) { /* disk yazılamadı, nöbet sürer */ } }
 
   /* Panelden gelen kurallar, ayarlar ve coin sınırları. Kayıt panelin kendi denetiminden geçer.
      Denetimden geçmeyen kayıt alınmaz ve eski kayıt kalır. */
@@ -55,7 +66,36 @@ export class Nobetci {
   /* Panelin gördüğü özet. */
   durum() {
     return { v: 1, okuma: this.okuma, sonOkuma: this.sonOkuma, imza: this.paket ? imza(this.paket) : '', kuralSurumu: this.s.rulesVersion, ayarSurumu: this.s.paramsVersion,
-      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.disAl(this.now()) : null, kayit: this.kayit.slice(0, 30) };
+      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.disAl(this.now()) : null, onayli: [...this.onayli], kayit: this.kayit.slice(0, 30) };
+  }
+
+  /* Yeni coin için kararınız. Nöbetçi coini kendi başına eklemez. Bu iş yalnız panelden gelen kararla yapılır.
+     "onayla" yalnız nöbetçinin o an önerdiği coini ekler. Böylece listeye rastgele bir coin giremez.
+     "reddet" adayı atlar. "cikar" daha önce onaylanan coini listeden çıkarır. */
+  coinKarar(coin, karar) {
+    const bad = msg => ({ ok: false, msg });
+    if (typeof coin !== 'string' || !COIN.test(coin)) return bad('Coin adı tanınmıyor.');
+    const yaz = list => { try { this.yazOnay(list.map(c => c + '/' + this.para)); return true; } catch (e) { return false; } };
+    if (karar === 'onayla') {
+      const a = this.goz ? this.goz.dis(this.now()).aday : null;
+      if (!a || a.coin !== coin) return bad('Bu coin şu an aday değil.');
+      if (this.onayli.includes(coin)) return bad('Bu coin zaten listede.');
+      if (this.onayli.length >= ONAY_MAX) return bad('Onayla eklenen coin sayısı sınırda.');
+      if (!yaz([...this.onayli, coin])) return bad('Coin dosyaya yazılamadı.');
+      this.onayli.push(coin); if (this.goz.atla) this.goz.atla(coin);
+      this.not(coin + ' coinini listeye eklediniz. Freqtrade coini bir dakika içinde okur. Alım hemen yapılmaz.', 'Siz');
+    } else if (karar === 'reddet') {
+      this.atlanan[coin] = this.now(); if (this.goz && this.goz.atla) this.goz.atla(coin);
+      this.not(coin + ' adayını reddettiniz. Nöbetçi bu coini 30 gün önermez.', 'Siz');
+    } else if (karar === 'cikar') {
+      if (!this.onayli.includes(coin)) return bad('Bu coin onayla eklenen coinlerde yok.');
+      const kalan = this.onayli.filter(c => c !== coin);
+      if (!yaz(kalan)) return bad('Coin dosyadan silinemedi.');
+      this.onayli = kalan;
+      this.not(coin + ' coinini listeden çıkardınız. Açık işlem varsa Freqtrade o işlemi izlemeye devam eder.', 'Siz');
+    } else return bad('Bu karar tanınmıyor.');
+    this.kirli = true; this.sakla();
+    return { ok: true };
   }
 
   /* Dış gözün özeti. Cüzdandan yalnız izlenen coinler geçer. Hesaptaki öbür varlıklar panele gitmez. */
@@ -82,6 +122,7 @@ export class Nobetci {
       const stake = (snap.balance && snap.balance.stake) || (snap.config && snap.config.stake_currency) || 'USDT';
       const pairs = [...new Set([...((snap.whitelist && snap.whitelist.whitelist) || []), ...(Array.isArray(snap.status) ? snap.status.map(t => t && t.pair) : [])].filter(p => typeof p === 'string'))];
       this.izlenen = new Set([stake, ...pairs.map(p => p.split('/')[0])]);
+      if (/^[A-Z0-9]{2,10}$/.test(stake) && stake !== this.para) { this.para = stake; this.kirli = true; }
       if (this.goz.izle) this.goz.izle(pairs);
       snap.dis = this.disAl(snap.at);
     }
@@ -131,7 +172,7 @@ export class Nobetci {
     };
     for (const c of plan.calls) {
       // Nöbetçi alım açma ve kilit açma isteği göndermez. Plan böyle bir iş taşırsa o iş atlanır.
-      if (c.path === '/start' || c.method === 'DELETE' || c.path === '/forceenter') { results.push({ label: c.label, state: 'refused', detail: 'Nöbetçi bu işi yapmaz.' }); continue; }
+      if (c.path === '/start' || c.method === 'DELETE' || c.path === '/forceenter' || c.side) { results.push({ label: c.label, state: 'refused', detail: 'Nöbetçi bu işi yapmaz.' }); continue; }
       let err = null; try { await send(c); } catch (e) { err = e; }
       const refused = err && err.kind === 'http' && err.status >= 400 && err.status < 500;
       results.push({ label: c.label, state: !err ? 'ok' : refused ? 'refused' : 'unknown', detail: err ? err.detail || '' : '' });

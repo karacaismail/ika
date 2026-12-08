@@ -131,6 +131,30 @@ Anahtar için kurallar şunlardır:
 - K06 eksiği üç dakika bekler. Çünkü borsa koruyucu satışı yapınca Freqtrade bunu biraz sonra görür.
 - K07 bir dakikadan yeni satışa bakmaz. Nöbetçi açılmadan önceki satışlara da bakmaz.
 
+### Yeni coin adayı
+
+K14 kuralı için dış göz 6 saatte bir aday arar. Aday şu koşulları sağlayan coindir:
+
+1. Coin Binance'te USDT ile işlem görür ve işleme açıktır.
+2. Coin listenizde yoktur ve Binance coini çıkarmayacaktır.
+3. Coin dolara sabitlenen bir coin değildir.
+4. Alış ile satış farkı yüzde 0,15'ten azdır.
+5. Coin en az 365 gündür Binance'tedir.
+
+Bu koşulları sağlayanlar içinden son 24 saatte en çok işlem gören coin aday olur.
+Bu seçim bir yatırım tavsiyesi değildir. Seçim yalnız kuralın koşullarını uygular.
+
+Nöbetçi adayı kendi başına eklemez. Sıra şöyledir:
+
+1. Nöbetçi adayı bulur. Panel "Kararlar" bölümünde bir kart açar.
+2. Hesap sahibi "Onayla" ya da "Reddet" der.
+3. Onayda nöbetçi coini `user_data/ika-onay/coinler.json` dosyasına yazar.
+4. Freqtrade bu dosyayı dakikada bir okur ve coini listesine ekler. Alım hemen yapılmaz.
+5. Rette nöbetçi o coini 30 gün önermez.
+
+Nöbetçi yalnız o an önerdiği coini ekler. Başka bir coin için gelen onayı reddeder.
+Onayla eklenen coin "Bağlantı" sayfasındaki düğmeyle listeden çıkar.
+
 Dış gözün sınırları şunlardır:
 
 - Duyuru listesi resmî bir API değildir. Binance adresi değiştirirse nöbetçi duyuruyu okuyamaz. Panel o zaman "Nöbetçi duyuruyu okuyamadı." yazar.

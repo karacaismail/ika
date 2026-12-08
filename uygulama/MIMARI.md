@@ -290,6 +290,9 @@ Nöbetçi, kuralları sunucuda 7/24 çalıştırır. Kod `nobetci/` klasöründe
 - `applyLive` koruyucu satışla kapanan işlemi `s.stopExits` alanına yazar. `detectEvents` yeni kapanan işlemden `BAD_FILL` olayını üretir.
 - Borsa anahtarı varsa `goz.js` hesabı da okur: anahtarın durumu, cüzdan ve son satışlar. İmzalı istek yalnız `GET` olur ve yalnız iki adrese gider.
 - `applyLive` bu bilgiden `KEY_ERROR`, `BALANCE_DIFF` ve `EXTERNAL_TRADE` olayının verisini kurar. Sanal modda bu veri kullanılmaz.
+- `goz.js` yeni coin adayını da arar. `detectEvents` adaydan `NEW_COIN` olayını üretir. K14 yalnız sorar.
+- Kararınız `PUT /ika/coin` isteğiyle nöbetçiye gider. Plandaki `side` alanı isteğin nöbetçiye gittiğini söyler.
+- Nöbetçi onaylı coini bir dosyaya yazar. Freqtrade dosyayı `RemotePairList` ile okur.
 - Panel `dis` alanını nöbetçinin `/ika/durum` yanıtından alır. Üç dakikadan eski bilgi kullanılmaz.
 - `domain/nobet.js` panel ile nöbetçinin ortak parçasıdır. Paketi kurar ve paketin imzasını hesaplar.
 - Panel tarafı `features/baglanti` içindeki `nobet` işlevidir. İstek `FreqtradeClient.side` ile gider.

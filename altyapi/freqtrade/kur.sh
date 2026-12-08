@@ -14,6 +14,12 @@ install -o 1000 -g 1000 -m 640 "$SRC/IkaStrateji.py" "$SRC/ika_koruma.py" "$SRC/
 # Nöbetçi derlenmiş tek dosyadır. Dosyayı "sh derle.sh" üretir.
 install -d -m 755 "$KOK/nobetci"
 install -d -o 1000 -g 1000 -m 700 "$KOK/nobetci-veri"
+# Hesap sahibinin onayladığı coinler bu dosyada durur. Freqtrade dosyayı dakikada bir okur. Dosyaya yalnız nöbetçi yazar.
+install -d -o 1000 -g 1000 -m 750 "$KOK/user_data/ika-onay"
+if [ ! -s "$KOK/user_data/ika-onay/coinler.json" ]; then
+  echo '{"pairs":[],"refresh_period":60}' > "$KOK/user_data/ika-onay/coinler.json"
+  chown 1000:1000 "$KOK/user_data/ika-onay/coinler.json"; chmod 644 "$KOK/user_data/ika-onay/coinler.json"
+fi
 install -m 644 "$SRC/ika-nobetci.mjs" "$KOK/nobetci/ika-nobetci.mjs"
 if [ ! -s "$KOK/.env" ]; then
   umask 077

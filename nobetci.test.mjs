@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { Nobetci, imza } from './nobetci/cekirdek.js';
-import { Goz, delistOku, usdtOku } from './nobetci/goz.js';
+import { Goz, delistOku, usdtOku, adaySirala } from './nobetci/goz.js';
 import { createHmac } from 'node:crypto';
 const require = createRequire(import.meta.url);
 require('./engine.js');
@@ -224,6 +224,8 @@ function binance(st) {
   return async (url, opt = {}) => {
     const u = new URL(url);
     if (u.hostname !== 'api.binance.com' || u.pathname === '/api/v3/ping') return temel(url);
+    // Herkese açık okumalar ayrı tutulur. Bu isteklerde anahtar olmamalıdır.
+    if (!['/api/v3/account', '/api/v3/myTrades'].includes(u.pathname)) { (st.acik = st.acik || []).push((opt.headers || {})['x-mbx-apikey']); return { ok: false, status: 404, json: async () => ({}) }; }
     (st.istek = st.istek || []).push({ method: opt.method || 'GET', path: u.pathname, key: (opt.headers || {})['x-mbx-apikey'], query: u.search.slice(1) });
     const json = (j, status = 200) => ({ ok: status < 400, status, json: async () => j });
     if (u.pathname === '/api/v3/account') return st.hesap.code ? json(st.hesap, st.hesap.http || 401) : json(st.hesap);
@@ -254,6 +256,7 @@ test('göz: anahtarla cüzdanı okur, isteği imzalar ve yalnız okuma isteği g
     assert.equal(r.query.slice(i + 11), createHmac('sha256', 'gizli-deger').update(govde).digest('hex'));
     assert.match(govde, /timestamp=\d+/);
   }
+  assert.ok(st.acik.length > 0); assert.ok(st.acik.every(k => k === undefined), 'herkese açık istekte anahtar gitmez');
   // Gizli değer ve anahtar özet bilgide yer almaz.
   assert.equal(JSON.stringify(d).includes('gizli-deger'), false); assert.equal(JSON.stringify(d).includes('AAAA'), false);
 });
@@ -285,6 +288,87 @@ test('nöbetçi: cüzdandan yalnız izlenen coinleri panele verir', async () => 
   assert.deepEqual(Object.keys(n.durum().dis.wallet).sort(), ['BTC', 'USDT']);
 });
 
+const T24 = (symbol, vol, bid, ask) => ({ symbol, quoteVolume: String(vol), bidPrice: String(bid), askPrice: String(ask) });
+const TICK = [T24('USDCUSDT', 9e9, 1, 1.0001), T24('BTCUSDT', 8e9, 100000, 100001), T24('SOLUSDT', 5e8, 200, 200.02), T24('NEWUSDT', 4e8, 1, 1.0001), T24('PEPEUSDT', 3e8, 1, 1.01),
+  T24('XRPUSDT', 2e8, 2, 2.0002), T24('ETHBTC', 9e9, 0.03, 0.0301), T24('BTCUPUSDT', 9e8, 5, 5.001), T24('GLMRUSDT', 9e8, 1, 1.0001)];
+
+test('aday: sıralama sabit coini, listedeki coini, çıkarılacak coini ve geniş farklı coini eler', () => {
+  const list = adaySirala(TICK, { para: 'USDT', haric: new Set(['BTC', 'GLMR']) });
+  assert.deepEqual(list.map(x => x.coin), ['SOL', 'NEW', 'XRP']);
+  assert.equal(list[0].spreadPct, 0.01);
+  assert.deepEqual(adaySirala(null, { para: 'USDT', haric: new Set() }), []);
+});
+
+/* Sahte Binance: fiyat listesi, coinin ilk günü ve işlem durumu. */
+function borsa(st) {
+  const temel = kaynak(st);
+  return async url => {
+    const u = new URL(url), json = (j, status = 200) => ({ ok: status < 400, status, json: async () => j });
+    if (u.pathname === '/api/v3/ticker/24hr') return json(TICK);
+    if (u.pathname === '/api/v3/klines') return json([[st.ilk[u.searchParams.get('symbol')] || GUN]]);
+    if (u.pathname === '/api/v3/exchangeInfo') return json({ symbols: [{ symbol: u.searchParams.get('symbol'), status: (st.durum || {})[u.searchParams.get('symbol')] || 'TRADING', isSpotTradingAllowed: true }] });
+    return temel(url);
+  };
+}
+const YIL = 365 * 86400000;
+
+test('aday: göz en çok işlem gören, bir yıldan eski ve işleme açık coini seçer', async () => {
+  let now = GUN; const st = { usdt: 1, titles: ['Binance Will Delist GLMR on 2026-12-22'], ilk: { SOLUSDT: GUN - 5 * YIL, NEWUSDT: GUN - 30 * 86400000, XRPUSDT: GUN - 6 * YIL }, durum: { SOLUSDT: 'BREAK' } };
+  const g = new Goz({ fetchFn: borsa(st), now: () => now });
+  g.izle(['BTC/USDT']); await g.tazele();
+  // SOL işleme kapalı, NEW bir yıldan genç. Aday XRP olur.
+  assert.deepEqual(g.dis().aday, { coin: 'XRP', ageDays: 6 * 365, spreadPct: 0.01 });
+  // Atlanan coin yeniden önerilmez.
+  g.atla('XRP'); assert.equal(g.dis().aday, null);
+  st.durum = {}; now += 7 * 3600000; await g.tazele();
+  assert.equal(g.dis().aday.coin, 'SOL');
+});
+
+const ADAYLI = () => ({ at: 0, exchUp: true, exchDownMin: 0, usdt: 1, delist: [], aday: { coin: 'SOL', ageDays: 1900, spreadPct: 0.02 } });
+function adayKur(more = {}) {
+  const dis = ADAYLI(), dosya = { onay: null, atla: [] };
+  const st = sahte(), n = kur(st, { goz: { izle() {}, atla: c => { dosya.atla.push(c); if (dis.aday && dis.aday.coin === c) dis.aday = null; }, dis: now => ({ ...dis, at: now }) }, yazOnay: p => { dosya.onay = p; }, ...more });
+  return { st, n, dis, dosya };
+}
+
+test('aday: nöbetçi adayı kendisi eklemez, yalnız kararınızı bekler', async () => {
+  const { st, n, dosya } = adayKur();
+  await n.tur(); await n.tur();
+  assert.deepEqual(st.sent, []); assert.equal(dosya.onay, null);
+  assert.equal(n.durum().dis.aday.coin, 'SOL'); assert.deepEqual(n.durum().onayli, []);
+});
+
+test('aday: onay coini dosyaya yazar, yalnız önerilen coin onaylanır', async () => {
+  const { n, dosya } = adayKur();
+  await n.tur();
+  assert.equal(n.coinKarar('DOGE', 'onayla').ok, false, 'önerilmeyen coin eklenmez');
+  assert.equal(n.coinKarar('SOL', 'baska').ok, false);
+  assert.equal(dosya.onay, null);
+  const r = n.coinKarar('SOL', 'onayla');
+  assert.equal(r.ok, true); assert.deepEqual(dosya.onay, ['SOL/USDT']); assert.deepEqual(n.durum().onayli, ['SOL']);
+  assert.deepEqual(dosya.atla, ['SOL']);
+  assert.equal(n.coinKarar('SOL', 'onayla').ok, false, 'aynı coin iki kez eklenmez');
+  // Çıkarma coini dosyadan siler.
+  assert.equal(n.coinKarar('SOL', 'cikar').ok, true); assert.deepEqual(dosya.onay, []);
+  assert.equal(n.coinKarar('SOL', 'cikar').ok, false);
+});
+
+test('aday: ret adayı atlar ve kayıt yeniden açılınca da hatırlanır', async () => {
+  let disk = null; const { n, dosya } = adayKur({ yaz: j => { disk = j; } });
+  await n.tur();
+  assert.equal(n.coinKarar('SOL', 'reddet').ok, true);
+  assert.equal(dosya.onay, null); assert.deepEqual(dosya.atla, ['SOL']);
+  const iki = adayKur({ oku: () => disk });
+  assert.deepEqual(iki.dosya.atla, ['SOL']);
+});
+
+test('aday: onaylı coinler kayıt yeniden açılınca korunur ve dosya yeniden yazılır', async () => {
+  let disk = null; const bir = adayKur({ yaz: j => { disk = j; } });
+  await bir.n.tur(); bir.n.coinKarar('SOL', 'onayla');
+  const iki = adayKur({ oku: () => disk });
+  assert.deepEqual(iki.n.durum().onayli, ['SOL']); assert.deepEqual(iki.dosya.onay, ['SOL/USDT']);
+});
+
 test('nöbetçi sunucusu: anahtarsız ya da yanlış anahtarlı isteği reddeder', async t => {
   const { base } = await sunucu(t);
   assert.equal((await fetch(base + '/durum')).status, 401);
@@ -312,6 +396,16 @@ test('nöbetçi sunucusu: kaydı alır, bozuk kaydı reddeder', async t => {
   assert.equal((await iste('/kayit', { method: 'PUT', body: '{bozuk' })).status, 400);
   assert.equal((await iste('/kayit', { method: 'PUT', body: JSON.stringify(paket({ dayLoss: 99 })) })).status, 400);
   assert.equal(n.s.params.dayLoss, 5);
+});
+
+test('nöbetçi sunucusu: coin kararını alır, tanımadığı kararı reddeder', async t => {
+  const { iste, n } = await sunucu(t);
+  const gelen = []; n.coinKarar = (coin, karar) => { gelen.push([coin, karar]); return karar === 'onayla' ? { ok: true } : { ok: false, msg: 'Olmaz.' }; };
+  assert.equal((await iste('/coin', { method: 'PUT', body: JSON.stringify({ coin: 'SOL', karar: 'onayla' }) })).status, 200);
+  const r = await iste('/ika/coin', { method: 'PUT', body: JSON.stringify({ coin: 'SOL', karar: 'reddet' }) });
+  assert.equal(r.status, 400); assert.equal((await r.json()).error, 'Olmaz.');
+  assert.equal((await iste('/coin', { method: 'PUT', body: '{bozuk' })).status, 400);
+  assert.deepEqual(gelen, [['SOL', 'onayla'], ['SOL', 'reddet']]);
 });
 
 test('nöbetçi sunucusu: başka sitenin tarayıcı isteğine izin vermez', async t => {

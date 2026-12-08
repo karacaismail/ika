@@ -381,8 +381,9 @@ const RULES = [
     tree: ALL(F('coinCount', 'lt', P('maxCoins')), F('newCoinRoom', 'gte', 0), F('ageDays', 'gte', 365), F('spreadPct', 'lte', 0.15)),
     action: 'Raporu hazırlar ve onayınızı ister. Onay gelirse coin listeye girer.', safe: 'Öneri reddedilir.',
     run(s, x) {
-      ask(s, 'K14', 'Cardano (ADA) portföye eklensin mi?', 'Coin ' + nf(x.facts.ageDays) + ' gündür Binance\'te. Alış ve satış farkı yüzde ' + nf(x.facts.spreadPct) + '. Onaylarsanız üst sınır yüzde ' + nf(s.params.newCoinCap) + ' olur. Onay hemen alım yapmaz.',
-        [{ label: 'Onayla', act: 'add_coin', risk: true }, { label: 'Reddet', act: 'noop' }]);
+      // Canlıda aday nöbetçiden gelir ve olay coinin adını taşır. Örnekte aday Cardano'dur.
+      ask(s, 'K14', (x.facts.coin ? x.facts.coin : 'Cardano (ADA)') + ' portföye eklensin mi?', 'Coin ' + nf(x.facts.ageDays) + ' gündür Binance\'te. Alış ve satış farkı yüzde ' + nf(x.facts.spreadPct) + '. Onaylarsanız üst sınır yüzde ' + nf(s.params.newCoinCap) + ' olur. Onay hemen alım yapmaz.',
+        [{ label: 'Onayla', act: 'add_coin', risk: true }, { label: 'Reddet', act: 'noop' }], x.facts.coin ? { coin: x.facts.coin } : {});
       return 'IKA size yeni coin önerdi.';
     } },
   { id: 'K15', name: 'Ayar ya da kural değişikliği', level: 3, prio: 5, locked: true, events: ['CONFIG_CHANGE'],
@@ -799,9 +800,11 @@ function resolve(s, item, opt, byTimeout) {
       log(s, item.ruleId, 'Yeni alımlar yeniden açıldı: "/start".', who); break;
     case 'key_alarm': s.health.key = 'bad'; log(s, item.ruleId, 'Anahtar çalınmış olabilir. Anahtarı Binance\'ten silin ve yenisini oluşturun.', who); break;
     case 'unlock': { const c = findCoin(s, item.coin); unlockCoin(c, item.ruleId); c.why = 'Alım izni yeniden açıldı. IKA uygun koşulu bekliyor.'; log(s, item.ruleId, c.id + ' kilidi açıldı: "/locks/delete".', who); break; }
-    case 'add_coin':
-      if (!findCoin(s, 'ADA')) s.coins.push({ id: 'ADA', name: 'Cardano', value: 0, cap: s.params.newCoinCap, lock: false, out: false, trade: null, why: 'Yeni onaylandı. IKA alım koşulunu bekliyor.' });
-      s.pv++; log(s, item.ruleId, 'Cardano listeye eklendi. Üst sınır yüzde ' + nf(s.params.newCoinCap) + '. Henüz alım yapılmadı.', who); break;
+    case 'add_coin': {
+      const id = item.coin || 'ADA', name = item.coin || 'Cardano';
+      if (!findCoin(s, id)) s.coins.push({ id, name, value: 0, cap: s.params.newCoinCap, lock: false, out: false, trade: null, why: 'Yeni onaylandı. IKA alım koşulunu bekliyor.' });
+      s.pv++; log(s, item.ruleId, name + ' listeye eklendi. Üst sınır yüzde ' + nf(s.params.newCoinCap) + '. Henüz alım yapılmadı.', who); break;
+    }
     case 'resume_halt': {
       // Motoru siz durdurduysanız kayıp sayılmaz. Tepe değeri ve öteki durdurma nedenleri korunur.
       const userStop = s.stops.some(x => x.key === 'user-engine') && !s.stops.some(x => x.src === 'loss');

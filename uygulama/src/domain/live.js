@@ -12,7 +12,7 @@ export const LIVE_ALLOWED = new Set(['sell', 'acil', 'acil-pick', 'filter', 'his
   // Sınır ve ayar panelin kendi kaydıdır. Bu düğmeler pencere açar ya da formu değiştirir.
   // Kural panelin kendi kaydıdır. Düzenleme düğmeleri pencere açar. Kaydı motor "liveRule" yoluna verir.
   'rule-dialog', 'edit-visual', 'rule-copy', 'cs-open', 'cs-pick', 'r-op', 'r-neg', 'r-bool', 'r-add-leaf', 'r-add-group', 'r-del', 'r-level', 'r-act', 'r-enabled', 'r-save', 'r-remove',
-  'rule-level', 'rule-level-clear', 'durum-odak', 'raise', 'focus-param', 'defaults', 'draft-reset', 'draft-review', 'draft-save', 'yedek-al', 'yedek-yukle', 'yedek-onay', 'nobet-gonder']);
+  'rule-level', 'rule-level-clear', 'durum-odak', 'raise', 'focus-param', 'defaults', 'draft-reset', 'draft-review', 'draft-save', 'yedek-al', 'yedek-yukle', 'yedek-onay', 'nobet-gonder', 'nobet-coin-cikar']);
 export const liveBlocked = (model, act) => !!model.live && !LIVE_ALLOWED.has(act);
 /* Canlı bağlantıda Freqtrade'e komut gönderen işler. Bu işler örnek veriyi değiştirmez. */
 export const LIVE_COMMANDS = new Set(['karar', 'canli-onay', 'sell-go', 'acil-ok', 'acil-do', 'acil-go', 'lock', 'unlock', 'resume', 'lower', 'lower-go', 'raise-go', 'kara-al', 'kara-cikar', 'ayar-okut']);
@@ -105,6 +105,9 @@ export function applyLive(E, s, snap) {
   s.ext = dis ? { exchUp: typeof dis.exchUp === 'boolean' ? dis.exchUp : null, exchDownMin: dis.exchUp === false && num(dis.exchDownMin) ? dis.exchDownMin : 0,
     usdt: num(dis.usdt) && dis.usdt > 0 ? dis.usdt : null, delist: Array.isArray(dis.delist) ? dis.delist.filter(x => typeof x === 'string' && /^[A-Z0-9]{2,15}$/.test(x)) : null } : null;
   if (s.ext && s.ext.usdt != null) s.usdtPrice = s.ext.usdt;
+  // Yeni coin adayı. Nöbetçi adayı Binance'in herkese açık verisinden bulur.
+  const ad = dis && dis.aday && typeof dis.aday === 'object' ? dis.aday : null;
+  if (s.ext) s.ext.aday = ad && typeof ad.coin === 'string' && /^[A-Z0-9]{2,15}$/.test(ad.coin) && num(ad.ageDays) && num(ad.spreadPct) ? { coin: ad.coin, ageDays: ad.ageDays, spreadPct: ad.spreadPct } : null;
   // Anahtarlı bilgiler yalnız gerçek parada kullanılır. Sanal modda Freqtrade'in işlemleri borsada yoktur.
   const real = !!dis && config.dry_run === false;
   const keyOk = real && typeof dis.keyOk === 'boolean' ? dis.keyOk : null;

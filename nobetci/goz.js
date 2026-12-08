@@ -16,8 +16,13 @@ const ADRES = {
   delist: 'https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&catalogId=161&pageNo=1&pageSize=20',
 };
 // Her kaynağın okuma aralığı ve bilginin en uzun ömrü.
-const ARALIK = { ping: 30000, usdt: 60000, delist: 900000, hesap: 60000, islem: 120000 };
-const OMUR = { usdt: 300000, delist: 6 * 3600000, hesap: 300000, islem: 600000 };
+const ARALIK = { ping: 30000, usdt: 60000, delist: 900000, hesap: 60000, islem: 120000, aday: 6 * 3600000 };
+const OMUR = { usdt: 300000, delist: 6 * 3600000, hesap: 300000, islem: 600000, aday: 12 * 3600000 };
+const BINANCE = 'https://api.binance.com/api/v3';
+// Aday olamayan varlıklar: dolara ya da başka paraya sabitlenen coinler ve başka coini saran coinler.
+const SABIT = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'BUSD', 'USD1', 'RLUSD', 'XUSD', 'BFUSD', 'USDE', 'PYUSD', 'EUR', 'EURI', 'AEUR', 'GBP', 'TRY', 'BRL', 'WBTC', 'WBETH', 'BNSOL']);
+// K14 kuralının iki sabit koşulu: coin en az bir yıldır borsada olmalı ve alış ile satış farkı dar olmalı.
+const YAS_GUN = 365, FARK_MAX = 0.15, ADAY_DENE = 8;
 // Gözün anahtarla okuyabildiği adresler. Bu listenin dışındaki adrese imzalı istek gitmez.
 const HESAP_ADRES = 'https://api.binance.com', IMZALI = new Set(['/api/v3/account', '/api/v3/myTrades']);
 // Binance bu kodlarla anahtarı reddeder: anahtar biçimi bozuk, anahtar ya da yetki geçersiz, anahtar kimliği geçersiz.
@@ -42,6 +47,22 @@ export function delistOku(json, now) {
   }
   return [...out].sort();
 }
+/* Fiyat listesinden aday sırası çıkar. Sıra 24 saatlik işlem tutarına göredir. En çok işlem gören coin başta durur.
+   "haric" listedeki, çıkarılacak ve daha önce atlanan coinlerdir. Bu sıra bir tavsiye değildir. Yalnız kuralın koşullarını uygular. */
+export function adaySirala(tickers, { para = 'USDT', haric = new Set() } = {}) {
+  if (!Array.isArray(tickers)) return [];
+  const out = [];
+  for (const t of tickers) {
+    if (!t || typeof t.symbol !== 'string' || !t.symbol.endsWith(para)) continue;
+    const coin = t.symbol.slice(0, -para.length), bid = Number(t.bidPrice), ask = Number(t.askPrice), vol = Number(t.quoteVolume);
+    if (!/^[A-Z0-9]{2,15}$/.test(coin) || SABIT.has(coin) || /(UP|DOWN|BULL|BEAR)$/.test(coin) || haric.has(coin)) continue;
+    if (!(bid > 0) || !(ask >= bid) || !(vol > 0)) continue;
+    const spreadPct = Math.round((ask - bid) / ((ask + bid) / 2) * 10000) / 100;
+    if (spreadPct > FARK_MAX) continue;
+    out.push({ coin, vol, spreadPct });
+  }
+  return out.sort((a, b) => b.vol - a.vol).slice(0, ADAY_DENE);
+}
 /* Kraken yanıtından USDT'nin dolar fiyatını çıkarır. Fiyat alış ile satışın ortasıdır. */
 export function usdtOku(json) {
   const r = json && json.result && typeof json.result === 'object' ? Object.values(json.result)[0] : null;
@@ -52,9 +73,10 @@ export function usdtOku(json) {
 
 export class Goz {
   constructor({ fetchFn = globalThis.fetch, now = () => Date.now(), anahtar = '', gizli = '' } = {}) {
-    this.fetchFn = fetchFn; this.now = now; this.son = { ping: 0, usdt: 0, delist: 0, hesap: 0, islem: 0 };
+    this.fetchFn = fetchFn; this.now = now; this.son = { ping: 0, usdt: 0, delist: 0, hesap: 0, islem: 0, aday: 0 };
     // Anahtar yalnız bu nesnede durur. Özet bilgiye ve kayda girmez.
     this.anahtar = anahtar && gizli ? anahtar : ''; this.gizli = this.anahtar ? gizli : '';
+    this.aday = null; this.adayAt = 0; this.atlanan = new Set();
     this.acilis = now(); this.ciftler = []; this.keyOk = null; this.wallet = null; this.walletAt = 0; this.fills = null; this.fillsAt = 0;
     this.exchUp = null; this.downSince = null; this.usdt = null; this.usdtAt = 0; this.delist = null; this.delistAt = 0; this.surer = false;
   }
@@ -65,6 +87,28 @@ export class Goz {
   }
   /* Nöbetçi izlenen işlem çiftlerini verir. Göz satışları yalnız bu çiftlerde arar. Örnek: "BTC/USDT". */
   izle(pairs) { this.ciftler = (Array.isArray(pairs) ? pairs : []).filter(p => typeof p === 'string' && /^[A-Z0-9]{2,15}\/[A-Z0-9]{2,10}$/.test(p)).slice(0, 30); }
+  /* Atlanan coin yeniden önerilmez. Onaylanan ve reddedilen coin atlanır. */
+  atla(coin) { this.atlanan.add(coin); if (this.aday && this.aday.coin === coin) this.aday = null; }
+  /* Yeni coin adayı aranır. Aday en çok işlem gören, işleme açık ve en az bir yıllık coindir. Bu bilgi herkese açıktır. */
+  async adayOku(now) {
+    const para = this.ciftler.length ? this.ciftler[0].split('/')[1] : 'USDT';
+    const j = async url => { const r = await this.al(url); return r.ok ? r.json() : null; };
+    const haric = new Set([...this.ciftler.map(p => p.split('/')[0]), ...(this.delist || []), ...this.atlanan]);
+    // Çıkarma duyurusu okunamadıysa aday aranmaz. Çıkarılacak coin önerilmemelidir.
+    if (!this.delist) return;
+    const list = adaySirala(await j(BINANCE + '/ticker/24hr'), { para, haric });
+    let bulunan = null;
+    for (const x of list) {
+      const info = await j(BINANCE + '/exchangeInfo?symbol=' + x.coin + para), sym = info && Array.isArray(info.symbols) ? info.symbols[0] : null;
+      if (!sym || sym.status !== 'TRADING' || sym.isSpotTradingAllowed === false) continue;
+      // Coinin borsadaki ilk günü. İlk günlük mum bu günü verir.
+      const k = await j(BINANCE + '/klines?symbol=' + x.coin + para + '&interval=1d&startTime=0&limit=1'), ilk = Array.isArray(k) && Array.isArray(k[0]) ? Number(k[0][0]) : NaN;
+      const ageDays = Number.isFinite(ilk) && ilk > 0 ? Math.floor((now - ilk) / GUN_MS) : 0;
+      if (ageDays < YAS_GUN) continue;
+      bulunan = { coin: x.coin, ageDays, spreadPct: x.spreadPct }; break;
+    }
+    this.aday = bulunan; this.adayAt = now;
+  }
   /* İmzalı okuma isteği. İstek hep "GET" isteğidir. */
   async imzali(yol, alanlar = {}) {
     if (!this.anahtar || !IMZALI.has(yol)) throw new Error('izin yok');
@@ -123,6 +167,8 @@ export class Goz {
         this.anahtar && is('hesap') && this.hesapOku(now).catch(() => { this.keyOk = null; }),
         this.anahtar && is('islem') && this.islemOku(now).catch(() => {}),
       ]);
+      // Aday arama çıkarma duyurusunu kullanır. Bu yüzden öbür okumalardan sonra çalışır.
+      if (is('aday')) await this.adayOku(now).catch(() => {});
     } finally { this.surer = false; }
   }
   /* Nöbetçinin ve panelin kullandığı özet. Eskiyen bilgi boş döner. */
@@ -131,6 +177,8 @@ export class Goz {
       usdt: this.usdt != null && now - this.usdtAt <= OMUR.usdt ? this.usdt : null, delist: this.delist && now - this.delistAt <= OMUR.delist ? this.delist : null,
       // Anahtarlı bilgiler. Anahtar yoksa hepsi boştur.
       keyOk: this.anahtar ? this.keyOk : null, wallet: this.wallet && now - this.walletAt <= OMUR.hesap ? { ...this.wallet } : null, walletAt: this.wallet ? this.walletAt : 0,
-      fills: this.fills && now - this.fillsAt <= OMUR.islem ? this.fills.filter(f => f.time > now - GUN_MS) : null };
+      fills: this.fills && now - this.fillsAt <= OMUR.islem ? this.fills.filter(f => f.time > now - GUN_MS) : null,
+      // Yeni coin adayı. Aday yoksa ya da bilgi eskidiyse boştur.
+      aday: this.aday && now - this.adayAt <= OMUR.aday ? { ...this.aday } : null };
   }
 }

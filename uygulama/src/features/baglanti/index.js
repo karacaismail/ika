@@ -27,17 +27,20 @@ function gozRows(g) {
     ['Binance\'in çıkaracağı coinler', !Array.isArray(g.delist) ? 'Nöbetçi duyuruyu okuyamadı.' : g.delist.length ? g.delist.join(', ') : 'Duyuru yok.'],
     // Anahtar yalnız gerçek parada vardır. Nöbetçi anahtarla yalnız okuma yapar.
     ['Borsa anahtarı', g.keyOk == null ? 'Nöbetçi anahtarı ölçmedi. Sanal modda anahtar yoktur.' : g.keyOk ? 'Anahtar çalışıyor.' : 'Anahtar çalışmıyor.'],
-    ['Borsa cüzdanı', g.wallet && typeof g.wallet === 'object' ? 'Nöbetçi cüzdanı okudu.' : 'Nöbetçi cüzdanı okumadı.']];
+    ['Borsa cüzdanı', g.wallet && typeof g.wallet === 'object' ? 'Nöbetçi cüzdanı okudu.' : 'Nöbetçi cüzdanı okumadı.'],
+    ['Yeni coin adayı', g.aday && typeof g.aday.coin === 'string' ? g.aday.coin + '. Kararınız "Kararlar" bölümünde bekler.' : 'Şu an aday yok.']];
 }
 /* Nöbetçi bölümü. Nöbetçi sunucuda 7/24 çalışır. Bölüm nöbetçinin durumunu ve son işlerini gösterir. */
 function nobetView(f) {
   const nb = f.nb, d = nb.d;
   if (nb.var !== true || !d) return ui.Section({ id: 'bg5', title: '7/24 nöbetçi', body: html`<p>${nb.var === null ? 'Panel nöbetçiyi arıyor.' : 'Panel sunucuda nöbetçi bulamadı. Kurallar yalnız bu panel açıkken çalışır.'}</p>` });
   const ayni = d.imza === nb.imza, rows = Array.isArray(d.kayit) ? d.kayit.slice(0, 8) : [];
+  const onayli = Array.isArray(d.onayli) ? d.onayli.filter(c => typeof c === 'string' && /^[A-Z0-9]{2,15}$/.test(c)) : [];
   return ui.Section({ id: 'bg5', title: '7/24 nöbetçi', body: html`<p>Nöbetçi sunucuda çalışır. Nöbetçi kuralları panel kapalıyken de çalıştırır.</p><p>Nöbetçi kuralın satışını size sormadan gönderir. Nöbetçi alım açmaz.</p>
 ${ui.FactList({ items: [['Durum', d.okuma === 'ok' ? 'Nöbetçi çalışıyor ve Freqtrade\'i okuyor.' : 'Nöbetçi çalışıyor ama Freqtrade\'i okuyamıyor.'], ['Son okuma', d.sonOkuma ? zaman(d.sonOkuma) : 'Henüz okuma yok'],
     ['Kurallar', ayni ? 'Nöbetçideki kurallar bu tarayıcıdaki kurallarla aynı.' : 'Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı.'], ['Bekleyen karar', String(d.bekleyen || 0)], ...gozRows(d.dis)] })}
 ${ayni ? '' : html`<p class="small soft">Başka bir cihazdan kural göndermiş olabilirsiniz. Düğmeye basarsanız nöbetçi bu tarayıcıdaki kuralları kullanır.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Bu tarayıcıdaki kuralları nöbetçiye gönder', act: 'nobet-gonder' })] })}`}
+${onayli.length ? html`<h3>Onayınızla eklenen coinler</h3><p class="small soft">Bu coinleri siz onayladınız. Düğme coini Freqtrade'in listesinden çıkarır. Açık işlem varsa Freqtrade o işlemi izlemeye devam eder.</p>${ui.ButtonRow({ items: onayli.map(c => ui.Button({ label: c + ' coinini listeden çıkar', act: 'nobet-coin-cikar', arg: c })) })}` : ''}
 ${rows.length ? html`<h3>Nöbetçinin son kayıtları</h3><ul class="t-list">${rows.map(x => html`<li>${zaman(x.at)}. ${x.who}: ${x.text}</li>`)}</ul>` : html`<p class="small soft">Nöbetçi henüz bir kayıt yazmadı.</p>`}` });
 }
 // Ekranı değiştiren alanlar. "ftLast" her okumada değişir, bu yüzden sayılmaz.
@@ -365,7 +368,7 @@ export class BaglantiFeature extends Feature {
     if (nb.busy || !model.live) return;
     const paket = nobetPaketi(ctx.E, model.s, this.client.base), im = imza(paket), now = Date.now();
     if (nb.esas === null) nb.esas = im;
-    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0]]]), eski = gor();
+    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday]]]), eski = gor();
     if (!force && !changed && now - nb.at < NOBET_MS) { nb.imza = im; return; }
     nb.busy = true; nb.at = now;
     try {
@@ -382,6 +385,8 @@ export class BaglantiFeature extends Feature {
     if (gor() !== eski) this.paint();
   }
   async send(c) {
+    // "side" isteği nöbetçiye gider. Öbür istekler Freqtrade'e gider.
+    if (c.side) return this.client.side(c.method, c.path, c.body);
     try { return await this.client.request(c.method, c.path, c.body, { timeout: c.timeout }); }
     catch (e) { if (c.alt && e.kind === 'http' && (e.status === 404 || e.status === 405)) return this.client.request(c.method, c.alt, c.body, { timeout: c.timeout }); throw e; }
   }
@@ -414,6 +419,13 @@ export class BaglantiFeature extends Feature {
       'yedek-yukle': (a, el) => { if (this.app.model.live) this.pick(el); },
       'yedek-onay': () => { this.restore(); },
       'nobet-gonder': () => { if (this.app.model.live) this.nobet(true); },
+      // Onayınızla eklenen coin listeden çıkar. Çıkarma riski azaltır. İstek nöbetçiye gider.
+      'nobet-coin-cikar': async a => {
+        if (!this.app.model.live || !/^[A-Z0-9]{2,15}$/.test(a || '')) return;
+        try { await this.client.side('PUT', '/ika/coin', { coin: a, karar: 'cikar' }); this.app.ctx.toast(a + ' listeden çıkarıldı. Freqtrade bunu bir dakika içinde okur.'); }
+        catch (e) { this.app.ctx.toast(a + ' listeden çıkarılamadı.' + (e && e.detail ? ' Neden: ' + e.detail : '')); }
+        this.nb.at = 0; this.nobet();
+      },
       // Onay düğmesi yalnız canlı bağlantıda iş yapar. İşi "command" yürütür.
       'canli-onay': (a, el, ctx) => { ctx.dialog.close(); },
       // Bu üç iş yalnız canlı bağlantıda vardır. Komutu "command" gönderir.

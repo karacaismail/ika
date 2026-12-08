@@ -4,7 +4,7 @@ import test from 'node:test'; import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { applyLive } from './uygulama/src/domain/live.js';
 import { liveView, detectEvents } from './uygulama/src/domain/live-events.js';
-import { liveReact } from './uygulama/src/domain/live-rules.js';
+import { liveReact, liveResolve } from './uygulama/src/domain/live-rules.js';
 const require = createRequire(import.meta.url);
 require('./engine.js'); require('./taslak/yardim.js');
 const E = globalThis.IkaEngine;
@@ -218,4 +218,53 @@ test('göz: Freqtrade\'in kendi satışı ve okunamayan işlem listesi K07 kural
   // Kapanan işlemler okunamadıysa panel "dışarıdan" diyemez.
   const blind = { config: REAL, trades: null };
   assert.equal(find(steps({ ...blind, dis: HESAP() }, { ...blind, dis: HESAP({ fills: [FILL(999)] }) }).evs, 'EXTERNAL_TRADE'), undefined);
+});
+
+/* K14: nöbetçi yeni bir coin adayı bulur. Kural yalnız sorar. Coini listeye onayınız ekler. */
+const ADAY = { coin: 'SOL', ageDays: 1900, spreadPct: 0.02 };
+// Canlıda her coin en büyük payla başlar. Yeni coine yer açmak için sınırlar düşük tutulur.
+function adayli(over = {}) {
+  const r = steps({ dis: DIS() }, {});
+  r.s.coins.forEach(c => { c.cap = 10; });
+  const before = liveView(r.s);
+  applyLive(E, r.s, { ...snap({ dis: { ...DIS({ aday: ADAY, ...over }), at: NOW + 15000 } }), at: NOW + 15000 });
+  return { s: r.s, evs: detectEvents(before, liveView(r.s), r.s.params) };
+}
+
+test('aday: nöbetçi aday bulunca K14 yalnız sorar, hiçbir iş göndermez', () => {
+  const { s, evs } = adayli(), ev = find(evs, 'NEW_COIN');
+  assert.equal(ev.coin, 'SOL'); assert.match(ev.text, /SOL/);
+  const out = liveReact(E, s, ev, NOW, { selfSell: true });
+  assert.equal(out.win, 'K14'); assert.equal(out.plan, null);
+  assert.equal(s.queue.length, 1); assert.equal(s.queue[0].coin, 'SOL');
+  assert.match(s.queue[0].title, /^SOL portföye eklensin mi\?$/);
+  // Aynı aday için ikinci kart açılmaz.
+  liveReact(E, s, ev, NOW); assert.equal(s.queue.length, 1);
+});
+
+test('aday: "Onayla" coini nöbetçi üzerinden listeye ekler ve coin sınırını yazar', () => {
+  const { s, evs } = adayli();
+  liveReact(E, s, find(evs, 'NEW_COIN'), NOW);
+  const q = s.queue[0], yes = liveResolve(E, s, q.id, q.options.findIndex(o => o.act === 'add_coin'), NOW);
+  assert.equal(yes.ok, true);
+  assert.deepEqual(yes.plan.calls.map(c => [c.method, c.path, c.body, c.side]), [['PUT', '/ika/coin', { coin: 'SOL', karar: 'onayla' }, true]]);
+  assert.equal(s.capMemo.SOL, s.params.newCoinCap);
+  assert.equal(s.coins.some(c => c.id === 'SOL'), false, 'coin listeye Freqtrade okuyunca girer');
+});
+
+test('aday: "Reddet" adayı nöbetçiye bildirir, coin eklenmez', () => {
+  const { s, evs } = adayli();
+  liveReact(E, s, find(evs, 'NEW_COIN'), NOW);
+  const q = s.queue[0], no = liveResolve(E, s, q.id, q.options.findIndex(o => o.act === 'noop'), NOW);
+  assert.deepEqual(no.plan.calls.map(c => [c.path, c.body]), [['/ika/coin', { coin: 'SOL', karar: 'reddet' }]]);
+  assert.equal(s.queue.length, 0);
+});
+
+test('aday: listedeki coin, genç coin ve geniş farklı coin kuralı çalıştırmaz', () => {
+  assert.equal(find(adayli({ aday: { ...ADAY, coin: 'ETH' } }).evs, 'NEW_COIN'), undefined);
+  const young = adayli({ aday: { ...ADAY, ageDays: 200 } });
+  assert.equal(liveReact(E, young.s, find(young.evs, 'NEW_COIN'), NOW).win, null);
+  const wide = adayli({ aday: { ...ADAY, spreadPct: 0.4 } });
+  assert.equal(liveReact(E, wide.s, find(wide.evs, 'NEW_COIN'), NOW).win, null);
+  assert.equal(find(adayli({ aday: { coin: 'sol!', ageDays: 900, spreadPct: 0.01 } }).evs, 'NEW_COIN'), undefined);
 });

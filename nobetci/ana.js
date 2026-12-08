@@ -11,6 +11,8 @@ const env = process.env;
 const BASE = env.IKA_FT_ADRES || 'http://freqtrade:8080';
 const KULLANICI = env.FREQTRADE__API_SERVER__USERNAME || '', PAROLA = env.FREQTRADE__API_SERVER__PASSWORD || '';
 const DOSYA = env.IKA_KAYIT || '/veri/nobetci.json';
+// Freqtrade onaylı coinleri bu dosyadan okur. Nöbetçi dosyaya yalnız sizin kararınızla yazar.
+const ONAY = env.IKA_ONAY || '/onay/coinler.json';
 const ARALIK = Math.max(2000, Number(env.IKA_ARALIK_MS) || 5000);
 const ORIGIN = env.IKA_ORIGIN || '';
 if (!KULLANICI || !PAROLA) { console.error('Freqtrade kullanıcı adı ve parolası ortamda yok.'); process.exit(1); }
@@ -28,6 +30,7 @@ const nobetci = new Nobetci({
   client: { snapshot: async now => { if (!await giris()) throw Object.assign(new Error('auth'), { kind: 'auth' }); return client.snapshot(now); }, request: (...a) => client.request(...a) },
   oku: () => { try { return fs.readFileSync(DOSYA, 'utf8'); } catch (e) { return null; } },
   yaz: j => { fs.writeFileSync(DOSYA + '.yeni', j, { mode: 0o600 }); fs.renameSync(DOSYA + '.yeni', DOSYA); },
+  yazOnay: pairs => { fs.writeFileSync(ONAY + '.yeni', JSON.stringify({ pairs, refresh_period: 60 }), { mode: 0o644 }); fs.renameSync(ONAY + '.yeni', ONAY); },
 });
 httpSunucu({ nobetci, dogrula: ftDogrula(BASE), origin: ORIGIN }).listen(Number(env.IKA_PORT) || 8081, '0.0.0.0');
 const dongu = async () => { try { await nobetci.tur(); } catch (e) { console.error('Tur hatası:', e && e.message); } setTimeout(dongu, ARALIK); };

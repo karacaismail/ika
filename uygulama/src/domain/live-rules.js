@@ -57,6 +57,11 @@ export function effectsPlan(s, fx, { risk = false, now = Date.now() } = {}) {
     const until = new Date(now + (x.hours ? x.hours * 3600000 : LOCK_DAYS * 86400000)).toISOString();
     calls.push(call(c.id + ' alımını dondurma', 'POST', '/locks', [{ pair: c.id + '/' + stake, until, side: '*', reason: x.key === 'user' ? PANEL_LOCK : RULE_LOCK + x.key }]));
   }
+  // Yeni coin kararı nöbetçiye gider. Nöbetçi coini Freqtrade'in okuduğu dosyaya yazar. "side" isteğin nöbetçiye gittiğini söyler.
+  if (fx.coinKarar && (risk || fx.coinKarar.karar !== 'onayla')) {
+    const k = fx.coinKarar;
+    calls.push(call(k.karar === 'onayla' ? k.coin + ' coinini listeye ekleme' : k.coin + ' adayını reddetme', 'PUT', '/ika/coin', { coin: k.coin, karar: k.karar }, { side: true, ...(k.karar === 'onayla' ? {} : { soft: true }) }));
+  }
   for (const id of fx.blacklist || []) {
     const pair = id + '/' + stake;
     if (!(s.blacklist || []).includes(pair)) calls.push(call(id + ' coinini kara listeye alma', 'POST', '/blacklist', { blacklist: [pair] }, { soft: true }));
@@ -115,6 +120,10 @@ function freshFacts(s, event) {
   if (event.ev === 'STOP_MISSING') {
     if (!c || !c.trade || c.trade.onExch !== false || !c.trade.missSince || !s.liveInfo) return null;
     return { coin: c.id, positionOpen: true, stopMissingSec: Math.max(0, Math.round((s.liveInfo.at - c.trade.missSince) / 1000)) };
+  }
+  if (event.ev === 'NEW_COIN') {
+    // Aday listeye girdiyse ya da aynı aday için kararınız bekleniyorsa yeni kart açılmaz.
+    if (!f.coin || s.coins.some(k => k.id === f.coin) || s.queue.some(q => q.ruleId === 'K14' && q.coin === f.coin)) return null;
   }
   return f;
 }
@@ -206,6 +215,7 @@ function optionEffects(s, item, opt) {
     case 'resume_entry': case 'resume_halt': return { start: true };
     case 'unlock': return { unlocks: [{ coin: item.coin, key: item.ruleId }] };
     case 'restart_ft': return { notes: ['Panel Freqtrade\'i yeniden başlatamaz. Sunucuyu sunucu yöneticisi yeniden başlatır.'] };
+    case 'add_coin': return {};
     case 'noop': case 'run_rule': case 'raise': case 'apply_params': case 'apply_rule': case 'live_event': return {};
     default: return { notes: ['Panel bu kararın işini canlı bağlantıda henüz yapamıyor.'] };
   }
@@ -226,6 +236,11 @@ export function liveResolve(E, s, id, index, now = Date.now()) {
   const fx = diffEffects(s, c), extra = done ? optionEffects(s, item, opt) : {};
   // Aynı kilit iki yoldan gelebilir. Kilit bir kez açılır.
   for (const u of extra.unlocks || []) if (!fx.unlocks.some(x => x.coin === u.coin && x.key === u.key)) fx.unlocks.push(u); fx.start = !!extra.start; fx.notes = extra.notes || [];
+  // K14: onay coini nöbetçi üzerinden listeye ekler. Ret adayı nöbetçiye bildirir. Coinin sınırı panelin kaydına yazılır.
+  if (done && item.ruleId === 'K14' && item.coin && (opt.act === 'add_coin' || opt.act === 'noop')) {
+    fx.coinKarar = { coin: item.coin, karar: opt.act === 'add_coin' ? 'onayla' : 'reddet' };
+    if (opt.act === 'add_coin') s.capMemo = { ...(s.capMemo || {}), [item.coin]: s.params.newCoinCap };
+  }
   if (done && opt.act === 'run_rule' && LIVE_RUN[item.ruleId] && item.ctx) Object.assign(fx, LIVE_RUN[item.ruleId](s, item.ctx.facts || {}));
   adopt(s, c, fx);
   // Motor kararı reddettiyse nedenini söyler. O zaman hiçbir iş gönderilmez.

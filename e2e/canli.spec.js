@@ -594,8 +594,9 @@ async function nobetci(page, ilk = {}) {
     const req = route.request(), yol = new URL(req.url()).pathname;
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (req.headers().authorization !== 'Bearer A') return json(401, { error: 'Oturum geçerli değil.' });
+    if (req.method() === 'PUT' && yol === '/ika/coin') { const p = req.postDataJSON(); (nb.coin = nb.coin || []).push(p); if (p.karar === 'onayla') { nb.onayli = [...(nb.onayli || []), p.coin]; if (nb.dis) nb.dis.aday = null; } if (p.karar === 'cikar') nb.onayli = (nb.onayli || []).filter(c => c !== p.coin); return json(200, { ok: true }); }
     if (req.method() === 'PUT' && yol === '/ika/kayit') { const p = req.postDataJSON(); nb.put.push(p); nb.imza = 'sunucu-' + nb.put.length; nb.son = p; return json(200, { ok: true, imza: nb.imza }); }
-    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, kayit: nb.kayit });
+    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, onayli: nb.onayli || [], kayit: nb.kayit });
     return json(404, {});
   });
   return nb;
@@ -873,4 +874,29 @@ test('canlı: nöbetçinin dış gözü USDT düşüşünü görünce panel alı
   // Panel nöbetçiyi 30 saniyede bir yoklar.
   await expect(page.locator('main')).toContainText('USDT değer kaybediyor. Ne yapılsın?', { timeout: 45000 });
   expect(st.sent.map(x => x.m + ' ' + x.path)).toEqual(['POST pause']);
+});
+
+test('canlı: nöbetçinin bulduğu coin adayı panelde görünür, panel coini kendi başına eklemez', async ({ page }) => {
+  const st = await mock(page);
+  const nb = await nobetci(page, { dis: { exchUp: true, exchDownMin: 0, usdt: 1, delist: [], aday: { coin: 'SOL', ageDays: 1900, spreadPct: 0.02 } } });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await expect(page.locator('main')).toContainText('Yeni coin adayı');
+  await expect(page.locator('main')).toContainText('SOL. Kararınız "Kararlar" bölümünde bekler.');
+  await open(page, 'gecmis');
+  await expect(page.locator('main')).toContainText('Yeni coin adayı: SOL.');
+  expect(st.sent.length).toBe(0);
+  expect(nb.coin || []).toEqual([]);
+});
+
+test('canlı: onayla eklenen coin bağlantı sayfasında görünür ve düğmeyle çıkar', async ({ page }) => {
+  await mock(page);
+  const nb = await nobetci(page, { onayli: ['SOL'] });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await expect(page.locator('main')).toContainText('Onayınızla eklenen coinler');
+  await page.locator('main [data-act="nobet-coin-cikar"]').click();
+  await expect(page.locator('[data-toast].show')).toContainText('SOL listeden çıkarıldı.');
+  expect(nb.coin).toEqual([{ coin: 'SOL', karar: 'cikar' }]);
+  await expect(page.locator('main')).not.toContainText('Onayınızla eklenen coinler');
 });
