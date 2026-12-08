@@ -848,7 +848,7 @@ test('canlı: nöbetçi çalışıyorsa panel satışı nöbetçiye bırakır', 
   const st = await mock(page);
   await nobetci(page);
   await connect(page);
-  await open(page, 'baglanti');
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   await expect(page.locator('main')).toContainText('Nöbetçi çalışıyor ve Freqtrade\'i okuyor.');
   await expect(page.locator('main')).toContainText('Panel açıkken de satışı nöbetçi gönderir.');
   await open(page, 'durum');
