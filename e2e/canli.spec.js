@@ -960,6 +960,49 @@ test('özet: panel adres boşken "Özet" sayfasını açar ve örnek veriyi aç�
   await expect(page.locator('#h-ekran')).toHaveText('Durum');
 });
 
+/* Parmak hareketini taklit eder. İki motor da bu olayı kabul eder. */
+const dokun = (page, tip, x, y, hedef = 'main') => page.evaluate(([tip, x, y, hedef]) => {
+  const e = new Event(tip, { bubbles: true, cancelable: true });
+  Object.defineProperty(e, 'touches', { value: tip === 'touchend' ? [] : [{ clientX: x, clientY: y }] });
+  document.querySelector(hedef).dispatchEvent(e);
+}, [tip, x, y, hedef]);
+
+test('çek yenile: sayfa en üstteyken aşağı çekip bırakınca sayfa yeniden yüklenir', async ({ page }) => {
+  await page.goto('/ika-panel.html');
+  await expect(page.locator('#h-ekran')).toHaveText('Özet');
+  await page.evaluate(() => { window.__eski = true; });
+  const g = page.locator('.pull');
+  // Az çekiş yenilemez. Gösterge ne yapılacağını söyler.
+  await dokun(page, 'touchstart', 100, 100); await dokun(page, 'touchmove', 100, 160);
+  await expect(g).toHaveText('Yenilemek için aşağı çekin.');
+  await dokun(page, 'touchend', 100, 160);
+  await expect(g).toBeHidden();
+  expect(await page.evaluate(() => window.__eski)).toBe(true);
+  // Sayfa aşağı kaymışken çekiş yenilemez.
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await dokun(page, 'touchstart', 100, 100); await dokun(page, 'touchmove', 100, 400); await dokun(page, 'touchend', 100, 400);
+  expect(await page.evaluate(() => window.__eski)).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // Eşik geçilince gösterge değişir. Bırakınca sayfa yeniden yüklenir.
+  await dokun(page, 'touchstart', 100, 100); await dokun(page, 'touchmove', 100, 300);
+  await expect(g).toHaveText('Bırakın. Sayfa yenilenecek.');
+  expect(parseFloat(await g.evaluate(e => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(14);
+  // Sayfa yenilenirken eski sayfanın betiği kesilir. Bu yüzden bırakma adımının hatası yok sayılır.
+  await Promise.all([page.waitForEvent('load'), dokun(page, 'touchend', 100, 300).catch(() => {})]);
+  expect(await page.evaluate(() => window.__eski)).toBe(undefined);
+  await expect(page.locator('#h-ekran')).toHaveText('Özet');
+});
+
+test('çek yenile: pencere açıkken çekiş sayfayı yenilemez', async ({ page }) => {
+  await page.goto('/ika-panel.html');
+  await page.evaluate(() => { window.__eski = true; });
+  await page.getByRole('button', { name: 'Durdur' }).first().click();
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  await dokun(page, 'touchstart', 100, 100, 'body'); await dokun(page, 'touchmove', 100, 400, 'body'); await dokun(page, 'touchend', 100, 400, 'body');
+  await expect(page.locator('.pull')).toBeHidden();
+  expect(await page.evaluate(() => window.__eski)).toBe(true);
+});
+
 test('özet: dönem ve görünüm seçilir, grafik çizilir, olay akışı ayrı görünür', async ({ page }) => {
   await page.goto('/ika-panel.html');
   const b = page.locator('main'), donem = b.getByRole('group', { name: 'Dönemi seç' }), gorunum = b.getByRole('group', { name: 'Görünümü seç' });

@@ -20,6 +20,7 @@ import { FreqtradeClient } from './services/freqtrade.js';
 import { OzetFeature } from './features/ozet/index.js';
 import { BaglantiFeature } from './features/baglanti/index.js';
 import { installFocusMode, focusHead } from './services/focus.js';
+import { installPullRefresh } from './services/cek-yenile.js';
 import { Shell } from './features/shell/shell.js';
 import { DurumFeature } from './features/durum/index.js';
 import { KararlarFeature } from './features/kararlar/index.js';
@@ -108,4 +109,5 @@ if ('ResizeObserver' in window) { new ResizeObserver(measureBars).observe($('.t-
 addEventListener('resize', measureBars); measureBars();
 
 installFocusMode(doc);
+installPullRefresh(doc);
 app.start();

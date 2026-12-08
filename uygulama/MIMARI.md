@@ -338,3 +338,13 @@ Panel borsaya bağlı değilken dönem ve grafik örnek işlemlerle çalışır.
 "Siz yokken olanlar" parçası olay akışıdır. Bu parça öbür parçalara benzemez. Yüzeyi koyudur ve solunda zaman çizgisi vardır. En yeni kayıt en üstte, vurgulu durur.
 
 "Durum" sayfası "Diğer" bölümünün altındadır.
+
+## Aşağı çekince yenileme
+
+Telefonda sayfa en üstteyken parmakla aşağı çekilir. Parmak bırakılınca sayfa yeniden yüklenir.
+
+Kod `src/services/cek-yenile.js` dosyasındadır. Yeniden yükleme sitenin son sürümünü getirir. Panel açılınca veriyi de yeniden okur.
+
+Tarayıcının kendi çekme hareketi kapalıdır. Böylece sayfa iki kez yenilenmez.
+
+Pencere ya da kural editörü açıkken hareket çalışmaz. Kaydedilmemiş değişiklik varken de çalışmaz. Böylece yazılan şey kaybolmaz.

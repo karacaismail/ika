@@ -100,6 +100,14 @@ html.kbd .u-level-card[aria-pressed="true"]:focus-visible * { color: inherit; ba
   .u-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ---------- Aşağı çekince yenileme ----------
+   Tarayıcının kendi çekme hareketi kapalıdır. Yenilemeyi panel kendi yapar. Böylece sayfa iki kez yenilenmez. */
+html { overscroll-behavior-y: contain; }
+.pull { position: fixed; top: env(safe-area-inset-top); left: 50%; z-index: 45; max-width: calc(100vw - 2 * var(--gutter)); padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--color-action); color: var(--color-on-action); font-weight: var(--font-weight-medium); text-align: center; box-shadow: var(--shadow-float); transform: translate(-50%, calc(var(--pull-shift, 0px) - 100%)); transition: transform var(--motion-duration) var(--motion-ease); }
+/* Parmak çekerken gösterge parmağı gecikmesiz izler. */
+.pull.pull-drag { transition: none; }
+.pull[hidden] { display: none; }
+
 /* ---------- Özet: dönem, görünüm ve olay akışı ---------- */
 .o-araclar { display: grid; gap: var(--space-2); }
 /* Kutu görünümü. Her coin ayrı bir kutudur. Kutular sığdığı kadar yan yana durur. */
