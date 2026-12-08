@@ -26,6 +26,8 @@ export function liveView(s) {
     exchDown: s.ext && s.ext.exchUp === false ? s.ext.exchDownMin : s.ext && s.ext.exchUp === true ? 0 : null, usdt: s.ext ? s.ext.usdt : null,
     delist: s.ext && s.ext.delist ? s.ext.delist : null, black: (s.blacklist || []).map(x => x.split('/')[0]),
     stopExits: s.stopExits || null,
+    // Anahtarlı bilgiler: anahtarın durumu, bakiye farkı ve borsada IKA'nın yapmadığı satışlar.
+    keyOk: s.health.key === 'na' ? null : s.health.key === 'ok', balDiff: s.health.balance === 'na' ? null : s.balanceDiff, external: s.external || null,
     coins: s.coins.map(c => {
       const o = c.pending ? orders.get(c.pending) : null;
       return {
@@ -107,6 +109,18 @@ export function detectEvents(before, after, params) {
     const c = after.coins.find(x => x.id === id), held = c.trade != null;
     if (held) add('delist', 'bad', 'Binance ' + id + ' coinini listeden çıkaracak. Coin elinizde.', { coin: id, ev: 'DELIST', facts: { coin: id, coinHeld: true, delistAnnounced: true } });
     else if (!(after.black || []).includes(id)) add('delist', 'warn', 'Binance ' + id + ' coinini listeden çıkaracak. Coin elinizde değil.', { coin: id });
+  }
+  // K08: borsa anahtarı çalışmıyor ya da işlem yetkisi kapalı.
+  if (after.keyOk === false && was.keyOk !== false) add('key-bad', 'bad', 'Borsa anahtarı çalışmıyor. Binance anahtarı kabul etmedi ya da işlem yetkisi kapalı.', { ev: 'KEY_ERROR', facts: { keyOk: false } });
+  if (!first && after.keyOk === true && was.keyOk === false) add('key-back', 'ok', 'Borsa anahtarı yeniden çalışıyor.');
+  // K06: borsa cüzdanındaki coin kayıttaki miktardan az.
+  if (after.balDiff != null && after.balDiff > params.balanceDiff && !(was.balDiff > params.balanceDiff)) {
+    add('balance-diff', 'bad', 'Borsadaki coin kayıttan yüzde ' + nf(after.balDiff) + ' az. Sınır yüzde ' + nf(params.balanceDiff) + '.', { ev: 'BALANCE_DIFF', facts: { balanceDiffPct: after.balDiff } });
+  }
+  // K07: borsada Freqtrade'in vermediği bir satış var. Her okumada en çok bir olay doğar.
+  if (!first && after.external) {
+    const seen = new Set((before.external || []).map(x => x.orderId)), x = after.external.find(e => !seen.has(e.orderId));
+    if (x) add('external', 'bad', 'Borsada IKA\'nın yapmadığı bir ' + x.coin + ' satışı var. Tutar yaklaşık ' + nf(x.usdt) + ' USDT.', { coin: x.coin, ev: 'EXTERNAL_TRADE', facts: { byIka: false, coin: x.coin } });
   }
   // K12: koruyucu satış planlanandan kötü fiyattan oldu. Yalnız yeni kapanan işlem olaydır.
   if (!first && after.stopExits && before.stopExits) {

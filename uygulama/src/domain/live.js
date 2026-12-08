@@ -28,6 +28,12 @@ const obj = x => (x && typeof x === 'object' ? x : {});
 export const CLOSED_MAX = 50;
 // Dış gözün bilgisi bu süreden eskiyse kullanılmaz.
 export const DIS_MAX_MS = 180000;
+// Cüzdan işlemin son değişiminden en az bu kadar sonra okunmuş olmalıdır.
+const WALLET_LAG_MS = 10000;
+// Cüzdandaki eksik bu kadar sürerse bakiye farkı sayılır.
+const SHORT_WAIT_MS = 180000;
+// Borsadaki satış bu kadar eskiyince Freqtrade'in emirleriyle karşılaştırılır.
+const FILL_WAIT_MS = 60000;
 const two = n => String(n).padStart(2, '0');
 const whenText = ms => { const d = new Date(ms); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); };
 const baseOf = t => (typeof t.base_currency === 'string' && t.base_currency ? t.base_currency : typeof t.pair === 'string' ? t.pair.split('/')[0] : '');
@@ -46,7 +52,7 @@ export function applyLive(E, s, snap) {
   const orders = [];
   // Dolmadan kaybolan alım emri sayılır. K10 kuralı bu sayıya bakar. Sayı son 24 saati kapsar.
   const oldOrders = new Map(s.live ? s.orders.map(o => [o.id, o]) : []);
-  const cancelLog = {};
+  const cancelLog = {}, since = {}, oldSince = s.live && s.tradeSince ? s.tradeSince : {};
   for (const [k, v] of Object.entries(s.live && s.cancelLog ? s.cancelLog : {})) { const a = v.filter(x => x > snap.at - 86400000); if (a.length) cancelLog[k] = a; }
   const soe = config.stoploss_on_exchange === true;
   // İki okuma arasında uzun süre geçtiyse eski sayaçlar sürmez.
@@ -87,16 +93,51 @@ export function applyLive(E, s, snap) {
         : own.length ? 'Alımı siz dondurdunuz.' : ruled.length ? 'Alımı ' + lockKey(ruled[0]) + ' kuralı dondurdu.' : lock ? 'Alımı Freqtrade dondurdu.' + (lock.reason ? ' Neden: ' + lock.reason + '.' : '') : 'Alım yok. IKA alım sinyalini bekliyor.',
     };
     if (pending) c.pending = pending;
+    // İşlemin miktarı en son ne zaman değişti? Cüzdan bu andan sonra okunduysa karşılaştırma yapılır.
+    if (t) { const m = oldSince[id]; since[id] = !gap && m && m.id === t.trade_id && m.qty === t.amount ? m : { id: t.trade_id, qty: t.amount, at: snap.at }; }
     return c;
   });
   s.orders = orders;
-  s.cancelLog = cancelLog;
+  s.cancelLog = cancelLog; s.tradeSince = since;
   // Dış göz: borsanın durumu, USDT fiyatı ve listeden çıkarılacak coinler. Bu bilgiyi sunucudaki nöbetçi okur.
   // Bilgi yoksa ya da eskiyse değer boş kalır. Boş değer sorun sayılmaz ve olay doğurmaz.
   const dis = snap.dis && typeof snap.dis === 'object' && num(snap.dis.at) && Math.abs(snap.at - snap.dis.at) < DIS_MAX_MS ? snap.dis : null;
   s.ext = dis ? { exchUp: typeof dis.exchUp === 'boolean' ? dis.exchUp : null, exchDownMin: dis.exchUp === false && num(dis.exchDownMin) ? dis.exchDownMin : 0,
     usdt: num(dis.usdt) && dis.usdt > 0 ? dis.usdt : null, delist: Array.isArray(dis.delist) ? dis.delist.filter(x => typeof x === 'string' && /^[A-Z0-9]{2,15}$/.test(x)) : null } : null;
   if (s.ext && s.ext.usdt != null) s.usdtPrice = s.ext.usdt;
+  // Anahtarlı bilgiler yalnız gerçek parada kullanılır. Sanal modda Freqtrade'in işlemleri borsada yoktur.
+  const real = !!dis && config.dry_run === false;
+  const keyOk = real && typeof dis.keyOk === 'boolean' ? dis.keyOk : null;
+  const wallet = real && dis.wallet && typeof dis.wallet === 'object' && num(dis.walletAt) ? dis.wallet : null;
+  // Bakiye farkı: borsa cüzdanındaki coin, açık işlemin miktarından ne kadar az? Fazla coin fark sayılmaz.
+  // Bekleyen emir varken ya da cüzdan işlemden önce okunduysa fark ölçülmez.
+  let balDiff = null;
+  if (wallet) {
+    let need = 0, short = 0, known = true;
+    for (const c of s.coins) {
+      if (!c.trade) continue;
+      const m = since[c.id];
+      if (c.pending || c.trade.stale || !num(c.trade.qty) || !m || !(dis.walletAt > m.at + WALLET_LAG_MS)) { known = false; break; }
+      const have = num(wallet[c.id]) ? wallet[c.id] : 0;
+      need += c.trade.qty * c.trade.now; short += Math.max(0, c.trade.qty - have) * c.trade.now;
+    }
+    if (known) balDiff = need > 0 ? r2(short / need * 100) : 0;
+  }
+  // Borsa koruyucu satışı yapar, Freqtrade bunu biraz sonra görür. O arada cüzdan eksik görünür.
+  // Bu yüzden eksik ancak bir süre sürerse fark sayılır. O süre dolana kadar fark ölçülmedi kalır.
+  const shortNow = balDiff != null && balDiff > s.params.balanceDiff;
+  s.balShortSince = shortNow ? ((!gap && s.live && s.balShortSince) || snap.at) : null;
+  if (shortNow && snap.at - s.balShortSince < SHORT_WAIT_MS) balDiff = null;
+  s.balanceDiff = balDiff == null ? 0 : balDiff;
+  // Borsadaki satışlar Freqtrade'in bildiği emirlerle karşılaştırılır. Kapanan işlemler okunamadıysa karşılaştırma yapılmaz.
+  const tlAll = snap.trades && Array.isArray(snap.trades.trades) ? snap.trades.trades : null;
+  // Yeni satış hemen karşılaştırılmaz. Freqtrade kendi emrini kayda birkaç saniye sonra yazabilir.
+  const fills = real && Array.isArray(dis.fills) && tlAll ? dis.fills.filter(f => f && typeof f.id === 'string' && typeof f.orderId === 'string' && typeof f.coin === 'string' && num(f.time) && f.time < snap.at - FILL_WAIT_MS) : null;
+  if (fills) {
+    const mine = new Set();
+    for (const t of [...status, ...tlAll]) for (const o of (t && Array.isArray(t.orders) ? t.orders : [])) if (o && o.order_id != null) mine.add(String(o.order_id));
+    s.external = fills.filter(f => !mine.has(f.orderId)).map(f => ({ id: f.id, orderId: f.orderId, coin: f.coin, usdt: num(f.usdt) ? f.usdt : 0 }));
+  } else s.external = null;
 
   const cur = (balance.currencies || []).find(x => x.currency === stake);
   // Botun payı bilinmiyorsa hesabın bütün parası gösterilmez.
@@ -109,7 +150,7 @@ export function applyLive(E, s, snap) {
   s.health = {
     // Durmuş Freqtrade'in döngüsü ilerlemez. Bu durumda yaş ölçülmez.
     ft: config.state === 'stopped' ? 'na' : age != null && age <= s.params.ftSilent * 60 ? 'ok' : 'bad', ftLast: age == null ? 0 : age,
-    exch: !s.ext || s.ext.exchUp == null ? 'na' : s.ext.exchUp ? 'ok' : 'bad', stops: s.coins.some(c => c.trade && c.trade.onExch === false) ? 'bad' : !soe && s.coins.some(c => c.trade) ? 'na' : 'ok', balance: 'na', usdt: !s.ext || s.ext.usdt == null ? 'na' : s.ext.usdt < s.params.usdtFloor ? 'bad' : 'ok', key: 'na',
+    exch: !s.ext || s.ext.exchUp == null ? 'na' : s.ext.exchUp ? 'ok' : 'bad', stops: s.coins.some(c => c.trade && c.trade.onExch === false) ? 'bad' : !soe && s.coins.some(c => c.trade) ? 'na' : 'ok', balance: balDiff == null ? 'na' : balDiff > s.params.balanceDiff ? 'bad' : 'ok', usdt: !s.ext || s.ext.usdt == null ? 'na' : s.ext.usdt < s.params.usdtFloor ? 'bad' : 'ok', key: keyOk == null ? 'na' : keyOk ? 'ok' : 'bad',
   };
   // Verinin yaşı panelin son okumasından sayılır.
   s.quoteAge = 0;

@@ -24,7 +24,10 @@ function gozRows(g) {
   if (!g || typeof g !== 'object') return [];
   return [['Binance', g.exchUp == null ? 'Nöbetçi henüz ölçmedi.' : g.exchUp ? 'Binance yanıt veriyor.' : 'Binance ' + nf3(g.exchDownMin || 0) + ' dakikadır yanıt vermiyor.'],
     ['USDT fiyatı', typeof g.usdt === 'number' ? nf3(g.usdt) + ' dolar' : 'Nöbetçi fiyatı okuyamadı.'],
-    ['Binance\'in çıkaracağı coinler', !Array.isArray(g.delist) ? 'Nöbetçi duyuruyu okuyamadı.' : g.delist.length ? g.delist.join(', ') : 'Duyuru yok.']];
+    ['Binance\'in çıkaracağı coinler', !Array.isArray(g.delist) ? 'Nöbetçi duyuruyu okuyamadı.' : g.delist.length ? g.delist.join(', ') : 'Duyuru yok.'],
+    // Anahtar yalnız gerçek parada vardır. Nöbetçi anahtarla yalnız okuma yapar.
+    ['Borsa anahtarı', g.keyOk == null ? 'Nöbetçi anahtarı ölçmedi. Sanal modda anahtar yoktur.' : g.keyOk ? 'Anahtar çalışıyor.' : 'Anahtar çalışmıyor.'],
+    ['Borsa cüzdanı', g.wallet && typeof g.wallet === 'object' ? 'Nöbetçi cüzdanı okudu.' : 'Nöbetçi cüzdanı okumadı.']];
 }
 /* Nöbetçi bölümü. Nöbetçi sunucuda 7/24 çalışır. Bölüm nöbetçinin durumunu ve son işlerini gösterir. */
 function nobetView(f) {

@@ -55,7 +55,14 @@ export class Nobetci {
   /* Panelin gördüğü özet. */
   durum() {
     return { v: 1, okuma: this.okuma, sonOkuma: this.sonOkuma, imza: this.paket ? imza(this.paket) : '', kuralSurumu: this.s.rulesVersion, ayarSurumu: this.s.paramsVersion,
-      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.goz.dis(this.now()) : null, kayit: this.kayit.slice(0, 30) };
+      sanal: this.s.liveInfo ? !!this.s.liveInfo.dryRun : null, bekleyen: this.s.queue.length, dis: this.goz ? this.disAl(this.now()) : null, kayit: this.kayit.slice(0, 30) };
+  }
+
+  /* Dış gözün özeti. Cüzdandan yalnız izlenen coinler geçer. Hesaptaki öbür varlıklar panele gitmez. */
+  disAl(now) {
+    const d = this.goz.dis(now);
+    if (d && d.wallet) d.wallet = Object.fromEntries(Object.entries(d.wallet).filter(([k]) => this.izlenen && this.izlenen.has(k)));
+    return d;
   }
 
   /* Freqtrade okunur. İki okuma arasındaki fark olay olur. Olaylar sıraya girer. */
@@ -71,7 +78,13 @@ export class Nobetci {
     if (!spot(snap)) { if (this.okuma !== 'spot') this.not('Bu sunucu spot işlem yapmıyor. Nöbetçi yalnız spot işlemi anlar.'); this.okuma = 'spot'; return false; }
     if (this.okuma !== 'ok' && this.okuma !== 'yok') this.not('Freqtrade yeniden okunuyor.');
     // Dış göz Freqtrade'in bilmediği bilgiyi ekler: borsanın durumu, USDT fiyatı ve listeden çıkarılacak coinler.
-    if (this.goz) snap.dis = this.goz.dis(snap.at);
+    if (this.goz) {
+      const stake = (snap.balance && snap.balance.stake) || (snap.config && snap.config.stake_currency) || 'USDT';
+      const pairs = [...new Set([...((snap.whitelist && snap.whitelist.whitelist) || []), ...(Array.isArray(snap.status) ? snap.status.map(t => t && t.pair) : [])].filter(p => typeof p === 'string'))];
+      this.izlenen = new Set([stake, ...pairs.map(p => p.split('/')[0])]);
+      if (this.goz.izle) this.goz.izle(pairs);
+      snap.dis = this.disAl(snap.at);
+    }
     // Uzun aradan sonra eski özetle karşılaştırma yapılmaz. Okuma ilk okuma sayılır.
     const seen = s.live && !staleGap(s, snap.at) ? liveView(s) : null;
     applyLive(E, s, snap);

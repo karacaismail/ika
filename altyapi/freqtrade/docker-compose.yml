@@ -35,6 +35,9 @@ services:
     environment:
       FREQTRADE__API_SERVER__USERNAME: ${FREQTRADE__API_SERVER__USERNAME}
       FREQTRADE__API_SERVER__PASSWORD: ${FREQTRADE__API_SERVER__PASSWORD}
+      # Borsa anahtarı yalnız gerçek paraya geçişte vardır. Nöbetçi anahtarla yalnız okuma isteği gönderir.
+      FREQTRADE__EXCHANGE__KEY: ${FREQTRADE__EXCHANGE__KEY:-}
+      FREQTRADE__EXCHANGE__SECRET: ${FREQTRADE__EXCHANGE__SECRET:-}
       IKA_FT_ADRES: http://freqtrade:8080
       IKA_ORIGIN: https://para.karacaismail.com
       TZ: Europe/Istanbul

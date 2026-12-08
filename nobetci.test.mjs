@@ -3,6 +3,7 @@ import test from 'node:test'; import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { Nobetci, imza } from './nobetci/cekirdek.js';
 import { Goz, delistOku, usdtOku } from './nobetci/goz.js';
+import { createHmac } from 'node:crypto';
 const require = createRequire(import.meta.url);
 require('./engine.js');
 const E = globalThis.IkaEngine;
@@ -176,7 +177,7 @@ test('göz: USDT fiyatını okur, saçma fiyatı almaz', () => {
 test('göz: kesintinin süresini sayar, borsa dönünce sıfırlar', async () => {
   let now = GUN; const st = { usdt: 1, titles: [] }, g = new Goz({ fetchFn: kaynak(st), now: () => now });
   await g.tazele();
-  assert.deepEqual(g.dis(), { at: GUN, exchUp: true, exchDownMin: 0, usdt: 1, delist: [] });
+  { const d = g.dis(); assert.deepEqual({ at: d.at, exchUp: d.exchUp, exchDownMin: d.exchDownMin, usdt: d.usdt, delist: d.delist }, { at: GUN, exchUp: true, exchDownMin: 0, usdt: 1, delist: [] }); }
   st.ping = 'net'; now += 30000; await g.tazele();
   assert.equal(g.dis().exchUp, false); assert.equal(g.dis().exchDownMin, 0);
   now += 150000; await g.tazele();
@@ -215,6 +216,73 @@ test('nöbetçi: eldeki coin listeden çıkarılacaksa coini satar, dondurur ve 
   await n.tur(); await n.tur();
   assert.deepEqual([...st.sent].sort(), ['POST /blacklist', 'POST /forceexit', 'POST /locks']);
   assert.equal(st.body[st.sent.indexOf('POST /forceexit')].amount, undefined);
+});
+
+/* Sahte Binance hesabı. "st.hesap" yanıtı, "st.istek" gelen istekleri tutar. */
+function binance(st) {
+  const temel = kaynak(st);
+  return async (url, opt = {}) => {
+    const u = new URL(url);
+    if (u.hostname !== 'api.binance.com' || u.pathname === '/api/v3/ping') return temel(url);
+    (st.istek = st.istek || []).push({ method: opt.method || 'GET', path: u.pathname, key: (opt.headers || {})['x-mbx-apikey'], query: u.search.slice(1) });
+    const json = (j, status = 200) => ({ ok: status < 400, status, json: async () => j });
+    if (u.pathname === '/api/v3/account') return st.hesap.code ? json(st.hesap, st.hesap.http || 401) : json(st.hesap);
+    if (u.pathname === '/api/v3/myTrades') return json((st.islem || {})[u.searchParams.get('symbol')] || []);
+    return json({}, 404);
+  };
+}
+const HESAP = () => ({ canTrade: true, balances: [{ asset: 'BTC', free: '0.0004', locked: '0.0002' }, { asset: 'USDT', free: '940', locked: '0' }, { asset: 'DOGE', free: '0', locked: '0' }] });
+
+test('göz: anahtar yoksa hesabı okumaz ve anahtarlı alanları boş bırakır', async () => {
+  const st = { usdt: 1, titles: [], hesap: HESAP() }, g = new Goz({ fetchFn: binance(st), now: () => GUN });
+  g.izle(['BTC/USDT']); await g.tazele();
+  assert.equal(st.istek, undefined);
+  assert.equal(g.dis().keyOk, null); assert.equal(g.dis().wallet, null); assert.equal(g.dis().fills, null);
+});
+
+test('göz: anahtarla cüzdanı okur, isteği imzalar ve yalnız okuma isteği gönderir', async () => {
+  let now = GUN; const st = { usdt: 1, titles: [], hesap: HESAP(), islem: { BTCUSDT: [] } };
+  const g = new Goz({ fetchFn: binance(st), now: () => now, anahtar: 'A'.repeat(64), gizli: 'gizli-deger' });
+  g.izle(['BTC/USDT', 'ETH/USDT']); await g.tazele();
+  const d = g.dis();
+  assert.equal(d.keyOk, true); assert.deepEqual(d.wallet, { BTC: 0.0006, USDT: 940 }); assert.equal(d.walletAt, GUN);
+  assert.deepEqual(d.fills, []);
+  for (const r of st.istek) {
+    assert.equal(r.method, 'GET'); assert.equal(r.key, 'A'.repeat(64));
+    assert.ok(['/api/v3/account', '/api/v3/myTrades'].includes(r.path), r.path);
+    const i = r.query.lastIndexOf('&signature='), govde = r.query.slice(0, i);
+    assert.equal(r.query.slice(i + 11), createHmac('sha256', 'gizli-deger').update(govde).digest('hex'));
+    assert.match(govde, /timestamp=\d+/);
+  }
+  // Gizli değer ve anahtar özet bilgide yer almaz.
+  assert.equal(JSON.stringify(d).includes('gizli-deger'), false); assert.equal(JSON.stringify(d).includes('AAAA'), false);
+});
+
+test('göz: Binance anahtarı reddederse ya da işlem yetkisi yoksa anahtar çalışmıyor der', async () => {
+  let now = GUN; const st = { usdt: 1, titles: [], hesap: { code: -2015, msg: 'Invalid API-key, IP, or permissions for action.' } };
+  const g = new Goz({ fetchFn: binance(st), now: () => now, anahtar: 'A'.repeat(64), gizli: 'g' });
+  await g.tazele(); assert.equal(g.dis().keyOk, false); assert.equal(g.dis().wallet, null);
+  st.hesap = { ...HESAP(), canTrade: false }; now += 60000; await g.tazele(); assert.equal(g.dis().keyOk, false);
+  // Saat farkı ve sunucu hatası anahtar hatası değildir. Durum bilinmiyor kalır.
+  st.hesap = { code: -1021, msg: 'Timestamp for this request is outside of the recvWindow.', http: 400 }; now += 60000; await g.tazele(); assert.equal(g.dis().keyOk, null);
+  st.hesap = HESAP(); now += 60000; await g.tazele(); assert.equal(g.dis().keyOk, true);
+});
+
+test('göz: borsadaki satışları okur, alımları ve göz açılmadan önceki satışları saymaz', async () => {
+  let now = GUN; const st = { usdt: 1, titles: [], hesap: HESAP(), islem: { BTCUSDT: [
+    { id: 1, orderId: 100, qty: '0.001', quoteQty: '100', time: GUN - 5000, isBuyer: false },
+    { id: 2, orderId: 101, qty: '0.001', quoteQty: '100', time: GUN + 5000, isBuyer: true },
+    { id: 3, orderId: 102, qty: '0.0003', quoteQty: '30', time: GUN + 6000, isBuyer: false }] } };
+  const g = new Goz({ fetchFn: binance(st), now: () => now, anahtar: 'A'.repeat(64), gizli: 'g' });
+  g.izle(['BTC/USDT']); now += 10000; await g.tazele();
+  assert.deepEqual(g.dis().fills, [{ id: 'BTC-3', orderId: '102', coin: 'BTC', time: GUN + 6000, usdt: 30 }]);
+});
+
+test('nöbetçi: cüzdandan yalnız izlenen coinleri panele verir', async () => {
+  const dis = { at: 0, exchUp: true, exchDownMin: 0, usdt: 1, delist: [], keyOk: true, wallet: { BTC: 0.0006, USDT: 940, PEPE: 5000000 }, walletAt: 0, fills: [] };
+  const st = sahte(), n = kur(st, { goz: { izle() {}, dis: now => ({ ...dis, at: now, walletAt: now }) } });
+  await n.tur();
+  assert.deepEqual(Object.keys(n.durum().dis.wallet).sort(), ['BTC', 'USDT']);
 });
 
 test('nöbetçi sunucusu: anahtarsız ya da yanlış anahtarlı isteği reddeder', async t => {

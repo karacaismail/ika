@@ -19,7 +19,8 @@ const client = new FreqtradeClient();
 /* Oturum kapanırsa nöbetçi yeniden giriş yapar. */
 const giris = async () => { if (client.connected) return true; const r = await client.login(BASE, KULLANICI, PAROLA); if (!r.ok) console.error('Giriş olmadı:', r.msg); return r.ok; };
 /* Dış göz borsayı kendi aralığıyla okur. Gözün hatası nöbeti durdurmaz. */
-const goz = new Goz();
+// Borsa anahtarı varsa göz hesabı da okur. Anahtar yalnız gerçek paraya geçişte yazılır.
+const goz = new Goz({ anahtar: env.FREQTRADE__EXCHANGE__KEY || '', gizli: env.FREQTRADE__EXCHANGE__SECRET || '' });
 const bak = async () => { try { await goz.tazele(); } catch (e) { console.error('Göz hatası:', e && e.message); } setTimeout(bak, 15000); };
 bak();
 const nobetci = new Nobetci({

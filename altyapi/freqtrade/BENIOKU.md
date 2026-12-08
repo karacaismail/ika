@@ -92,13 +92,13 @@ Nöbetçi panelin kural kodunu aynen kullanır. Bu yüzden panel ile nöbetçi a
 - Nöbetçi çalışırken panel satış göndermez. Satışı nöbetçi gönderir. Böylece aynı satış iki kez gitmez.
 - Nöbetçi yoksa panel kuralın satışını hesap sahibine sormadan gönderir.
 - Panel bağlanırken ya da uzun bir aradan sonra gördüğü sorunda önce hesap sahibine sorar.
-- Nöbetçi borsa anahtarını görmez.
+- Sanal modda nöbetçi borsa anahtarını görmez. Gerçek parada nöbetçi anahtarı yalnız okuma için kullanır.
 
 ### Nöbetçinin dış gözü
 
 Freqtrade bazı şeyleri bilmez. Nöbetçi bu bilgileri borsadan kendisi okur. Bu parçanın adı "dış göz"dür.
 
-Dış göz borsa anahtarı kullanmaz ve hesabı okumaz. Dış göz yalnız herkese açık bilgiyi okur.
+Aşağıdaki üç kural için dış göz anahtar kullanmaz. Dış göz yalnız herkese açık bilgiyi okur.
 
 | Kural | Dış gözün baktığı şey | Kaynak |
 |---|---|---|
@@ -112,6 +112,24 @@ Dış göz borsa anahtarı kullanmaz ve hesabı okumaz. Dış göz yalnız herke
 |---|---|
 | K10 | Bir coinin alım emri son 24 saatte kaç kez dolmadan kayboldu? |
 | K12 | Koruyucu satışın kaybı planlanan kaybın kaç katı oldu? |
+
+Üç kural borsa anahtarı ister. Hesap sahibi 8 Aralık 2026 Salı günü buna izin verdi.
+
+| Kural | Dış gözün baktığı şey |
+|---|---|
+| K06 | Borsa cüzdanındaki coin, açık işlemin miktarından az mı? |
+| K07 | Borsada Freqtrade'in vermediği bir satış var mı? |
+| K08 | Binance anahtarı kabul ediyor mu ve işlem yetkisi açık mı? |
+
+Anahtar için kurallar şunlardır:
+
+- Nöbetçi anahtarı `.env` dosyasından alır. Anahtarı oraya yalnız hesap sahibi `canli.sh` ile yazar.
+- Nöbetçi anahtarla yalnız iki adresi okur: hesap özeti ve son işlemler. Nöbetçi anahtarla emir vermez.
+- Nöbetçi anahtarı hiçbir dosyaya ve hiçbir yanıta yazmaz.
+- Sanal modda anahtar yoktur. Bu üç kural sanal modda çalışmaz.
+- Nöbetçi cüzdandan yalnız izlenen coinleri panele verir.
+- K06 eksiği üç dakika bekler. Çünkü borsa koruyucu satışı yapınca Freqtrade bunu biraz sonra görür.
+- K07 bir dakikadan yeni satışa bakmaz. Nöbetçi açılmadan önceki satışlara da bakmaz.
 
 Dış gözün sınırları şunlardır:
 

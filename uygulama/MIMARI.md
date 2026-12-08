@@ -288,6 +288,8 @@ Nöbetçi, kuralları sunucuda 7/24 çalıştırır. Kod `nobetci/` klasöründe
 - `applyLive` `dis` alanını `s.ext` alanına yazar. `detectEvents` bu alandan `EXCH_DOWN`, `USDT_DEPEG` ve `DELIST` olayını üretir.
 - `applyLive` dolmadan kaybolan alım emrini `s.cancelLog` alanında sayar. `detectEvents` bundan `ENTRY_CANCEL` olayını üretir.
 - `applyLive` koruyucu satışla kapanan işlemi `s.stopExits` alanına yazar. `detectEvents` yeni kapanan işlemden `BAD_FILL` olayını üretir.
+- Borsa anahtarı varsa `goz.js` hesabı da okur: anahtarın durumu, cüzdan ve son satışlar. İmzalı istek yalnız `GET` olur ve yalnız iki adrese gider.
+- `applyLive` bu bilgiden `KEY_ERROR`, `BALANCE_DIFF` ve `EXTERNAL_TRADE` olayının verisini kurar. Sanal modda bu veri kullanılmaz.
 - Panel `dis` alanını nöbetçinin `/ika/durum` yanıtından alır. Üç dakikadan eski bilgi kullanılmaz.
 - `domain/nobet.js` panel ile nöbetçinin ortak parçasıdır. Paketi kurar ve paketin imzasını hesaplar.
 - Panel tarafı `features/baglanti` içindeki `nobet` işlevidir. İstek `FreqtradeClient.side` ile gider.
