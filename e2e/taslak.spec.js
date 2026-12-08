@@ -248,7 +248,8 @@ test('geçmiş: kayıt süzülür ve dosya olarak indirilir', async ({ page }) =
   await expect(rows).toHaveCount(2);
   await page.getByRole('button', { name: 'IKA', exact: true }).click();
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText('Bu işi IKA yaptı.');
+  // Telefonda kart cümle yazar. Tabloda "Yapan" sütunu tek söz yazar.
+  await expect(rows.first()).toContainText(page.viewportSize().width >= 1024 ? 'IKA' : 'Bu işi IKA yaptı.');
   await page.getByRole('button', { name: 'Siz', exact: true }).click();
   await expect(page.locator('main')).toContainText('Bu süzgeçte kayıt yok.');
   await page.getByRole('button', { name: 'Hepsi', exact: true }).click();
@@ -433,10 +434,12 @@ test('durum: durma nedeni kaynağıyla yazılır', async ({ page }) => {
   await expect(page.locator('main')).toContainText('Bu durdurmayı kayıp sınırı yaptı.');
 });
 
-test('kural sayfası: parça sayısı ve kural bağlantısı yazılır', async ({ page }) => {
+test('kural sayfası: kuralın durumu yazılır, boş bağ bölümü çizilmez', async ({ page }) => {
   await open(page, 'kural/K04');
-  await expect(page.locator('main')).toContainText('Koşulda 1 parça var.');
-  await expect(page.locator('main')).toContainText('Başka bir kural bu kuralı kullanmıyor.');
+  await expect(page.locator('main .u-lead, main header').first()).toContainText('Kural açık.');
+  // K04 başka kurala bağlı değildir. Bu yüzden bağ bölümü yoktur.
+  await expect(page.locator('#k5')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('parça var');
 });
 
 /* ---------- Uyarlanan düzen: 320 önce, 1280 masaüstü ---------- */

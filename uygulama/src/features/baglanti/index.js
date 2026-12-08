@@ -94,6 +94,7 @@ ${ui.Section({ id: 'bg1', title: 'Sunucuya bağlan', body: html`${f.err ? html`<
 ${field('bg-adres', 'Sunucu adresi', html`type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" value="${d.base}"`, 'Freqtrade sunucusunun adresini yazın. Örneğin "http://sunucu:8080".')}
 ${field('bg-kullanici', 'Kullanıcı adı', html`type="text" autocomplete="username" autocapitalize="off" spellcheck="false" value="${d.user}"`, 'Freqtrade ayarındaki kullanıcı adını yazın.')}
 ${field('bg-parola', 'Parola', html`type="password" autocomplete="current-password"`, 'Panel parolayı saklamaz. Parola yalnız giriş için kullanılır.')}
+<div class="btn-row"><button type="button" class="btn btn-quiet" data-act="parola-goster" aria-pressed="false" aria-controls="bg-parola">Parolayı göster</button></div>
 <p class="small soft" id="bg-sonuc">Bağlanınca düğmeler gerçek emir gönderir. Kurallar da çalışmaya başlar.</p>
 <div class="btn-row"><button type="submit" class="btn btn-primary" data-act="baglan" aria-describedby="bg-sonuc"${f.busy ? html` disabled` : ''}>${f.busy ? 'Bağlanılıyor' : 'Bağlan'}</button></div>
 </form>` })}`;
@@ -436,6 +437,8 @@ export class BaglantiFeature extends Feature {
   actions() {
     return {
       baglan: () => { this.connect(); },
+      // Parola yazılırken görülebilir. Böylece okur yanlış yazdığını gönderimden önce fark eder.
+      'parola-goster': (a, el) => { const i = document.getElementById('bg-parola'); if (!i) return; const on = i.type === 'password'; i.type = on ? 'text' : 'password'; el.textContent = on ? 'Parolayı gizle' : 'Parolayı göster'; el.setAttribute('aria-pressed', String(on)); },
       'yedek-al': () => { if (this.app.model.live) this.backup(); },
       'yedek-yukle': (a, el) => { if (this.app.model.live) this.pick(el); },
       'yedek-onay': () => { this.restore(); },

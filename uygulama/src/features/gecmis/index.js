@@ -11,7 +11,7 @@ export class GecmisViewModel {
   constructor(model, tab, who) {
     const { E, Y, s } = model;
     this.tab = tab; this.who = who; this.whoList = Y.WHO; this.hasEvents = s.events.length > 0;
-    this.events = Y.filterEvents(s.events, who).map((e, i) => ({ key: e.n != null ? 'e' + e.n : 'e' + i, n: e.n, time: e.time, who: Y.whoSentence(e.who), rule: Y.ruleSentence(e.ruleId) || '', text: e.text }));
+    this.events = Y.filterEvents(s.events, who).map((e, i) => ({ key: e.n != null ? 'e' + e.n : 'e' + i, n: e.n, time: e.time, by: e.who, who: Y.whoSentence(e.who), rule: Y.ruleSentence(e.ruleId) || '', text: e.text }));
     this.orders = s.orders.map(o => ({
       id: o.id, coin: o.coin, side: o.side === 'sell' ? 'satış' : 'alış', amount: o.amount, filled: o.filled,
       status: (E.ORDER_STATUS[o.status] || [o.status])[0], time: o.time, by: Y.whoSentence(o.by), replies: Y.orderReplies(o), waiting: o.status === 'open' || o.status === 'partial',
@@ -29,7 +29,8 @@ function eventsBody(ctx, vm) {
     columns: [
       { label: 'Sıra', align: 'r', cell: e => e.n == null ? '' : String(e.n) },
       { label: 'Saat', cell: e => e.time },
-      { label: 'Yapan', cell: e => e.who },
+      // Tabloda sütun başlığı soruyu sorar. Hücre tek sözle cevap verir.
+      { label: 'Yapan', cell: e => e.by },
       { label: 'Kural', cell: e => e.rule },
       { label: 'Olay', cell: e => e.text },
     ],

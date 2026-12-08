@@ -65,7 +65,7 @@ const JOBS = [
   { ad: 'kuralı pencerede düzenlemek', sayfa: 'kurallar', sinir: 2, adim: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="rule-dialog"]'], sonuc: p => p.locator(DLG + ' [data-reditor]') },
   { ad: 'kuralı editörde açmak', sayfa: 'kurallar', sinir: 2, adim: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="edit-visual"]'], sonuc: p => p.locator('dialog.ed-ws[open]') },
   { ad: 'kuralı kopyalamak', sayfa: 'kurallar', sinir: 2, adim: [row('K04') + ' [data-act="rule-menu"]', DLG + ' [data-act="rule-copy"]'], sonuc: p => p.locator(DLG + ' [data-reditor]') },
-  { ad: 'hızlı kural eklemek', sayfa: 'kurallar', genis: [], dar: ['main a[href="#editor/yeni"]'], sonuc: p => p.getByRole('heading', { name: 'Hızlı kural ekle' }) },
+  { ad: 'hızlı kural eklemek', sayfa: 'kurallar', adim: ['main a[href="#editor/yeni"]'], sonuc: p => p.getByRole('heading', { name: 'Hızlı kural ekle' }) },
   // Deneme
   { ad: 'bir olayı denemek', sayfa: 'deneme', genis: ['main [data-act="sim"] >> nth=2'], dar: ['[data-group="sim-0"] > summary', 'main [data-act="sim"] >> nth=2'], sonuc: p => p.getByRole('heading', { name: 'Son olay' }) },
   { ad: 'deneme modunu açmak', sayfa: 'deneme', adim: ['main [data-act="sim-dry"]'], sonuc: p => p.locator('main [data-act="sim-dry"][aria-checked="true"]') },

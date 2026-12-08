@@ -15,7 +15,7 @@ export class Shell {
     if (this.mode) this.mode.textContent = c.down ? 'Sunucuya ulaşılamıyor. ' + (s.live ? 'Ekrandaki veri eski olabilir.' : 'Ekrandaki veri örnektir.')
       : s.live ? 'Canlı bağlantı. ' + (s.liveInfo.dryRun ? 'Freqtrade sanal işlem yapıyor.' : 'İşlemler gerçek parayla yapılır.')
         : c.connecting ? 'Sunucuya bağlanılıyor. Ekrandaki veri örnektir.' : 'Örnek veriyle çalışır. Borsaya bağlı değil.';
-    if (this.meta) this.meta.textContent = ctx.wide ? (s.live ? '' : 'Bu panel sanal işlem yapar. ') + 'Ayar sürümü ' + s.paramsVersion + '. Kural sürümü ' + s.rulesVersion + '.' : '';
+    if (this.meta) this.meta.textContent = ctx.wide && !s.live ? 'Bu panel sanal işlem yapar.' : '';
     const badge = k => k === 'kararlar' && q ? html`<span class="t-badge" aria-hidden="true">${q}</span><span class="sr-only">, ${q} karar bekliyor</span>` : '';
     const current = k => k === route.view ? html` aria-current="page"` : k === cur ? html` aria-current="true"` : '';
     const tab = ([k, t]) => html`<li><a class="t-tab" href="#${k}"${current(k)}>${icon(k)}<span>${t}</span>${badge(k)}</a></li>`;

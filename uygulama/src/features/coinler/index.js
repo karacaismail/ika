@@ -72,6 +72,8 @@ export class CoinViewModel {
     this.found = !!c; if (!c) return;
     const eq = model.total(), t = c.trade;
     this.id = c.id; this.name = c.name; this.status = Y.coinStatus(c);
+    // Sayfanın başındaki büyük satır: coinin değeri ve açık işlemin sonucu.
+    this.value = c.value; this.res = tradeResult(c);
     this.facts = [
       t ? [model.live ? (t.stale ? 'Giriş fiyatı' : 'Son okunan fiyat') : 'Örnek fiyat', nf1(t.now) + ' USDT'] : ['İşlem', 'Bu coinde açık işlem yok.'],
       ['Değer', nf(c.value) + ' USDT'],
@@ -109,7 +111,7 @@ function listView(ctx) {
     // Telefonda sağ sütun kısa kalır. Sonuç ve koruyucu satış soldaki yazıda ayrı satırlardır.
     // Kart üç şeyi öne çıkarır: coinin değeri, sonucu ve payın sınıra yakınlığı.
     card: r => ui.rowCard(ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }),
-      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.chip, full: r.result })}${r.money ? html`<span class="${r.gain ? 'gain' : 'loss'}">${r.money}</span>` : ''}<span>${kisaDurum(r)}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış fiyatı: ${r.stop}${r.stopGap ? ' ' + r.stopGap : ''}</span>`,
+      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.chip, full: r.result })}${r.money ? html`<span class="${r.gain ? 'gain' : 'loss'}">${r.money}</span>` : ''}<span>${kisaDurum(r)}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış fiyatı: ${r.stopGap ? r.stop.replace(/\.$/, '') + '. ' + r.stopGap : r.stop}</span>`,
       html`<span class="d-deger">${nf(r.value)} <span class="unit">USDT</span></span>`),
   });
   const dv = new DurumViewModel(ctx.model);
@@ -164,7 +166,8 @@ function coinView(ctx, id) {
   if (!vm.found) return html`${ui.PageHeader({ title: 'Coin bulunamadı', back })}<p>Bu coin portföyde yok.</p>`;
   const price = ui.Section({ id: 'c1', title: 'Canlı fiyat', body: priceBody(ctx) });
   const state = ui.Section({ id: 'c2', title: "IKA'daki durum", body: html`<p class="small soft">${ctx.s.live ? "Bu bölümdeki sayılar işlem sunucusundan okunur." : "Bu bölümdeki sayılar örnek veridir."}</p>${ui.FactList({ items: vm.facts })}` });
-  const head = html`${ui.PageHeader({ title: vm.name + ' (' + vm.id + ')', back })}<div class="t-coin-head">${ui.CoinSymbol({ id: vm.id })}<p>${vm.status}</p></div>`;
+  const head = html`${ui.PageHeader({ title: vm.name + ' (' + vm.id + ')', back })}<div class="t-coin-head">${ui.CoinSymbol({ id: vm.id })}<p>${vm.status}</p></div>
+<p class="t-big" data-coin-deger>${nf(vm.value)} <span class="unit">USDT</span></p>${vm.res.gain == null ? '' : html`<p class="o-bugun" data-coin-sonuc><span class="o-bugun-sayi ${vm.res.gain ? 'gain' : 'loss'}">${vm.res.money || vm.res.chip}</span><span class="soft">Açık işlemin sonucu. ${vm.res.result}</span></p>`}`;
   return ctx.wide ? html`${head}${ui.Grid({ kind: 'main', items: [[state, price], [coinActions(vm)]] })}` : html`${head}${state}${price}${coinActions(vm)}`;
 }
 

@@ -386,3 +386,5 @@ Arayüzü bağımsız modeller iki turda inceledi. Bu bölüm o turlardan çıka
 - Düzey etiketi uyarı rengi taşımaz. Sarı ve kırmızı yalnız gerçek uyarı içindir.
 - Grafik, geçmiş mumlar gelince "yükleniyor" demez. Canlı fiyatı beklediğini yazar.
 - "Geçmiş" sayfasında indirme düğmesi listenin altındadır. "Ayarlar" sayfasında başlangıç değerleri düğmesi sayfanın sonundadır.
+- Yazı tipi "Roboto Condensed" yazı tipidir. Bu yazı tipinde Türk lirası simgesi vardır. "Ubuntu Condensed" yazı tipinde bu simge yoktur.
+- Köşeler az yuvarlaktır. Düğme ve alan köşesi 5 pikseldir. Kutu köşesi 6 pikseldir. Hap biçimli parçalar tam yuvarlak kalır.

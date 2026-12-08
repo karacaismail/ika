@@ -1,6 +1,6 @@
 /* Kurallar modülü: kural listesi, kural sayfası ve yeni kural ekranı.
    Kuralı düzenleme işleri "editorler" modülündedir. Bu modül yalnız düğmeyi çizer.
-   Geniş ekranda liste tablodur. Üstte düzey kartları, son değerlendirme ve hızlı kural formu durur.
+   Geniş ekranda liste tablodur. Üstte düzey kartları ve son değerlendirme durur. Hızlı kural formu "Yeni kural" sayfasındadır.
    Kuralın işleri geniş ekranda satırdadır. Telefonda "İşlemler" penceresindedir. Kural sayfası iki sütundur. */
 import { Feature } from '../../core/registry.js';
 import { html, esc } from '../../core/html.js';
@@ -42,7 +42,7 @@ export class KuralViewModel {
     const tree = E.ruleUserTree(s, x, x.events[0]), leaves = !tree ? [] : tree.all ? tree.all : tree.any ? tree.any : [tree];
     const links = Y.ruleLinks(s, x), level = E.effLevel(s, x), t = E.ruleTimeout(s, x);
     Object.assign(this, {
-      id: x.id, name: x.name, locked: !!x.locked, level, levelText: model.ruleLevelName(x),
+      id: x.id, name: x.name, locked: !!x.locked, level, levelText: model.ruleLevelName(x), state: E.ruleEnabled(s, x) ? 'Kural açık.' : 'Kural kapalı.',
       timeout: t != null ? (model.live ? LIVE_TIME_NOTE : 'Karar süresi ' + timeText(t) + '. Süre dolarsa IKA güvenli seçeneği uygular.') : '',
       notes: Y.ruleNotes(s, x), events: x.events.map(e => model.eventName(e)),
       joiner: tree && tree.any ? 'Şu koşullardan biri yeterlidir:' : leaves.length > 1 ? 'Şu koşulların hepsi gerekir:' : 'Şu koşul gerekir:',
@@ -117,10 +117,7 @@ ${filter}${count}${table}`;
   }
   return html`${ui.PageHeader({ title: 'Kurallar', aside: add, lead: html`<p class="soft">Olay gelir. Kural koşulu denetler. Kural işi IKA'ya ya da size verir.</p>` })}
 <section class="u-band" data-group="duzey" aria-labelledby="kl0"><h2 id="kl0" class="sr-only">Karar düzeyleri</h2>${levelCards(vm)}</section>
-${ui.Grid({ kind: 'main', items: [
-    // Formun başlığını editör paketi yazar.
-    html`<section class="t-block" data-group="hizli"><div data-ed-slot></div>${ctx.packs.note('editor')}</section>`,
-    ui.Section({ id: 'kl1', title: 'Son değerlendirme', group: 'son', body: lastBody(vm) })] })}
+${ctx.packs.note('editor')}${ui.Section({ id: 'kl1', title: 'Son değerlendirme', group: 'son', body: lastBody(vm) })}
 ${ui.Section({ id: 'kl2', title: 'Kural listesi', cls: 'u-flush', body: html`<div class="u-table-tools">${filter}${count}</div>${table}` })}`;
 }
 
@@ -130,14 +127,15 @@ function ruleView(ctx, id) {
   const who = ui.Section({ id: 'k1', title: 'Kim karar verir?', body: html`<p>${vm.levelText}.</p>${vm.timeout ? html`<p>${vm.timeout}</p>` : ''}${vm.notes.map(t => html`<p class="small soft">${t}</p>`)}${vm.locked ? html`<p class="small soft">Bu kural değiştirilemez.</p>` : ''}` });
   const events = ui.Section({ id: 'k0', title: 'Hangi olayda çalışır?', body: html`<ul>${vm.events.map(e => html`<li>${e}</li>`)}</ul>` });
   const when = vm.leaves.length ? ui.Section({ id: 'k2', title: 'Ne zaman çalışır?', body: html`<p>${vm.joiner}</p><ul>${vm.leaves.map(t => html`<li>${t}</li>`)}</ul>` }) : '';
-  const shape = ui.Section({ id: 'k5', title: 'Kuralın yapısı', body: html`<p>Koşulda ${vm.parts} parça var. Bir kuralda en çok 24 parça olabilir.</p>
-<p>${vm.uses.length ? html`Bu kural şu kuralların koşulunu kullanıyor: ${ruleLinks(vm.uses)}.` : 'Bu kural başka bir kuralın koşulunu kullanmıyor.'}</p>
-<p>${vm.usedBy.length ? html`Şu kurallar bu kuralı kullanıyor: ${ruleLinks(vm.usedBy)}. Bu yüzden bu kural silinemez.` : 'Başka bir kural bu kuralı kullanmıyor.'}</p>${vm.noAnswer ? html`<p>${vm.noAnswer}</p>` : ''}` });
+  // Bu bölüm yalnız söyleyecek bir şey varsa çizilir. Boş bilgi okuru yorar.
+  const shape = vm.uses.length || vm.usedBy.length || vm.noAnswer ? ui.Section({ id: 'k5', title: 'Başka kurallarla bağı', body: html`
+${vm.uses.length ? html`<p>Bu kural şu kuralların koşulunu kullanıyor: ${ruleLinks(vm.uses)}.</p>` : ''}
+${vm.usedBy.length ? html`<p>Şu kurallar bu kuralı kullanıyor: ${ruleLinks(vm.usedBy)}. Bu yüzden bu kural silinemez.</p>` : ''}${vm.noAnswer ? html`<p>${vm.noAnswer}</p>` : ''}` }) : '';
   const does = ui.Section({ id: 'k3', title: 'Ne yapar?', body: html`<p>${vm.action}</p>${vm.safe ? html`<p class="small soft">Güvenli seçenek: ${vm.safe}</p>` : ''}` });
   const params = vm.params.length ? ui.Section({ id: 'k4', title: 'Kullandığı ayar', body: vm.params.map(p => html`<p>${p.text}</p>${olcu(ctx.model, p.key)}${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Bu ayarı değiştir', href: '#ayarlar', act: 'focus-param', arg: p.key })] })}`) }) : '';
-  const edit = html`${ctx.model.live && !vm.locked ? html`<p class="small soft">${LIVE_RULE_NOTE}</p>` : ''}${vm.locked ? '' : html`${ui.ButtonRow({ items: [ui.Button({ label: 'Editörde düzenle', act: 'edit-visual', arg: vm.id, variant: 'primary', dialog: true }), ui.Button({ label: 'Pencerede düzenle', act: 'rule-dialog', arg: vm.id, dialog: true })] })}${ctx.packs.note('editor')}`}
+  const edit = html`${ctx.model.live && !vm.locked ? html`<p class="small soft">${LIVE_RULE_NOTE}</p>` : ''}${vm.locked ? '' : html`${ui.ButtonRow({ items: [ui.Button({ label: 'Editörde düzenle', act: 'edit-visual', arg: vm.id, variant: 'primary', dialog: true }), ui.Button({ label: 'Pencerede düzenle', act: 'rule-dialog', arg: vm.id, variant: 'quiet', dialog: true })] })}<p class="small soft">Editör kuralı şema olarak gösterir. Pencere kısa bir formdur. İkisi aynı kuralı değiştirir.</p>${ctx.packs.note('editor')}`}
 ${vm.canCopy ? ui.ButtonRow({ items: [ui.Button({ label: 'Kopyasını oluştur', act: 'rule-copy', arg: vm.id, variant: 'quiet', dialog: true })] }) : ''}`;
-  const head = ui.PageHeader({ title: vm.name, back, lead: html`<p class="soft">Kural ${vm.id}. ${ui.LevelTag({ level: vm.level, text: vm.levelText })}</p>` });
+  const head = ui.PageHeader({ title: vm.name, back, lead: html`<p class="soft">Kural ${vm.id}. ${vm.state} ${ui.LevelTag({ level: vm.level, text: vm.levelText })}</p>` });
   if (!ctx.wide) return html`${head}${who}${events}${when}${shape}${does}${params}${edit}`;
   return html`${head}${edit}${ui.Grid({ kind: 'half', items: [[who, when, does], [events, shape, params]] })}`;
 }

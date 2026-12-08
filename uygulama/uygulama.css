@@ -112,7 +112,7 @@ html { overscroll-behavior-y: contain; }
    Amaç: sayı ilk bakışta okunur, açıklama ikinci sırada kalır.
    Bölüm başlığı sessizdir. Sayı ve cevap güçlüdür. Kazanç ve zarar ok ve renkle birlikte verilir. */
 .t-block h2 { font-size: var(--font-size-body); font-weight: var(--font-weight-medium); color: var(--color-ink-soft); }
-.t-big { font-size: clamp(2.25rem, 9vw, 3rem); font-weight: var(--font-weight-strong); letter-spacing: -.01em; }
+.t-big { font-size: clamp(1.875rem, 8vw, 2.5rem); font-weight: var(--font-weight-strong); letter-spacing: -.01em; }
 .d-chip { display: inline-flex; align-items: center; padding: .125rem var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-raised); color: var(--color-ink); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .d-chip.is-gain { color: var(--color-success); }
 .d-chip.is-loss { color: var(--color-danger); }

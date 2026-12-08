@@ -54,6 +54,7 @@ function view(ctx, f) {
   return html`${ui.PageHeader({ title: 'Ayarlar', back: ctx.wide ? null : ['diger', 'Diğer'] })}
 <p class="soft">${ctx.wide ? 'Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.' : 'Bir grubu açın. Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.'}</p>
 <p class="soft">Riski azaltan değişiklik hemen uygulanır. Riski artıran değişiklik son onayınızı bekler.</p>
+<p class="small soft" data-surum>Ayar sürümü ${s.paramsVersion}. Kural sürümü ${s.rulesVersion}.</p>
 ${pending ? ui.NoteBox({ body: html`<p>Bir ayar değişikliği son onayınızı bekliyor.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kararı aç', href: '#kararlar' })] })}` }) : ''}
 ${groupsHtml}${ctx.wide ? ui.Grid({ kind: 'half', items: [fixed, ft, live] }) : html`${fixed}${ft}${live}`}
 ${ui.Section({ id: 'ay-son', title: 'Başlangıç değerleri', body: html`<p class="small soft">Bu düğme başlangıç değerlerini forma yazar. Değerler siz kaydedene kadar uygulanmaz.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Başlangıç değerlerini forma yükle', act: 'defaults', variant: 'quiet' })] })}` })}${n ? savebar(n, f.d.badCount()) : ''}`;

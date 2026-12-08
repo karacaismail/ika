@@ -485,7 +485,7 @@ test('canlı: koruyucu emir kaybolunca panel bunu duyurur ve kayda yazar', async
   await expect(page.locator('[data-toast].show')).toContainText('BTC koruyucu satış emri borsada görünmüyor.');
   await open(page, 'gecmis');
   await expect(page.locator('main')).toContainText('BTC koruyucu satış emri borsada görünmüyor.');
-  await expect(page.locator('main')).toContainText('Bu kayıt bir olaydır.');
+  await expect(page.locator('main')).toContainText(page.viewportSize().width >= 1024 ? 'Olay' : 'Bu kayıt bir olaydır.');
 });
 
 test('canlı: işlem kapanınca olay kayda yazılır ama ekranda uyarı çıkmaz', async ({ page }) => {
@@ -510,7 +510,7 @@ test('canlı: günlük kayıp sınırı geçince IKA yeni alımı kendisi durdur
   await expect(page.locator('main')).toContainText('Freqtrade yeni alım yapmıyor.');
   await open(page, 'gecmis');
   await expect(page.locator('main')).toContainText('Kural K04 seçildi: Günlük kayıp sınırı.');
-  await expect(page.locator('main')).toContainText('Bu işi IKA yaptı.');
+  await expect(page.locator('main')).toContainText(page.viewportSize().width >= 1024 ? 'IKA' : 'Bu işi IKA yaptı.');
   // Olay yalnız bir kez işlenir. Sonraki okumalar yeni komut göndermez.
   await page.waitForTimeout(1200);
   expect(st.sent.length).toBe(1);
