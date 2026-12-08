@@ -671,3 +671,31 @@ test('sayfa başı: geniş ekranda başlık ve açıklama aynı satırda başlar
   expect(l.x).toBeGreaterThan(h.x + h.width);
   expect(Math.abs(l.y - h.y)).toBeLessThan(16);
 });
+
+test('arama: üst şeritten kural bulunur ve Enter kuralın sayfasını açar', async ({ page }) => {
+  await open(page, 'ozet');
+  const ac = page.locator('.t-ara-ac'); if (await ac.isVisible()) await ac.click();
+  const kutu = page.getByRole('combobox', { name: 'Panelde ara' });
+  await kutu.fill('k04');
+  await expect(page.getByRole('option').first()).toContainText('K04');
+  await kutu.press('ArrowDown'); await kutu.press('Enter');
+  await expect(page).toHaveURL(/#kural\/K04$/);
+  await expect(page.getByRole('listbox', { name: 'Arama sonuçları' })).toBeHidden();
+});
+
+test('arama: sonuç yoksa liste bunu söyler ve Escape aramayı kapatır', async ({ page }) => {
+  await open(page, 'ozet');
+  const ac = page.locator('.t-ara-ac'); if (await ac.isVisible()) await ac.click();
+  const kutu = page.getByRole('combobox', { name: 'Panelde ara' });
+  await kutu.fill('zzzz');
+  await expect(page.getByRole('option')).toHaveText('Sonuç yok.');
+  await kutu.press('Escape');
+  await expect(page.getByRole('listbox', { name: 'Arama sonuçları' })).toBeHidden();
+});
+
+test('işlem penceresi: satırlar eşit genişliktedir', async ({ page }) => {
+  await open(page, 'coinler');
+  await page.locator('main [data-act="coin-menu"]').first().click();
+  const w = await page.locator('#dlg .btn').evaluateAll(els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().width)))]);
+  expect(w.length).toBe(1);
+});

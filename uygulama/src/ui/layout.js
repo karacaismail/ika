@@ -16,8 +16,8 @@ class PageHeaderC extends Component {
 /* Ayrı içerik bloğu. Başlık her zaman vardır. Başlığın kimliği bölümü adlandırır. */
 class SectionC extends Component {
   render() {
-    const { id, title, body, cls, group } = this.props;
-    return html`<section class="t-block${cls ? ' ' + cls : ''}"${attr('aria-labelledby', title ? id : null)}${attr('data-group', group)}>${title ? html`<div class="u-head"><h2 id="${id}">${title}</h2></div>` : ''}${body}</section>`;
+    const { id, title, body, cls, group, aside } = this.props;
+    return html`<section class="t-block${cls ? ' ' + cls : ''}"${attr('aria-labelledby', title ? id : null)}${attr('data-group', group)}>${title ? html`<div class="u-head"><h2 id="${id}">${title}</h2>${aside || ''}</div>` : ''}${body}</section>`;
   }
 }
 

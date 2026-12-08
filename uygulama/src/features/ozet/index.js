@@ -141,7 +141,7 @@ ${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w =>
   const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)} <span class="unit">USDT</span></p>
 <p class="o-bugun" data-bugun-kisa>${p.today.chip ? html`<span class="o-bugun-sayi ${p.today.gain === true ? 'gain' : p.today.gain === false ? 'loss' : ''}">${p.today.chip}</span>` : ''}<span class="soft">${p.today.text}</span></p>
 ${p.startText ? html`<p class="small soft">${p.startText}</p>` : ''}<dl class="d-stats"><div><dt>Nakit</dt><dd>${nf(p.cash)} <span class="unit">USDT</span></dd></div><div><dt>Açık işlem</dt><dd>${p.trades.length}</dd></div></dl>` });
-  const coins = ui.Section({ id: 'o7', title: 'Coinler ve dönem', body: html`<div class="o-araclar">${ui.Tabs({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}${ui.Tabs({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER })}</div>
+  const coins = ui.Section({ id: 'o7', title: 'Coinler ve dönem', aside: html`<div class="o-gorunum">${ui.Tabs({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER.map(([k, t]) => [k, html`${ui.icon(k)}<span class="sr-only">${t}</span>`, t]) })}</div>`, body: html`<div class="o-araclar">${ui.Tabs({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}</div>
 <p data-bugun>${tone(p.dayGain, p.dayText)}</p><p class="small soft">${p.dayNote}</p>
 ${govde}${p.coinNote && p.gorunum !== 'grafik' ? html`<p class="small soft">${p.coinNote}</p>` : ''}
 ${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler', variant: 'quiet' })] })}` });

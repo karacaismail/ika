@@ -50,12 +50,15 @@ function view(ctx, f) {
   const gates = E.GATES, passed = gates.filter(g => g[0] === 'ok').length;
   const live = ui.Disclosure({ group: 'gecis', title: 'Gerçek paraya geçiş', wideOpen: true, body: html`<p>Gerçek paraya geçmeden önce bütün kapılar geçilmelidir.</p><p><strong>${gates.length} kapıdan ${passed} tanesi geçildi.</strong></p><p>Geçiş kapıları "Rehber" sayfasındadır.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Geçiş kapılarını gör', href: '#rehber', act: 'open-topic', arg: 'gecis' })] })}` });
   const ft = ui.Disclosure({ group: 'freqtrade', title: 'Freqtrade ayarları', wideOpen: true, body: html`<p>${s.live ? 'Panel Freqtrade\'in ayarını değiştirmez. Aşağıdaki değerler sunucudan okundu.' : 'Bu değerler yukarıdaki ayarlardan çıkar. Elle yazılmaz.'}</p><ul class="t-facts">${Y.freqtradeKv(s.params, ctx.s).map(([k, v, t]) => html`<li><span class="t-row-title">${t}</span><span>Değer ${v}.</span><code class="small">${k}</code></li>`)}</ul>` });
-  const groupsHtml = ctx.wide ? ui.Grid({ kind: 'half', items: groups.map(groupBox) }) : groups.map(groupBox);
+  // Geniş ekranda gruplar iki sütuna dağılır. Her grup o an kısa olan sütuna girer. Böylece sütunda boşluk kalmaz.
+  const cols = [[], []], boy = [0, 0];
+  for (const g of groups) { const i = boy[0] <= boy[1] ? 0 : 1; cols[i].push(groupBox(g)); boy[i] += E.PARAMS.filter(d => d.group === g).length + 1; }
+  const groupsHtml = ctx.wide ? ui.Grid({ kind: 'half', items: cols }) : groups.map(groupBox);
   return html`${ui.PageHeader({ title: 'Ayarlar', back: ctx.wide ? null : ['diger', 'Diğer'], lead: html`<p class="soft">${ctx.wide ? 'Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.' : 'Bir grubu açın. Değeri değiştirin. Sonra "Değişikliği incele" düğmesine basın.'}</p>
 <p class="soft">Riski azaltan değişiklik hemen uygulanır. Riski artıran değişiklik son onayınızı bekler.</p>
 <p class="small soft" data-surum>Ayar sürümü ${s.paramsVersion}. Kural sürümü ${s.rulesVersion}.</p>` })}
 ${pending ? ui.NoteBox({ body: html`<p>Bir ayar değişikliği son onayınızı bekliyor.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kararı aç', href: '#kararlar' })] })}` }) : ''}
-${groupsHtml}${ctx.wide ? ui.Grid({ kind: 'half', items: [fixed, ft, live] }) : html`${fixed}${ft}${live}`}
+${groupsHtml}${ctx.wide ? ui.Grid({ kind: 'half', items: [[fixed, live], [ft]] }) : html`${fixed}${ft}${live}`}
 ${ui.Section({ id: 'ay-son', title: 'Başlangıç değerleri', body: html`<p class="small soft">Bu düğme başlangıç değerlerini forma yazar. Değerler siz kaydedene kadar uygulanmaz.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Başlangıç değerlerini forma yükle', act: 'defaults', variant: 'quiet' })] })}` })}${n ? savebar(n, f.d.badCount()) : ''}`;
 }
 

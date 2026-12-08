@@ -2,6 +2,10 @@
 import { raw } from '../core/html.js';
 
 const PATHS = {
+  ara: '<circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/>',
+  liste: '<path d="M7 5h10M7 10h10M7 15h10"/><circle cx="3.5" cy="5" r=".8"/><circle cx="3.5" cy="10" r=".8"/><circle cx="3.5" cy="15" r=".8"/>',
+  kutu: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/>',
+  grafik: '<path d="M3 17h14"/><path d="M5.5 14V9M10 14V4M14.5 14v-7"/>',
   ozet: '<path d="M3 10.5 10 4l7 6.5"/><path d="M5 9v7h10V9"/>',
   durum: '<path d="M2.5 10h3.5l2-5 3.5 10 2-5h4"/>',
   kararlar: '<circle cx="10" cy="10" r="7"/><path d="m7 10 2 2 4-4"/>',

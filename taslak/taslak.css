@@ -136,3 +136,26 @@ a.btn, .t-tab, .t-row { text-decoration: none; }
 .rule-tree { margin-top: var(--space-2); }
 /* Ölçünün dolgusu durum rengi taşımaz. Sınır dolunca ölçünün altında "Sınır doldu." yazar. */
 .t-measure .meter span, .t-measure .meter.is-bad span { background: var(--color-ink-soft); }
+
+/* Üst şerit sayfadan ayrı bir yüzeydir. Altındaki çizgi şeridin bittiği yeri gösterir. */
+.t-top { background: var(--color-surface); box-shadow: 0 1px 0 var(--color-line); }
+/* Arama. Telefonda düğmeyle açılır ve şeridin altında durur. Geniş ekranda kutu hep görünür. */
+.t-ara-ac { min-width: var(--hit-min); padding-inline: 0; justify-content: center; }
+.t-ara-kutu { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: var(--space-2) var(--gutter); background: var(--color-surface); box-shadow: 0 1px 0 var(--color-line); }
+.t-ara.is-open .t-ara-kutu { display: block; }
+.t-ara .input-wrap { padding-left: var(--space-3); color: var(--color-ink-soft); }
+.t-ara .input-wrap input { width: 0; font-variant-numeric: normal; }
+.t-ara .input-wrap input::-webkit-search-cancel-button { appearance: none; }
+.t-ara-liste { list-style: none; margin: var(--space-1) 0 0; padding: var(--space-1); background: var(--color-surface-raised); border-radius: var(--radius-surface); box-shadow: var(--shadow-raised); max-height: 60dvh; overflow-y: auto; }
+.t-ara-liste li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--hit-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); cursor: pointer; }
+.t-ara-liste li .small { color: var(--color-ink-soft); }
+.t-ara-liste li[aria-selected="true"], .t-ara-liste li[data-i]:hover { background: var(--color-focus-bg); color: var(--color-focus-ink); }
+.t-ara-liste li[aria-selected="true"] .small, .t-ara-liste li[data-i]:hover .small { color: inherit; }
+.t-ara-liste li[aria-disabled="true"] { cursor: default; color: var(--color-ink-soft); }
+@media (max-width: 63.99rem) { .t-top-row { gap: var(--space-1); } }
+@media (min-width: 64rem) {
+  .t-top-row > .t-ara { order: 2; position: relative; }
+  .t-ara-ac { display: none; }
+  .t-ara-kutu { display: block; position: static; padding: 0; background: none; box-shadow: none; width: 17rem; }
+  .t-ara-liste { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; }
+}

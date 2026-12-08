@@ -33,7 +33,7 @@ class SegmentedC extends Component {
 class TabsC extends Component {
   render() {
     const { act, items, current, label } = this.props, i = Math.max(0, items.findIndex(x => x[0] === current));
-    return html`<div class="tabs" role="tablist" aria-label="${label}" data-tabs="${act}" style="--tab-n:${items.length};--tab-i:${i}"><span class="tabs-ind" aria-hidden="true"></span>${items.map(([k, t], n) => html`<button type="button" role="tab" aria-selected="${String(n === i)}" tabindex="${n === i ? 0 : -1}" data-act="${act}" data-arg="${k}">${t}</button>`)}</div>`;
+    return html`<div class="tabs" role="tablist" aria-label="${label}" data-tabs="${act}" style="--tab-n:${items.length};--tab-i:${i}"><span class="tabs-ind" aria-hidden="true"></span>${items.map(([k, t, tip], n) => html`<button type="button" role="tab" aria-selected="${String(n === i)}" tabindex="${n === i ? 0 : -1}" data-act="${act}" data-arg="${k}"${attr('title', tip)}>${t}</button>`)}</div>`;
   }
 }
 

@@ -400,3 +400,8 @@ Arayüzü bağımsız modeller iki turda inceledi. Bu bölüm o turlardan çıka
 - Ayar, sistem parçası, dağılım ve emir durumu tek satırlık sıralarla gösterilir.
 - Geniş ekranda düğme satırı boyunca uzamaz.
 - Tablonun son satırının altında çizgi olmaz.
+- Üst şerit ayrı bir yüzeydir. Şeridin altında çizgi vardır.
+- Üst şeritte arama vardır. Arama sayfa, coin ve kural bulur.
+- "Özet" sayfasında görünüm seçimi bölüm başlığının sağındadır. Düğmeler yalnız ikondur.
+- "İşlemler" penceresi bir menüdür. Satırların yazısı soldadır.
+- Zemin renkleri kahve ile nötr siyahın ortasındadır.
