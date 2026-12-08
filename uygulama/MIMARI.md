@@ -405,3 +405,27 @@ Arayüzü bağımsız modeller iki turda inceledi. Bu bölüm o turlardan çıka
 - "Özet" sayfasında görünüm seçimi bölüm başlığının sağındadır. Düğmeler yalnız ikondur.
 - "İşlemler" penceresi bir menüdür. Satırların yazısı soldadır.
 - Zemin renkleri kahve ile nötr siyahın ortasındadır.
+
+## Estetik kapısı
+
+Görünüş kuralları `e2e/estetik.spec.js` dosyasında koşul olarak yazılıdır.
+Kapı her sayfayı telefon ve geniş ekranda ölçer.
+Kapı durumu değişmiş sayfayı da ölçer. Örneğin karar verildikten sonraki sayfayı ölçer.
+Bir kural bozulursa test düşer ve yayın durur.
+
+- K1: Sayfa yana taşmaz.
+- K2: Yazı dikey dizilmez.
+- K3: Aynı gruptaki düğmeler aynı boydadır. Alt alta duran düğmeler aynı genişliktedir.
+- K4: Geniş ekranda düğme satır boyunca uzamaz.
+- K5: Son satırın altında çizgi olmaz.
+- K6: Kutunun sol ve sağ iç boşluğu eşittir.
+- K7: Sayfanın parçaları aynı sol kenardan başlar.
+- K8: Sayfa başı sıkışıktır.
+- K9: Bir kutuda en çok bir ana düğme olur.
+- K10: Boş kutu çizilmez.
+- K11: Geniş ekranda iki sütun dengelidir.
+- K12: Yazı 14 pikselden küçük olmaz.
+- K13: Düğme en az 44 piksel yüksektir.
+- K14: Menü penceresindeki satırlar aynı zemini taşır.
+
+Yeni bir görünüş kusuru bulunursa önce kapıya kuralı eklenir. Sonra kusur düzeltilir.
