@@ -23,7 +23,7 @@
   },
   "pairlists": [
     { "method": "StaticPairList" },
-    { "method": "RemotePairList", "mode": "whitelist", "processing_mode": "append", "pairlist_url": "file:///freqtrade/user_data/ika-onay/coinler.json", "refresh_period": 60, "keep_pairlist_on_failure": true }
+    { "method": "RemotePairList", "mode": "whitelist", "processing_mode": "append", "pairlist_url": "file:////freqtrade/user_data/ika-onay/coinler.json", "refresh_period": 60, "keep_pairlist_on_failure": true }
   ],
   "api_server": {
     "enabled": true,
