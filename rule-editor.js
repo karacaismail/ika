@@ -150,7 +150,7 @@ function leafHtml(m, path) {
   const known = rd.inFlow ? facts[m.field] !== undefined : E.BASE_FACTS.includes(m.field), nowWord = rd.inFlow ? 'Bu örnekte' : 'Şu an';
   let h = '<li class="rl"><span class="sr-only" id="' + lid + '">Koşul ' + path.map(i => i + 1).join('.') + '</span><span class="sr-only" id="lf-' + ps + '">bilgi</span><span class="sr-only" id="lo-' + ps + '">karşılaştırma</span><span class="sr-only" id="lv-' + ps + '">değer türü</span><div class="rl-row">' + cselect('f:' + ps, lid + ' lf-' + ps, factOptions(), m.field);
   if (u === 'bool') {
-    h += '<div class="seg" role="group" aria-label="Değer"><button type="button" data-act="r-bool" data-arg="' + ps + '|1" aria-pressed="' + (m.val.b === true) + '">Evet</button><button type="button" data-act="r-bool" data-arg="' + ps + '|0" aria-pressed="' + (m.val.b === false) + '">Hayır</button></div>';
+    h += '<button type="button" class="switch" role="switch" aria-checked="' + (m.val.b === true) + '" aria-label="Değer" data-act="r-bool" data-arg="' + ps + '|' + (m.val.b === true ? '0' : '1') + '"><span class="switch-track"><span class="switch-thumb"></span></span><span aria-hidden="true">' + (m.val.b === true ? 'Evet' : 'Hayır') + '</span></button>';
   } else {
     h += cselect('o:' + ps, lid + ' lo-' + ps, E.OPS_FOR(m.field).map(o => [o, OP_WORD[o]]), m.op, 'cs-narrow');
     const params = E.PARAMS.filter(d => d.unit === u);

@@ -960,6 +960,37 @@ test('özet: panel adres boşken "Özet" sayfasını açar ve örnek veriyi aç�
   await expect(page.locator('#h-ekran')).toHaveText('Durum');
 });
 
+test('ikili seçenek: kural editöründe "Kural açık mı?" bir anahtardır ve klavyeyle değişir', async ({ page }) => {
+  await page.goto('/ika-panel.html#editor/K04');
+  const ed = page.locator('dialog.ed-ws[open]');
+  await expect(ed).toBeVisible();
+  // Telefonda ayarlar alttaki kapalı bölmededir. Bölme önce açılır.
+  if (page.viewportSize().width < 1024) await ed.getByRole('button', { name: /Kuralın ayarları/ }).click();
+  const sw = ed.getByRole('switch', { name: 'Kural açık mı?' });
+  await expect(sw).toBeVisible();
+  await expect(sw).toHaveAttribute('aria-checked', 'true'); await expect(sw).toContainText('Açık');
+  // Eski iki düğme yoktur.
+  await expect(ed.getByRole('button', { name: 'Kapalı', exact: true })).toHaveCount(0);
+  await sw.focus(); await page.keyboard.press('Space');
+  await expect(sw).toHaveAttribute('aria-checked', 'false'); await expect(sw).toContainText('Kapalı');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  expect((await sw.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});
+
+test('ikili seçenek: hızlı kuralda "Evet" ve "Hayır" değeri bir anahtardır', async ({ page }) => {
+  await page.goto('/ika-panel.html#editor/yeni');
+  const b = page.locator('main');
+  await expect(b.getByRole('heading', { name: 'Hızlı kural ekle' })).toBeVisible();
+  // Evet ya da hayır değeri alan bir bilgi seçilir. Örnek: "Binance bağlantısı var".
+  await b.getByRole('combobox', { name: 'Hangi bilgiye baksın?' }).click();
+  await page.getByRole('option', { name: /bağlantısı var|portföyde|çalışıyor|İşlemi IKA yaptı|Açık işlem var|açıkladı|değişiklik var/ }).first().click();
+  const sw = b.getByRole('switch', { name: 'Değer' });
+  await expect(sw).toHaveAttribute('aria-checked', 'true'); await expect(sw).toContainText('Evet');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'false'); await expect(sw).toContainText('Hayır');
+});
+
 /* Parmak hareketini taklit eder. İki motor da bu olayı kabul eder. */
 const dokun = (page, tip, x, y, hedef = 'main') => page.evaluate(([tip, x, y, hedef]) => {
   const e = new Event(tip, { bubbles: true, cancelable: true });

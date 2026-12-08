@@ -154,6 +154,19 @@ function Seg({ label, value, options, onChange }) {
   );
 }
 
+/* İkili seçenek anahtardır. Durum yazıyla da görünür: "on" açıkken, "off" kapalıyken yazar. */
+function Sw({ label, checked, on, off, onChange, disabled }) {
+  const id = useId();
+  return (
+    <div className="field ed-field">
+      <span className="field-label" id={id}>{label}</span>
+      <button type="button" className="switch" role="switch" aria-checked={checked === true} aria-labelledby={id} disabled={disabled} onClick={() => onChange(checked !== true)}>
+        <span className="switch-track"><span className="switch-thumb"></span></span><span aria-hidden="true">{checked === true ? on : off}</span>
+      </button>
+    </div>
+  );
+}
+
 /* ---------- Simgeler: renk çevreden gelir ---------- */
 const ICONS = {
   event: <path d="M11 2.5L4.5 11H10l-1 6.5L15.5 9H10z" />,
@@ -492,7 +505,7 @@ function Inspector({ d, s, sel, setSel, apply, patch, toast, summary }) {
       }} /> : <div className="ed-field"><span className="field-label">IKA'nın yapacağı iş</span><p>{E.ruleById(d.id, s).action}</p></div>}
       {d.custom && E.ACTION_CATALOG[d.act].coin ? <Pick label="Hangi coin?" value={d.coin || '*'} options={coinOptions(s)} onChange={v => patch({ coin: v })} /> : null}
       {d.custom && d.level === 2 ? <>
-        <Seg label="Yanıt gelmezse" value={to.act} options={isUp(d.act) ? [['skip', 'İş yapılmaz']] : [['run', 'İş yapılır'], ['skip', 'İş yapılmaz']]} onChange={v => patch({ timeoutAct: v })} />
+        <Sw label="Yanıt gelmezse iş yapılsın mı?" checked={!isUp(d.act) && to.act === 'run'} on="İş yapılır" off="İş yapılmaz" disabled={isUp(d.act)} onChange={v => patch({ timeoutAct: v ? 'run' : 'skip' })} />
         <Num label="Bekleme süresi (dakika)" value={d.timeoutMin ?? s.params.tGeneric} onChange={v => patch({ timeoutMin: v })} hint="1 ile 1440 dakika arasında bir tam sayı yazın." />
         {isUp(d.act) ? <p className="small soft">Bu iş riski artırır. Yanıt gelmezse iş yapılmaz.</p> : null}
       </> : d.custom ? <p className="small soft">"Yanıt gelmezse" seçeneği yalnız "Size sorar" düzeyinde çıkar.</p> : to ? <p className="small soft">{to.text}</p> : null}
@@ -513,7 +526,7 @@ function Inspector({ d, s, sel, setSel, apply, patch, toast, summary }) {
           run(T.updateLeaf(m, n.id, { field: f, op: ops.includes(n.cmp) ? n.cmp : ops[0], value: bool ? (typeof n.value === 'boolean' ? n.value : true) : typeof n.value === 'number' ? n.value : (n.value && typeof n.value === 'object' && (E.PARAM_BY_KEY[n.value.param] || {}).unit === (E.FACTS[f] || [])[1]) ? n.value : 1 }));
         }} />
         {(E.FACTS[n.field] || [])[1] === 'bool'
-          ? <Seg label="Değer" value={n.value} options={[[true, 'Evet'], [false, 'Hayır']]} onChange={v => run(T.updateLeaf(m, n.id, { value: v }))} />
+          ? <Sw label="Değer" checked={n.value} on="Evet" off="Hayır" onChange={v => run(T.updateLeaf(m, n.id, { value: v }))} />
           : <div className="ed-pair">
             <Pick label="Karşılaştırma" value={n.cmp} options={E.OPS_FOR(n.field).map(o => [o, E.OPS[o] + ' ' + ({ gte: 'en az', gt: 'büyük', lte: 'en çok', lt: 'küçük', eq: 'eşit' })[o]])} onChange={v => run(T.updateLeaf(m, n.id, { op: v }))} />
             {n.value && typeof n.value === 'object'
@@ -568,7 +581,7 @@ function Summary({ d, s, st, patch, onReset, onRemove, setSel }) {
       <PanelHead icon="leaf" kind="group" title="Kural" />
       {d.custom ? <div className="ed-field"><label className="field-label" htmlFor={nameId}>Kuralın adı</label>
         <input id={nameId} className="input" maxLength={E.NAME_MAX} value={d.name} onChange={e => patch({ name: e.target.value })} /></div> : null}
-      {!d.custom ? <Seg label="Kural açık mı?" value={d.enabled} options={[[true, 'Açık'], [false, 'Kapalı']]} onChange={v => patch({ enabled: v })} /> : null}
+      {!d.custom ? <Sw label="Kural açık mı?" checked={d.enabled} on="Açık" off="Kapalı" onChange={v => patch({ enabled: v })} /> : null}
       <div className="ed-state" aria-live="polite">
         {st.errors.length ? <><p className="ed-state-h ed-bad">Kaydetmeden önce şunları düzeltin:</p><ul>{st.errors.map(e => <li key={e}>{e}</li>)}</ul></>
           : !st.changed || st.risk === 'none' ? <p className="soft">Kuralda kaydedilmemiş değişiklik yok.</p>
@@ -776,7 +789,7 @@ function QuickAdd({ s, onOpenDraft, toast }) {
         <Pick label="Hangi olayda çalışsın?" value={f.event} options={E.CUSTOM_EVENTS.map(e => [e, evName(e)])} onChange={v => set({ event: v, field: null, op: null, value: null })} />
         <Pick label="Hangi bilgiye baksın?" value={leaf.field} options={E.factsForEvent(f.event).map(x => [x, (E.FACTS[x] || [x])[0]])} onChange={v => {
           const b = (E.FACTS[v] || [])[1] === 'bool'; set({ field: v, op: E.OPS_FOR(v)[0], value: b ? true : 1 }); }} />
-        {bool ? <Seg label="Değer" value={leaf.value} options={[[true, 'Evet'], [false, 'Hayır']]} onChange={v => set({ field: leaf.field, op: 'eq', value: v })} />
+        {bool ? <Sw label="Değer" checked={leaf.value} on="Evet" off="Hayır" onChange={v => set({ field: leaf.field, op: 'eq', value: v })} />
           : <>
             <Pick label="Karşılaştırma" value={leaf.op} options={E.OPS_FOR(leaf.field).map(o => [o, E.OPS[o]])} onChange={v => set({ field: leaf.field, op: v, value: leaf.value })} />
             <Num label={'Değer (' + ((E.FACTS[leaf.field] || [])[1] || '') + ')'} value={typeof leaf.value === 'number' ? leaf.value : 1} onChange={v => set({ field: leaf.field, op: leaf.op, value: v })} />
@@ -786,7 +799,7 @@ function QuickAdd({ s, onOpenDraft, toast }) {
         {cat.coin ? <Pick label="Hangi coin?" value={f.coin || '*'} options={coinOptions(s)} onChange={v => set({ coin: v })} /> : null}
         <Pick label="Karar sahibi" value={f.level} options={cat.levels.map(l => [l, levelName(l)])} onChange={v => set({ level: v })} hint={(E.LEVELS[f.level] || {}).text} />
         {f.level === 2 ? <>
-          <Seg label="Yanıt gelmezse" value={cat.risk === 'up' ? 'skip' : f.timeoutAct} options={cat.risk === 'up' ? [['skip', 'İş yapılmaz']] : [['run', 'İş yapılır'], ['skip', 'İş yapılmaz']]} onChange={v => set({ timeoutAct: v })} />
+          <Sw label="Yanıt gelmezse iş yapılsın mı?" checked={cat.risk !== 'up' && f.timeoutAct === 'run'} on="İş yapılır" off="İş yapılmaz" disabled={cat.risk === 'up'} onChange={v => set({ timeoutAct: v ? 'run' : 'skip' })} />
           <Num label="Bekleme süresi (dakika)" value={f.timeoutMin || s.params.tGeneric} onChange={v => set({ timeoutMin: v })} hint="1 ile 1440 dakika arasında bir tam sayı yazın." />
         </> : null}
       </div>
