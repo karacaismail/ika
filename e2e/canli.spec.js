@@ -950,9 +950,11 @@ test('özet: panel adres boşken "Özet" sayfasını açar ve örnek veriyi aç�
   await expect(b.locator('[data-mod="ornek"]')).toContainText('Örnek veri. Panel borsaya bağlı değil.');
   // Telefonda parçalar bu sırayla alt alta durur. Geniş ekranda son dört parça iki sütuna dizilir.
   const basliklar = await b.locator('h2').allTextContents();
-  expect(basliklar.slice(0, 3)).toEqual(['Veri ve mod', 'Şimdi yapılacak iş', 'Paranız']);
-  expect([...basliklar].sort()).toEqual(['Alım kuralının sonucu', 'Paranız', 'Siz yokken olanlar', 'Sınırlar', 'Veri ve mod', 'Şimdi yapılacak iş'].sort());
-  if (page.viewportSize().width < 1024) expect(basliklar).toEqual(['Veri ve mod', 'Şimdi yapılacak iş', 'Paranız', 'Siz yokken olanlar', 'Sınırlar', 'Alım kuralının sonucu']);
+  expect(basliklar.slice(0, 3)).toEqual(page.viewportSize().width < 1024 ? ['Veri ve mod', 'Paranız', 'Şimdi yapılacak iş'] : ['Veri ve mod', 'Paranız', 'Coinler ve dönem']);
+  // Bugünün sonucu toplam paranın hemen altında işaretli sayıdır.
+  await expect(b.locator('#o3').locator('xpath=ancestor::section').locator('[data-bugun-kisa]')).toContainText('USDT');
+  expect([...basliklar].sort()).toEqual(['Alım kuralının sonucu', 'Coinler ve dönem', 'Paranız', 'Siz yokken olanlar', 'Sınırlar', 'Veri ve mod', 'Şimdi yapılacak iş'].sort());
+  if (page.viewportSize().width < 1024) expect(basliklar).toEqual(['Veri ve mod', 'Paranız', 'Şimdi yapılacak iş', 'Siz yokken olanlar', 'Coinler ve dönem', 'Sınırlar', 'Alım kuralının sonucu']);
   await expect(b).not.toContainText('Sistemin ayrıntıları');
   const m = await olcu(page); expect(m.over).toBeLessThanOrEqual(0); expect(m.small).toBe(0);
   // "Durum" sayfası silinmedi. Sayfanın altındaki bağlantı onu açar.

@@ -3,7 +3,7 @@ import { raw } from '../core/html.js';
 
 const PATHS = {
   ozet: '<path d="M3 10.5 10 4l7 6.5"/><path d="M5 9v7h10V9"/>',
-  durum: '<path d="M3 10.5 10 4l7 6.5"/><path d="M5 9v7h10V9"/>',
+  durum: '<path d="M2.5 10h3.5l2-5 3.5 10 2-5h4"/>',
   kararlar: '<circle cx="10" cy="10" r="7"/><path d="m7 10 2 2 4-4"/>',
   coinler: '<circle cx="10" cy="10" r="7"/><path d="M8 6.5h3a1.75 1.75 0 010 3.5H8h3.5a1.75 1.75 0 010 3.5H8zM9.5 5v1.5M9.5 13.5V15"/>',
   kurallar: '<path d="M4 5h12M4 10h12M4 15h7"/>',

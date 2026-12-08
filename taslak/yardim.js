@@ -137,11 +137,11 @@
   const whoSentence = w => WHO_TEXT[w] || 'Bu işi ' + w + ' yaptı.';
 
   /* ---------- Bugünkü panelden taşınan bilgiler ---------- */
-  // Karar seçeneğinin türü. Riski artıran seçenek ana düğmedir. Koruma adımı satış rengindedir.
+  // Karar seçeneğinin türü. Riski artıran seçenek ana düğme değildir. Göz riskli düğmeye çekilmez. Koruma adımı satış rengindedir.
   function optionKind(o) {
     if (o.protect) return { cls: 'btn-danger-soft', note: 'Bu seçenek korur.' };
     if (o.keepRisk) return { cls: '', note: 'Bu seçenek korumayı atlar.' };
-    if (o.risk) return { cls: 'btn-primary', note: 'Bu seçenek riski artırır.' };
+    if (o.risk) return { cls: '', note: 'Bu seçenek riski artırır.' };
     return { cls: '', note: 'Bu seçenek güvenlidir.' };
   }
   const nfx = x => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(x);

@@ -18,8 +18,8 @@ class MeterC extends Component {
 /* Sınırı olan ölçü: ad, değer, çubuk ve açıklama. */
 class MeasureC extends Component {
   render() {
-    const { label, value, limit, unit = '', note } = this.props;
-    return html`<div class="t-measure"><div class="t-measure-top"><span>${label}</span><strong>${unit}${nf1(value)} / ${unit}${nf1(limit)}</strong></div>${Meter({ value, limit })}${value >= limit ? html`<p class="t-answer is-bad">Sınır doldu.</p>` : ''}${note ? html`<p class="small soft">${note}</p>` : ''}</div>`;
+    const { label, value, limit, unit = '', note, money } = this.props, near = limit > 0 && value < limit && value / limit >= 0.8;
+    return html`<div class="t-measure${near ? ' is-near' : ''}"><div class="t-measure-top"><span>${label}</span><strong>${unit}${nf1(value)} / ${unit}${nf1(limit)}</strong></div>${Meter({ value, limit })}${value >= limit ? html`<p class="t-answer is-bad">Sınır doldu.</p>` : near ? html`<p class="t-answer is-warn">Sınıra yakın.</p>` : ''}${money ? html`<p class="small">${money}</p>` : ''}${note ? html`<p class="small soft">${note}</p>` : ''}</div>`;
   }
 }
 

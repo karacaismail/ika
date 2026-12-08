@@ -1,6 +1,6 @@
 /* Özet modülü: panel açılınca gelen ilk sayfa.
-   Sayfa altı parçadır ve sırası sabittir: mod ve tazelik, şimdi yapılacak iş, para, siz yokken olanlar, sınırlar, kuralın sonucu.
-   Sayfa önce "Bir şey yapmam gerekiyor mu?" sorusunu cevaplar. Sonra "Param ne durumda?" sorusunu cevaplar.
+   Sayfanın sırası sabittir: mod ve tazelik satırı, para ve bugünün sonucu, şimdi yapılacak iş, siz yokken olanlar, coinler ve dönem, sınırlar, kuralın sonucu.
+   Sayfa önce "Param ne durumda?" sorusunu cevaplar. Hemen sonra "Bir şey yapmam gerekiyor mu?" sorusunu cevaplar.
    Sistem ayrıntıları ve acil düğmeler "Durum" sayfasındadır. */
 import { Feature } from '../../core/registry.js';
 import { html } from '../../core/html.js';
@@ -67,6 +67,11 @@ export class OzetViewModel {
     const gunSayi = PERIODS.some(x => x[0] === String(opt.donem)) ? Number(opt.donem) : 1, gorunum = GORUNUMLER.some(x => x[0] === opt.gorunum) ? opt.gorunum : 'liste';
     const or = s.live ? null : ornekDonem(now), dn = donemOzet(s.live ? s.days || (s.dayGain ? [s.dayGain] : null) : or.days, s.live ? s.closedAll : or.closed, gunSayi, now);
     const gun = new Date(now), ad = DONEM_AD[gunSayi];
+    // Bugünün sonucu seçili dönemden bağımsızdır. Toplam paranın hemen altında işaretli sayı olarak durur.
+    const bg = gunSayi === 1 ? dn : donemOzet(s.live ? s.days || (s.dayGain ? [s.dayGain] : null) : or.days, s.live ? s.closedAll : or.closed, 1, now);
+    const bos = bg.abs != null && (bg.count === 0 || (bg.count == null && bg.abs === 0));
+    const today = bg.abs == null ? { gain: null, chip: '', text: 'Bugünkü kazanç okunamadı.' } : bos ? { gain: null, chip: '', text: 'Bugün kapanan işlem yok.' }
+      : { gain: bg.abs > 0 ? true : bg.abs < 0 ? false : null, chip: (bg.abs > 0 ? '+' : bg.abs < 0 ? '−' : '') + nf1(Math.abs(bg.abs)) + ' USDT', text: 'Bugün kapanan ' + (bg.count ? bg.count + ' işlemin' : 'işlemlerin') + ' sonucu.' };
     const dayText = dn.abs == null ? (gunSayi === 1 ? 'Bugünkü kazanç okunamadı.' : 'Son ' + gunSayi + ' günün sonucu okunamadı.') : dn.count === 0 || (dn.count == null && dn.abs === 0) ? ad + ' kapanan işlem yok.'
       : ad + ' kapanan ' + (dn.count ? dn.count + ' işlemin' : 'işlemlerin') + ' sonucu ' + nf1(Math.abs(dn.abs)) + ' USDT ' + yon(dn.abs) + '.';
     const dayNote = 'Açık işlemler bu sayıya girmez. Gün saat ' + saat(Date.UTC(gun.getUTCFullYear(), gun.getUTCMonth(), gun.getUTCDate())) + ' olunca yeniden başlar.';
@@ -92,7 +97,7 @@ export class OzetViewModel {
         text: dn.daily.every(d => d.abs === 0) ? 'Bu dönemde kapanan işlem yok. Bütün günler sıfırdır.'
           : ((iyi.abs > 0 ? 'En iyi gün ' + gunAd(iyi.time) + '. Sonuç ' + nf1(iyi.abs) + ' USDT kazanç. ' : '') + (kotu.abs < 0 ? 'En kötü gün ' + gunAd(kotu.time) + '. Sonuç ' + nf1(-kotu.abs) + ' USDT zarar.' : '')).trim() };
     }
-    this.money = { total, cash: s.cash, startText, period: String(gunSayi), gorunum, dayText, dayNote, dayGain: dn.abs != null && dn.abs !== 0 && dn.count !== 0 ? dn.abs > 0 : null,
+    this.money = { total, cash: s.cash, startText, today, period: String(gunSayi), gorunum, dayText, dayNote, dayGain: dn.abs != null && dn.abs !== 0 && dn.count !== 0 ? dn.abs > 0 : null,
       trades, rows: satirlar, chart, coinNote: dn.coins == null ? 'Coinlerin dönem sonucu okunamadı.' : s.live && s.closedFull === false ? 'Panel yalnız son 500 işlemi okur. Coinlerin dönem sonucu eksik olabilir.' : '',
       tradeText: trades.length ? trades.length + ' işlem açık.' : 'Açık işlem yok.' };
 
@@ -112,7 +117,7 @@ export class OzetViewModel {
       // Deneme özetini nöbetçi verir. Örnek veride ve nöbetçi yokken özet okunamaz.
       testTone: nb ? m.sonuc : 'yok', testText: !s.live ? 'Örnek veride geçmiş deneme görünmez.' : nb ? m.baslik : 'Geçmiş deneme okunamadı. Özeti sunucudaki nöbetçi verir.', hasTest: !!k,
     };
-    this.parts = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+    this.parts = ['o1', 'o3', 'o2', 'o4', 'o7', 'o5', 'o6'];
   }
 }
 
@@ -129,12 +134,14 @@ export function ozetView(ctx, f = {}) {
   const govde = p.gorunum === 'grafik'
     ? html`${p.chart.points ? html`<p class="small soft">Her çubuk bir günün sonucudur. Birim USDT.</p><div class="o-grafik" data-ozet-grafik="${JSON.stringify(p.chart.points)}"></div>${ctx.packs ? ctx.packs.note('grafik') : ''}` : ''}<p data-grafik-yazi>${p.chart.text}</p>`
     : p.rows.length ? html`<ul class="${p.gorunum === 'kutu' ? 'o-kutular' : 'o-liste'}" data-islemler="${p.gorunum}">${p.rows.map(coinRow)}</ul>` : html`<p class="small soft">Bu dönemde gösterilecek coin yok.</p>`;
-  const strip = ui.Section({ id: 'o1', title: 'Veri ve mod', cls: 'u-ozet-strip', body: html`<ul class="t-facts t-health" data-mod="${vm.strip.mode}" data-ton="${vm.strip.tone}">${vm.strip.rows.map(x => html`<li>${ui.StateMark({ state: x.state, word: x.word })}<span>${x.text}</span></li>`)}</ul>
+  // Örnek veride üst şerit aynı cümleyi zaten söyler. Satır o zaman yalnız ekran okuyucuda kalır.
+  const strip = ui.Section({ id: 'o1', title: 'Veri ve mod', cls: 'u-ozet-strip' + (vm.strip.mode === 'ornek' && !vm.warnings.length ? ' sr-only' : ''), body: html`<ul class="t-facts t-health" data-mod="${vm.strip.mode}" data-ton="${vm.strip.tone}">${vm.strip.rows.map(x => html`<li>${ui.StateMark({ state: x.state, word: x.word })}<span>${x.text}</span></li>`)}</ul>
 ${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w => html`<li>${w}</li>`)}</ul>` : ''}` });
   const next = ui.Section({ id: 'o2', title: 'Şimdi yapılacak iş', cls: 'u-next', body: nextBody(vm.next) });
-  const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)}<span class="unit">USDT</span></p>
-${p.startText ? html`<p>${p.startText}</p>` : ''}<dl class="d-stats"><div><dt>Nakit</dt><dd>${nf(p.cash)} <span class="unit">USDT</span></dd></div><div><dt>Açık işlem</dt><dd>${p.trades.length}</dd></div></dl>
-<div class="o-araclar">${ui.Tabs({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}${ui.Tabs({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER })}</div>
+  const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)} <span class="unit">USDT</span></p>
+<p class="o-bugun" data-bugun-kisa>${p.today.chip ? html`<span class="o-bugun-sayi ${p.today.gain === true ? 'gain' : p.today.gain === false ? 'loss' : ''}">${p.today.chip}</span>` : ''}<span class="soft">${p.today.text}</span></p>
+${p.startText ? html`<p class="small soft">${p.startText}</p>` : ''}<dl class="d-stats"><div><dt>Nakit</dt><dd>${nf(p.cash)} <span class="unit">USDT</span></dd></div><div><dt>Açık işlem</dt><dd>${p.trades.length}</dd></div></dl>` });
+  const coins = ui.Section({ id: 'o7', title: 'Coinler ve dönem', body: html`<div class="o-araclar">${ui.Tabs({ act: 'ozet-donem', label: 'Dönemi seç', current: p.period, items: PERIODS })}${ui.Tabs({ act: 'ozet-gorunum', label: 'Görünümü seç', current: p.gorunum, items: GORUNUMLER })}</div>
 <p data-bugun>${tone(p.dayGain, p.dayText)}</p><p class="small soft">${p.dayNote}</p>
 ${govde}${p.coinNote && p.gorunum !== 'grafik' ? html`<p class="small soft">${p.coinNote}</p>` : ''}
 ${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler', variant: 'quiet' })] })}` });
@@ -143,8 +150,8 @@ ${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Coinleri aç', href: '#coinler'
   const rule = ui.Section({ id: 'o6', title: 'Alım kuralının sonucu', body: html`<ul class="t-facts"><li><span class="k">Gerçekleşen sonuç</span>${tone(r.realGain, r.realText)}</li><li><span class="k">Geçmiş deneme</span><span data-kanit-ozet="${r.testTone}">${r.testText}</span></li></ul>
 <p class="small soft">Geçmiş sonuç geleceği göstermez. Bu sayfa yatırım tavsiyesi değildir.</p>${r.hasTest ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Denemenin ayrıntısını aç', href: '#baglanti', variant: 'quiet' })] }) : ''}` });
   const foot = html`<p class="small soft">Sistem ayrıntıları ve acil işlemler "Durum" sayfasındadır.</p>${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Durum sayfasını aç', href: '#durum' })] })}`;
-  if (!ctx.wide) return html`${ui.PageHeader({ title: 'Özet' })}${strip}${next}${money}${feed}${limits}${rule}${foot}`;
-  return html`${ui.PageHeader({ title: 'Özet' })}${strip}${next}${ui.Grid({ kind: 'main', items: [[money, limits], [feed, rule]] })}${foot}`;
+  if (!ctx.wide) return html`${ui.PageHeader({ title: 'Özet' })}${strip}${money}${next}${feed}${coins}${limits}${rule}${foot}`;
+  return html`${ui.PageHeader({ title: 'Özet' })}${strip}${ui.Grid({ kind: 'main', items: [[money, coins, limits], [next, feed, rule]] })}${foot}`;
 }
 
 export class OzetFeature extends Feature {

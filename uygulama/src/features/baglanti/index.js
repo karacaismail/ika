@@ -88,14 +88,15 @@ ${ui.Section({ id: 'bg2', title: 'Bu sürümün sınırı', body: html`<p>Satı�
   }
   const d = f.draft;
   return html`${ui.PageHeader({ title: 'Bağlantı', back, lead: html`<p class="soft">Panel şu an örnek veriyle çalışıyor. Gerçek veriyi görmek için işlem sunucusuna bağlanın.</p>` })}${note}
+${ui.Section({ id: 'bg2', title: 'Bağlanmadan önce', body: html`<ul class="t-list"><li>Sunucu yalnız Tailscale ağından açılmalı.</li><li>Freqtrade ayarında bu panelin adresine izin verilmeli. Ayarın adı "CORS_origins" ayarıdır.</li><li>Bağlanınca satış ve durdurma düğmeleri gerçek emir gönderir.</li><li>Bağlanınca kurallar çalışır. IKA yeni alımı kendi başına durdurabilir. IKA kuralın satışını da size sormadan gönderebilir.</li></ul>` })}
 ${ui.Section({ id: 'bg1', title: 'Sunucuya bağlan', body: html`${f.err ? html`<div class="note-box" role="alert" tabindex="-1" data-bg-err><p><strong>Bağlantı kurulamadı.</strong></p><p>${f.err}</p></div>` : ''}
 <form class="u-form" data-form="baglan" novalidate>
 ${field('bg-adres', 'Sunucu adresi', html`type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" value="${d.base}"`, 'Freqtrade sunucusunun adresini yazın. Örneğin "http://sunucu:8080".')}
 ${field('bg-kullanici', 'Kullanıcı adı', html`type="text" autocomplete="username" autocapitalize="off" spellcheck="false" value="${d.user}"`, 'Freqtrade ayarındaki kullanıcı adını yazın.')}
 ${field('bg-parola', 'Parola', html`type="password" autocomplete="current-password"`, 'Panel parolayı saklamaz. Parola yalnız giriş için kullanılır.')}
-<div class="btn-row"><button type="submit" class="btn btn-primary" data-act="baglan"${f.busy ? html` disabled` : ''}>${f.busy ? 'Bağlanılıyor' : 'Bağlan'}</button></div>
-</form>` })}
-${ui.Section({ id: 'bg2', title: 'Bağlanmadan önce', body: html`<ul class="t-list"><li>Sunucu yalnız Tailscale ağından açılmalı.</li><li>Freqtrade ayarında bu panelin adresine izin verilmeli. Ayarın adı "CORS_origins" ayarıdır.</li><li>Bağlanınca satış ve durdurma düğmeleri gerçek emir gönderir.</li><li>Bağlanınca kurallar çalışır. IKA yeni alımı kendi başına durdurabilir. IKA kuralın satışını da size sormadan gönderebilir.</li></ul>` })}`;
+<p class="small soft" id="bg-sonuc">Bağlanınca düğmeler gerçek emir gönderir. Kurallar da çalışmaya başlar.</p>
+<div class="btn-row"><button type="submit" class="btn btn-primary" data-act="baglan" aria-describedby="bg-sonuc"${f.busy ? html` disabled` : ''}>${f.busy ? 'Bağlanılıyor' : 'Bağlan'}</button></div>
+</form>` })}`;
 }
 
 export class BaglantiFeature extends Feature {

@@ -35,7 +35,9 @@ test('özet: örnek veride mod açıkça "örnek" yazar ve gerçek sonuç göste
   assert.match(v.rule.realText, /Örnek veride gerçek sonuç yoktur/);
   assert.equal(v.rule.testText, 'Örnek veride geçmiş deneme görünmez.');
   assert.match(vm(canli(), { var: false }).rule.testText, /Geçmiş deneme okunamadı/);
-  assert.ok(v.parts.length <= 6);
+  assert.deepEqual(v.parts.slice(0, 3), ['o1', 'o3', 'o2']);
+  // Örnek veride bugünün sonucu işaretli sayı olarak gelir.
+  assert.match(v.money.today.chip, /^[+−][0-9,]+ USDT$/);
 });
 
 test('özet: sanal ve gerçek para ayrı yazar, taze veri ve çalışan nöbetçi tek şeritte durur', () => {
@@ -186,10 +188,10 @@ test('özet: kuralın sonucu gerçek sonucu ve geçmiş denemeyi ayrı yazar', (
   assert.match(vm(canli({ profitSum: { closed: 0, count: 0, win: 0, loss: 0 } })).rule.realText, /Henüz kapanan işlem yok/);
 });
 
-test('özet: sayfa altı parçadır, sistem ayrıntısı ve acil düğme bloğu içermez', () => {
+test('özet: sayfa yedi parçadır, sistem ayrıntısı ve acil düğme bloğu içermez', () => {
   globalThis.IkaW3 ??= new Proxy({}, { get: () => () => '' });
   const m = canli(), out = String(ozetView({ model: m, wide: false, conn: () => ({ down: false, connecting: false, nb: NB }), now: NOW }));
-  assert.deepEqual([...out.matchAll(/<h2 id="(o\d)"/g)].map(x => x[1]), ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']);
+  assert.deepEqual([...out.matchAll(/<h2 id="(o\d)"/g)].map(x => x[1]), ['o1', 'o3', 'o2', 'o4', 'o7', 'o5', 'o6']);
   assert.ok(!out.includes('Sistemin ayrıntıları')); assert.ok(!out.includes('Hepsini sat ve durdur'));
   assert.ok(out.includes('href="#durum"'));
   assert.ok(out.includes('Bu sayfa yatırım tavsiyesi değildir.'));

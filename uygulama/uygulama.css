@@ -117,7 +117,8 @@ html { overscroll-behavior-y: contain; }
 .d-chip.is-loss { color: var(--color-danger); }
 /* Küçük sayı kutuları: ad üstte ve sessiz, sayı altta ve güçlü. */
 .d-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.d-stats > div { display: grid; gap: .125rem; padding: var(--space-3); border-radius: var(--radius-control); background: var(--color-surface-raised); }
+/* İki sayı kutu içinde kutu değildir. Ayrım boşlukla kurulur. */
+.d-stats > div { display: grid; gap: .125rem; }
 .d-stats dt { font-size: var(--font-size-small); color: var(--color-ink-soft); }
 .d-stats dd { margin: 0; font-size: var(--font-size-title); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; }
 .d-stats .unit, .d-deger .unit { font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--color-ink-soft); }
@@ -145,17 +146,17 @@ html { overscroll-behavior-y: contain; }
 .t-rows > li > .u-row-acts .btn { flex: 0 0 auto; min-width: 7.5rem; }
 
 /* Süzgeç düğmeleri de sekmeler gibi tek bir rayda durur. Seçili düğme yüzer. */
-.seg { display: inline-flex; flex-wrap: wrap; gap: .125rem; max-width: 100%; justify-self: start; align-self: start; padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-action-2); }
-.seg button { background: transparent; }
-.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { box-shadow: var(--shadow-node); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: .125rem; max-width: 100%; justify-self: start; align-self: start; padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-surface-raised); }
+.seg button { background: transparent; color: var(--color-ink-soft); }
+.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--color-action-2); color: var(--color-on-action-2); font-weight: var(--font-weight-strong); box-shadow: var(--shadow-node); }
 
 /* ---------- Sekmeler ----------
    Sekmeler tek bir ray üstünde eşit genişlikte durur. Seçili sekmenin altında yüzen bir gösterge vardır.
    Gösterge yeni sekmeye kayar. Süre ve eğri merkezi hareket tokenlarından gelir. Az hareket isteyen kullanıcıda süre tokenı kısalır. */
-.tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-action-2); max-width: 30rem; }
-.tabs-ind { position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - 2 * var(--space-1)) / var(--tab-n, 1)); border-radius: var(--radius-control); background: var(--color-action); box-shadow: var(--shadow-node); transform: translateX(calc(100% * var(--tab-i, 0))); transition: transform var(--motion-duration) var(--motion-ease); }
-.tabs [role="tab"] { position: relative; min-width: 0; min-height: var(--hit-min); padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-on-action-2); font: inherit; font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; transition: color var(--motion-duration) var(--motion-ease); }
-.tabs [role="tab"][aria-selected="true"] { color: var(--color-on-action); }
+.tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: var(--space-1); border-radius: var(--radius-surface); background: var(--color-surface-raised); max-width: 30rem; }
+.tabs-ind { position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - 2 * var(--space-1)) / var(--tab-n, 1)); border-radius: var(--radius-control); background: var(--color-line); box-shadow: var(--shadow-node); transform: translateX(calc(100% * var(--tab-i, 0))); transition: transform var(--motion-duration) var(--motion-ease); }
+.tabs [role="tab"] { position: relative; min-width: 0; min-height: var(--hit-min); padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-ink-soft); font: inherit; font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; transition: color var(--motion-duration) var(--motion-ease); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--color-ink); font-weight: var(--font-weight-strong); }
 @media (forced-colors: active) {
   .tabs-ind { background: Highlight; }
   .tabs [role="tab"][aria-selected="true"] { color: HighlightText; forced-color-adjust: none; }
@@ -163,6 +164,14 @@ html { overscroll-behavior-y: contain; }
 
 /* ---------- Özet: dönem, görünüm ve olay akışı ---------- */
 .o-araclar { display: grid; gap: var(--space-2); }
+/* Mod ve tazelik satırı kart değildir. Sayfanın üstünde sessiz bir satırdır. Sorun varsa satırın işareti ve yazısı bunu söyler. */
+.t-block.u-ozet-strip { padding: 0; background: transparent; box-shadow: none; gap: var(--space-1); }
+.u-ozet-strip > .u-head { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.u-ozet-strip .t-facts { gap: var(--space-1); }
+/* Bugünün sonucu toplam paranın hemen altındadır. Sayı işaretlidir ve rakamlar eşit genişliktedir. */
+.o-bugun { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0; }
+.o-bugun-sayi { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t-big, .d-chip, .t-measure, .d-deger { font-variant-numeric: tabular-nums; }
 /* Kutu görünümü. Her coin ayrı bir kutudur. Kutular sığdığı kadar yan yana durur. */
 .o-kutular { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
 .o-kutular li { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3); border-radius: var(--radius-control); background: var(--color-surface-raised); }
@@ -214,3 +223,9 @@ html { overscroll-behavior-y: contain; }
   .switch[aria-checked="true"] .switch-track { background: Highlight; }
   .switch[aria-checked="true"] .switch-thumb { background: HighlightText; }
 }
+
+/* ---------- Karar kartı ----------
+   Soru kartın en güçlü yazısıdır. Seçenekler aynı ağırlıktadır. Güvenli seçenek önce gelir. */
+.t-block.u-ask h2 { color: var(--color-ink); font-size: var(--font-size-title); font-weight: var(--font-weight-strong); }
+.u-ask .t-ask-body p { font-weight: var(--font-weight-regular, 400); }
+.t-answer.is-warn { color: var(--color-warning); }

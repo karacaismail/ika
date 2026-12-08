@@ -18,7 +18,7 @@ export function tradeResult(c) {
   const stop = t.stop == null ? 'Fiyatı bilinmiyor.' : nf1(t.stop) + ' USDT' + (t.onExch === false ? '. Emir borsada görünmüyor.' : '');
   if (t.stale) return { result: 'Güncel fiyat okunamadı.', gain: null, stop };
   if (r === 0) return { result: 'Değişim yok.', gain: null, stop };
-  return { result: (r > 0 ? 'Kâr' : 'Zarar') + ' yüzde ' + nf1(Math.abs(r)) + '.', gain: r > 0, stop };
+  return { result: (r > 0 ? 'Kâr' : 'Zarar') + ' yüzde ' + nf1(Math.abs(r)) + '.', gain: r > 0, stop, chip: '%' + nf1(Math.abs(r)) };
 }
 const resultCell = r => r.gain == null ? html`<span class="soft">${r.result}</span>` : html`<span class="${r.gain ? 'gain' : 'loss'}">${r.result}</span>`;
 
@@ -90,16 +90,16 @@ function listView(ctx) {
       { label: 'Durum ve sonuç', size: 'name', cell: r => html`<span class="u-cell-stack"><span>${r.status}</span>${resultCell(r)}<span class="small soft">Koruyucu satış: ${r.stop}</span></span>` },
       { label: 'İşlem', size: 'acts', cell: r => coinButtons(r.ops) },
     ],
-    actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, dialog: true })}</div>`,
+    actions: r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`,
     // Telefonda sağ sütun kısa kalır. Sonuç ve koruyucu satış soldaki yazıda ayrı satırlardır.
     // Kart üç şeyi öne çıkarır: coinin değeri, sonucu ve payın sınıra yakınlığı.
     card: r => ui.rowCard(ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }),
-      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.result.replace(/\.$/, '') })}<span>${r.status}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış: ${r.stop}</span>`,
+      html`<span class="d-line">${r.gain == null ? '' : ui.Delta({ gain: r.gain, text: r.chip, full: r.result })}<span>${r.gain == null ? r.status : r.status.replace(/ Yüzde [\d.,]+ (kârda|zararda)\./, '')}</span></span><span class="d-pay"><span>Pay yüzde ${nf1(r.share)}. Üst sınır yüzde ${nf(r.cap)}.</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span><span>Koruyucu satış: ${r.stop}</span>`,
       html`<span class="d-deger">${nf(r.value)} <span class="unit">USDT</span></span>`),
   });
   const cashText = nf(vm.cash.value) + ' USDT. Pay yüzde ' + nf1(vm.cash.share) + '. Nakit en az yüzde ' + nf(vm.cash.min) + ' olmalı.';
   if (!ctx.wide) {
-    return html`${ui.PageHeader({ title: 'Coinler' })}<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="soft">Bir coine dokunun. Coinin fiyatı açılır. İş için "İşlemler" düğmesine dokunun.</p>
+    return html`${ui.PageHeader({ title: 'Coinler' })}<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="small soft">Coine dokununca coinin sayfası açılır. Satış ve sınır işleri "İşlemler" düğmesindedir.</p>
 ${table}${ui.Section({ body: html`${cashName}<span class="small soft">${cashText}</span>` })}${blockSection(ctx.model)}`;
   }
   return html`${ui.PageHeader({ title: 'Coinler', lead: html`<p class="soft">Portföyde ${vm.count} coin var. En çok ${nf(vm.max)} coin olabilir.</p><p class="soft">Coinin işleri satırdadır. Satış düğmesi önce onayınızı ister.</p>` })}

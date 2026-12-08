@@ -12,11 +12,12 @@ export class KararlarViewModel {
     this.pending = s.queue.map(q => {
       const rule = E.ruleById(q.ruleId, s);
       return {
-        id: q.id, coin: q.coin || '', title: q.title, body: q.body,
+        id: q.id, coin: q.coin || '', title: q.title, body: q.body, ruleId: rule ? q.ruleId : '',
         meta: 'Saat ' + q.created + '. Kural ' + q.ruleId + ': ' + (rule ? rule.name + '. ' + model.ruleLevelName(rule) + '.' : 'Bu kural silindi.'),
         timeNote: model.decisionTimeNote(q),
         recheck: q.options.some(o => o.risk), hasTimeout: q.timeout != null && !model.live,
-        options: q.options.map((o, i) => ({ i, label: o.label, ...Y.optionKind(o) })),
+        // Güvenli seçenek önce yazılır. Seçeneğin sırası değişse de numarası değişmez.
+        options: q.options.map((o, i) => ({ i, risk: !!o.risk, label: o.label, ...Y.optionKind(o) })).sort((a, b) => a.risk - b.risk),
       };
     });
     this.done = s.done.map((q, i) => ({ key: q.id || 'd' + i, title: q.title, result: q.result || '', time: q.created || '', rule: Y.ruleSentence(q.ruleId), by: q.by || '' }));
@@ -28,6 +29,7 @@ const askCard = q => ui.Section({ id: 'q-' + q.id, title: q.title, cls: 'u-ask',
 ${q.coin ? ui.CoinName({ id: q.coin, text: q.coin }) : ''}<span class="small soft">${q.meta}</span>
 <div class="t-ask-body"><p>${q.body}</p><p class="small soft">${q.timeNote}</p>${q.recheck ? html`<p class="small soft">Onay verdiğiniz anda kurallar yeniden denetlenir.</p>` : ''}</div>
 <ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'on-' + q.id + '-' + o.i })}<span class="small soft" id="on-${q.id}-${o.i}">${o.note}</span></li>`)}</ul>
+${q.ruleId ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kural ' + q.ruleId + ' sayfasını aç', href: '#kural/' + q.ruleId, variant: 'quiet' })] }) : ''}
 ${q.hasTimeout ? ui.ButtonRow({ items: [ui.Button({ label: 'Süre dolmuş gibi dene', act: 'timeout', arg: q.id, variant: 'quiet' })] }) : ''}` });
 
 function view(ctx, f) {

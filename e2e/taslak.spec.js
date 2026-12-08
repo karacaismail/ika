@@ -336,7 +336,7 @@ test('coinler: her coinin simgesi, durumu, üst sınırı ve sayısı görünür
 test('kurallar: liste olayı ve durumu söyler, kural sayfası olayı ve süreyi yazar', async ({ page }) => {
   await open(page, 'kurallar');
   await expect(page.locator('main')).toContainText(/Kural sürümü \d+\./);
-  await expect(page.locator('main')).toContainText(/olayda çalışır|Olay ve koşul/);
+  await expect(page.locator('main')).toContainText(/IKA ne yapar|Olay ve koşul/);
   await expect(page.locator(ROW).first()).toContainText(/K\d+/);
   await open(page, 'kural/K15');
   await expect(page.locator('main')).toContainText('Hangi olayda çalışır?');
@@ -555,8 +555,9 @@ test('eski panelden: kural listesi koşulu ve IKA\'nın işini yazar', async ({ 
     await expect(page.locator('main thead')).toContainText('IKA ne yapar');
     expect((await row.locator('td').nth(2).innerText()).length).toBeGreaterThan(3);
   } else {
-    await expect(row).toContainText('Koşul:');
+    // Telefonda satır kısadır. Koşul kuralın sayfasındadır.
     await expect(row).toContainText('IKA ne yapar:');
+    await expect(row).not.toContainText('Koşul:');
   }
 });
 

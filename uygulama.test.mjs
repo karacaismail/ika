@@ -80,6 +80,10 @@ test('durum görünüm modeli: sorun, bekleyen karar, üç ölçü ve dağılım
   assert.equal(vm.status.tone, 'bad'); assert.match(vm.status.text, /Freqtrade/);
   assert.equal(vm.pending.count, 1);
   assert.deepEqual(vm.money.measures.map(m => m.key), ['kayip', 'dusus', 'risk']);
+  // Günlük kayıp ve açık risk para olarak da yazılır. Tepeden düşüşün parası tepe bilinmeden hesaplanmaz.
+  assert.match(vm.money.measures[0].money, /^Yaklaşık [0-9.,]+ USDT\. Sınıra [0-9.,]+ USDT kaldı\.$/);
+  assert.equal(vm.money.measures[1].money, undefined);
+  assert.match(vm.money.measures[2].money, /USDT kaldı\.$/);
   assert.ok(vm.allocation.some(a => a.id === 'USDT' && /Nakit en az/.test(a.capText)));
   assert.equal(vm.health.length, 7);
 });

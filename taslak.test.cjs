@@ -177,7 +177,7 @@ test('kaydı yapan düz cümleyle yazılır', () => {
 test('karar seçeneğinin türü yazılır ve riski artıran seçenek öne çıkar', () => {
   assert.deepEqual(Y.optionKind({ protect: true }), { cls: 'btn-danger-soft', note: 'Bu seçenek korur.' });
   assert.deepEqual(Y.optionKind({ keepRisk: true }), { cls: '', note: 'Bu seçenek korumayı atlar.' });
-  assert.deepEqual(Y.optionKind({ risk: true }), { cls: 'btn-primary', note: 'Bu seçenek riski artırır.' });
+  assert.deepEqual(Y.optionKind({ risk: true }), { cls: '', note: 'Bu seçenek riski artırır.' });
   assert.deepEqual(Y.optionKind({}), { cls: '', note: 'Bu seçenek güvenlidir.' });
 });
 test('coinin durumu tek cümledir ve öncelik sırası paneldekiyle aynıdır', () => {

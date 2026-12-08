@@ -43,17 +43,19 @@ export class DurumViewModel {
     const q = s.queue;
     // İlk üç karar seçenekleriyle birlikte gösterilir. Böylece karar bu sayfadan verilir.
     this.pending = { count: q.length, more: Math.max(0, q.length - 3),
-      items: q.slice(0, 3).map(x => ({ id: x.id, title: x.title, body: x.body, timeNote: model.decisionTimeNote(x), recheck: x.options.some(o => o.risk), options: x.options.map((o, i) => ({ i, label: o.label, ...Y.optionKind(o) })) })) };
+      items: q.slice(0, 3).map(x => ({ id: x.id, title: x.title, body: x.body, timeNote: model.decisionTimeNote(x), recheck: x.options.some(o => o.risk), options: x.options.map((o, i) => ({ i, risk: !!o.risk, label: o.label, ...Y.optionKind(o) })).sort((a, b) => a.risk - b.risk) })) };
 
     this.next = nextJob(s, q, this.liveStop, probs.length);
 
     const total = model.total(), risk = E.openRiskPct(s), openN = s.coins.filter(c => c.trade).length;
+    // Yüzdenin para karşılığı. Toplam para bilinmiyorsa ya da sınır yoksa yazı çıkmaz.
+    const para = (v, l) => (total > 0 && l > 0 && typeof v === 'number' ? 'Yaklaşık ' + nf((total * v) / 100) + ' USDT. Sınıra ' + nf(Math.max(0, (total * (l - v)) / 100)) + ' USDT kaldı.' : undefined);
     this.money = {
       total, cash: s.cash, minCash: p.minCash, cashShare: total ? (s.cash / total) * 100 : 0,
       measures: [
-        { key: 'kayip', label: 'Bugünkü kayıp', value: s.dayLossPct, limit: p.dayLoss, unit: '%', note: 'Sınıra ulaşınca yeni alım gün boyu durur.' },
+        { key: 'kayip', label: 'Bugünkü kayıp', value: s.dayLossPct, limit: p.dayLoss, unit: '%', money: para(s.dayLossPct, p.dayLoss), note: 'Sınıra ulaşınca yeni alım gün boyu durur.' },
         { key: 'dusus', label: 'Tepeden düşüş', value: s.ddPct, limit: p.drawdown, unit: '%', note: 'Sınıra ulaşınca IKA her şeyi satar ve durur.' },
-        { key: 'risk', label: 'Açık işlemlerin olası kaybı', value: risk, limit: p.openRisk, unit: '%', note: openN + ' işlem açık. Sınır dolacaksa IKA yeni alım yapmaz.' },
+        { key: 'risk', label: 'Açık işlemlerin olası kaybı', value: risk, limit: p.openRisk, unit: '%', money: para(risk, p.openRisk), note: openN + ' işlem açık. Sınır dolacaksa IKA yeni alım yapmaz.' },
       ],
     };
     this.allocation = Y.allocation(s).map(a => ({ ...a, capText: a.cap == null ? 'Nakit en az yüzde ' + nf(p.minCash) + ' olmalı.' : 'Üst sınır yüzde ' + nf(a.cap) + '.' }));

@@ -33,7 +33,7 @@ export function emergencyButtons(model) {
   return html`<p class="small soft">Bu düğmeler riski azaltır. IKA hemen uygular. "Hepsini sat ve durdur" önce onayınızı ister.</p>
 ${ui.ButtonRow({ items: [
     userStop ? null : ui.Button({ label: 'Yeni alımı durdur', act: 'acil-do', arg: 'entry' }),
-    ui.Button({ label: 'Hepsini sat ve durdur', act: 'acil-do', arg: 'all', variant: 'danger', dialog: true }),
+    ui.Button({ label: 'Hepsini sat ve durdur', act: 'acil-do', arg: 'all', variant: 'danger-soft', dialog: true }),
     ui.Button({ label: 'Motoru durdur', act: 'acil-do', arg: 'engine', disabled: !!block, describedBy: block ? 'acil-motor-neden' : null })] })}
 ${block ? html`<p class="small soft" id="acil-motor-neden">"Motoru durdur" şu an kapalı. ${block}</p>` : ''}`;
 }
