@@ -89,7 +89,9 @@ Nöbetçi panelin kural kodunu aynen kullanır. Bu yüzden panel ile nöbetçi a
 - Nöbetçi kuralın satışını hesap sahibine sormadan gönderir. Örneğin bir coinin payı sınırı aşarsa nöbetçi fazla kısmı satar.
 - Nöbetçi bekleyen emri olan coinde satış göndermez. Güncel fiyat okunamazsa nöbetçi kısmi satış göndermez.
 - Nöbetçi alım açmaz ve kilit açmaz. Bu işler panelde hesap sahibini bekler.
-- Panel satışı hesap sahibine sormadan göndermez. Panel açıkken aynı satış için karar kartı da çıkabilir.
+- Nöbetçi çalışırken panel satış göndermez. Satışı nöbetçi gönderir. Böylece aynı satış iki kez gitmez.
+- Nöbetçi yoksa panel kuralın satışını hesap sahibine sormadan gönderir.
+- Panel bağlanırken ya da uzun bir aradan sonra gördüğü sorunda önce hesap sahibine sorar.
 - Nöbetçi borsa anahtarını görmez.
 
 Panel kuralları, ayarları ve coin sınırlarını nöbetçiye gönderir.

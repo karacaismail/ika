@@ -529,24 +529,24 @@ test('canlı: soran kural kararı "Durum" sayfasına getirir ve cevap tek tıkla
   expect(st.sent.length).toBe(0);
 });
 
-test('canlı: pay sınırı aşılınca IKA satışı kendi başına göndermez, tek tıkla sorar', async ({ page }) => {
+test('canlı: pay sınırı aşılınca panel fazla kısmı kendi başına satar', async ({ page }) => {
   const st = await mock(page);
   await connect(page);
   await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   await open(page, 'durum');
+  // Panel nöbetçiyi aradı ve bulamadı. Satışı panel kendisi gönderir.
+  await page.waitForTimeout(800);
   const d = DATA(); d.status[0].amount = 0.006;
   st.over.status = d.status;
-  await expect(page.locator('main')).toContainText('Pay sınırı aşıldı: IKA bu işi yapsın mı?');
-  await expect(page.locator('main')).toContainText('Panel satışı size sormadan göndermez.');
-  await page.waitForTimeout(1200);
-  expect(st.sent.length).toBe(0);
-  await page.locator('main [data-act="karar"]').filter({ hasText: 'Evet, yap' }).first().click();
   await expect(page.locator('[data-toast].show')).toContainText('Gönderilen iş: BTC kısmi satışı');
+  await page.waitForTimeout(1200);
+  // Satış bir kez gider ve karar kartı açılmaz.
   expect(st.sent.length).toBe(1);
   expect(st.sent[0].path).toBe('forceexit');
   expect(st.sent[0].body.tradeid).toBe('7');
   expect(st.sent[0].body.amount).toBeGreaterThan(0);
   expect(st.sent[0].body.amount).toBeLessThan(0.006);
+  await expect(page.locator('main [data-act="karar"]')).toHaveCount(0);
 });
 
 test('canlı: iki sekme açıkken IKA aynı işi iki kez göndermez', async ({ page }) => {
@@ -583,7 +583,7 @@ test('canlı: Freqtrade yeniden başlarsa ve sınır hâlâ aşılmışsa IKA al
 test('canlı: bağlantı sayfası IKA\'nın kendi başına ne yaptığını söyler', async ({ page }) => {
   await mock(page);
   await connect(page);
-  await expect(page.locator('main')).toContainText('Panel satışı size sormadan göndermez.');
+  await expect(page.locator('main')).toContainText('Panel kuralın satışını size sormadan gönderir.');
   await expect(page.locator('main')).toContainText('Kurallar yalnız bu panel açıkken çalışır.');
 });
 
@@ -842,4 +842,20 @@ test('canlı kayıt varken "Örneği baştan başlat" kuralları sormadan silmez
   await expect(page.locator('[data-toast].show')).toContainText('Kurallarınız duruyor.');
   await open(page, 'kurallar');
   await expect(page.locator('main [data-row="K04"]')).toContainText('Kural kapalı.');
+});
+
+test('canlı: nöbetçi çalışıyorsa panel satışı nöbetçiye bırakır', async ({ page }) => {
+  const st = await mock(page);
+  await nobetci(page);
+  await connect(page);
+  await open(page, 'baglanti');
+  await expect(page.locator('main')).toContainText('Nöbetçi çalışıyor ve Freqtrade\'i okuyor.');
+  await expect(page.locator('main')).toContainText('Panel açıkken de satışı nöbetçi gönderir.');
+  await open(page, 'durum');
+  const d = DATA(); d.status[0].amount = 0.006;
+  st.over.status = d.status;
+  await open(page, 'gecmis');
+  await expect(page.locator('main')).toContainText('Bu satışı sunucudaki nöbetçi gönderir');
+  expect(st.sent.length).toBe(0);
+  await expect(page.locator('main [data-act="karar"]')).toHaveCount(0);
 });

@@ -65,7 +65,7 @@ function reviewHtml(f) {
     html`<div class="table-wrap"><table class="t-cmp"><thead><tr><th scope="col">Ayar</th><th scope="col">Şimdi</th><th scope="col">Yeni</th><th scope="col">Etki</th></tr></thead><tbody>${ch.map(d => html`<tr><th scope="row">${d.label}</th><td>${unit(d)}${nf1(s.params[d.key])}</td><td>${unit(d)}${nf1(f.d.draft[d.key])}</td><td>${Y.changeEffect(dirOf(d.key))}</td></tr>`)}</tbody></table></div>
 ${v.errors.length ? ui.NoteBox({ role: 'alert', body: html`<p><strong>Kaydedilemez.</strong></p>${v.errors.map(e => html`<p>${e}</p>`)}` }) : ''}
 ${v.warnings.length ? ui.NoteBox({ body: v.warnings.map(e => html`<p>${e}</p>`) }) : ''}
-${s.live ? ui.NoteBox({ body: html`<p>Bu ayarlar panelin kendi kaydıdır. Freqtrade'in ayarını değiştirmez.</p><p>Panel satışı size sormadan göndermez. Sunucudaki nöbetçi kuralın satışını kendisi gönderir.</p>` }) : ''}
+${s.live ? ui.NoteBox({ body: html`<p>Bu ayarlar panelin kendi kaydıdır. Freqtrade'in ayarını değiştirmez.</p><p>IKA kuralın satışını size sormadan gönderir.</p>` }) : ''}
 ${ui.ButtonRow({ items: [ui.Button({ label: 'Geri dön', act: 'dlg-close' }), v.errors.length ? null : ui.Button({ label: riskUp ? 'Son onaya gönder' : 'Uygula', act: 'draft-save', variant: 'primary', autofocus: true })] })}`;
 }
 

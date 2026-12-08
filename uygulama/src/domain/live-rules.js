@@ -115,10 +115,11 @@ const isPause = x => x.path === '/pause';
 
 /* Gerçek olay kurala verilir. Sonuç: seçilen kural, plan ve kayda yazılacak cümleler.
    IKA kendi başına yalnız alımı durdurur, coini dondurur ve işlemi yeniden okur.
-   Panel satışı kendi başına göndermez. Satış için kararınızı sorar. "approved" bu kararın verildiğini söyler.
+   Seçenek verilmezse satış sorulur. "approved" bu kararın verildiğini söyler.
    "hold" açıksa IKA hiçbir işi kendi başına yapmaz. Panel bağlanırken ve uzun aradan sonra böyledir.
-   "selfSell" açıksa satış da sorulmadan plana girer. Bu seçeneği yalnız sunucudaki nöbetçi açar. */
-export function liveReact(E, s, event, now = Date.now(), { hold = false, approved = false, selfSell = false } = {}) {
+   "selfSell" açıksa satış da sorulmadan plana girer. Nöbetçi bu seçeneği hep açar. Panel nöbetçi yokken açar.
+   "leaveSells" açıksa satış plana girmez ve sorulmaz. Panel bunu nöbetçi çalışırken açar. Böylece aynı satış iki kez gitmez. */
+export function liveReact(E, s, event, now = Date.now(), { hold = false, approved = false, selfSell = false, leaveSells = false } = {}) {
   if (!event.ev) return { win: null, lines: [], asks: [], plan: null };
   const facts = freshFacts(s, event);
   if (!facts) return { win: null, lines: [], asks: [], plan: null, gone: true };
@@ -131,6 +132,9 @@ export function liveReact(E, s, event, now = Date.now(), { hold = false, approve
   for (const q of res.asks) lines.push('Kararınız istendi: ' + q.title);
   const plan = effectsPlan(s, fx, { risk: false, now });
   plan.notes.forEach(n => lines.push(n));
+  // Karar sizden geldiyse ya da olay bekletiliyorsa satış nöbetçiye bırakılmaz.
+  const left = leaveSells && !approved && !hold ? plan.calls.filter(isSell) : [];
+  if (left.length) { plan.calls = plan.calls.filter(x => !left.includes(x)); plan.notes.push('Bu satışı sunucudaki nöbetçi gönderir: ' + left.map(x => x.label).join(', ') + '.'); lines.push(plan.notes[plan.notes.length - 1]); }
   if (res.ran && !plan.calls.length && !plan.notes.length && !res.asks.length) lines.push('Kural ' + rule.id + ' çalıştı ama panel bu kuralın işini canlı bağlantıda henüz yapamıyor.');
   // Sorulacak işler: bekletilen olayda bütün işler, öbür olayda yalnız satışlar.
   const asked = approved ? [] : hold ? plan.calls : selfSell ? [] : plan.calls.filter(isSell);
@@ -141,7 +145,7 @@ export function liveReact(E, s, event, now = Date.now(), { hold = false, approve
     else {
       const what = asked.map(x => x.label).join(', ');
       const body = hold ? 'Panel bağlanırken ya da uzun bir aradan sonra şu olayı gördü: ' + event.text + ' IKA şunu yapacak: ' + what + '.'
-        : 'Şu olay oldu: ' + event.text + ' IKA şunu yapacak: ' + what + '. Panel satışı size sormadan göndermez.';
+        : 'Şu olay oldu: ' + event.text + ' IKA şunu yapacak: ' + what + '. Panel bu satışı size sormadan göndermez.';
       const item = E.ask(s, rule.id, rule.name + ': IKA bu işi yapsın mı?', body, [{ label: 'Evet, yap', act: 'live_event' }, { label: 'Hayır, yapma', act: 'noop' }], { coin });
       // Kart gösterdiği satış tutarını da saklar. Onayda tutar büyüdüyse satış gitmez.
       item.liveEvent = { ev: event.ev, facts, text: event.text, usdt: r2(asked.filter(isSell).reduce((a, x) => a + (x.usdt || 0), 0)) };

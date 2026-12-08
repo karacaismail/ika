@@ -54,7 +54,7 @@ ${ui.Section({ id: 'bg4', title: 'Freqtrade ayarı', body: html`<p>Panel Freqtra
 ${f.down ? '' : ui.ButtonRow({ items: [ui.Button({ label: 'Ayarı yeniden okut', act: 'ayar-okut', dialog: true })] })}` })}
 ${ui.Section({ id: 'bg3', title: 'Kayıt ve yedek', body: html`<p>Panel coin sınırlarını, ayarları, verdiğiniz kararları ve son 300 olayı bu tarayıcıda saklar. Sayfayı yenilerseniz kayıt geri gelir.</p><p>Panel bekleyen kararları saklamaz. Sorun sürüyorsa panel yeniden bağlanınca kararı yeniden sorar.</p><p>Her sunucunun kaydı ayrıdır. Kayıt başka tarayıcıda ya da başka cihazda görünmez. Kaydı taşımak için yedek dosyasını kullanın.</p><p>Yedek dosyasında sunucu adresi ve olay kaydı vardır. Parola ve oturum anahtarı yoktur.</p>
 ${ui.ButtonRow({ items: [ui.Button({ label: 'Yedek dosyasını indir', act: 'yedek-al' }), ui.Button({ label: 'Yedek dosyasından geri yükle', act: 'yedek-yukle' })] })}` })}
-${ui.Section({ id: 'bg2', title: 'Bu sürümün sınırı', body: html`<p>Satış, dondurma, durdurma ve yeniden başlatma düğmeleri gerçek iş yapar. Panel komutu Freqtrade'e gönderir.</p><p>Kurallar gerçek olaylarla çalışır. IKA yeni alımı kendi başına durdurabilir ve bir coinin alımını dondurabilir.</p><p>Panel satışı size sormadan göndermez.</p>${f.nb.var === true ? html`<p>Kurallar panel kapalıyken de çalışır. Kuralları sunucudaki nöbetçi çalıştırır.</p><p>Nöbetçi kuralın satışını size sormadan gönderir. Nöbetçi alım açmaz.</p>` : html`<p>Kurallar yalnız bu panel açıkken çalışır.</p>`}<p>Coin sınırları ve ayarlar panelin kendi kaydıdır. Bu kayıtlar Freqtrade'in ayarını değiştirmez.</p><p>Kuralları canlı bağlantıda da düzenlersiniz. Riski artıran kural değişikliği son onayınızı ister.</p>` })}`;
+${ui.Section({ id: 'bg2', title: 'Bu sürümün sınırı', body: html`<p>Satış, dondurma, durdurma ve yeniden başlatma düğmeleri gerçek iş yapar. Panel komutu Freqtrade'e gönderir.</p><p>Kurallar gerçek olaylarla çalışır. IKA yeni alımı kendi başına durdurabilir ve bir coinin alımını dondurabilir.</p>${f.nb.var === true ? html`<p>Kurallar panel kapalıyken de çalışır. Kuralları sunucudaki nöbetçi çalıştırır.</p><p>Nöbetçi kuralın satışını size sormadan gönderir. Panel açıkken de satışı nöbetçi gönderir.</p>` : html`<p>Panel kuralın satışını size sormadan gönderir.</p>`}<p>IKA alım açmaz ve kilit açmaz. Bu işleri yalnız siz yaparsınız.</p><p>Panel bağlanırken ya da uzun bir aradan sonra gördüğü sorunda önce size sorar.</p>${f.nb.var === true ? '' : html`<p>Kurallar yalnız bu panel açıkken çalışır.</p>`}<p>Coin sınırları ve ayarlar panelin kendi kaydıdır. Bu kayıtlar Freqtrade'in ayarını değiştirmez.</p><p>Kuralları canlı bağlantıda da düzenlersiniz. Riski artıran kural değişikliği son onayınızı ister.</p>` })}`;
   }
   const d = f.draft;
   return html`${ui.PageHeader({ title: 'Bağlantı', back, lead: html`<p class="soft">Panel şu an örnek veriyle çalışıyor. Gerçek veriyi görmek için işlem sunucusuna bağlanın.</p>` })}${note}
@@ -251,7 +251,10 @@ export class BaglantiFeature extends Feature {
     await this.tick(run);
     if (this.down || !model.live || run !== this.run || this.sending) { if (run === this.run && model.live) this.backlog.unshift(e); return; }
     if (e.plan) { if (model.s.ftState === 'running') await this.execute(e.plan); return; }
-    const out = liveReact(ctx.E, model.s, e, Date.now(), { hold: !!e.first });
+    // Panel kuralın satışını kendisi gönderir. Nöbetçi çalışıyorsa satışı nöbetçi gönderir ve panel göndermez.
+    // Panel nöbetçiyi henüz ararken satışı sorar. Böylece aynı satış iki kez gitmez.
+    const nb = this.nb, nobetci = nb.var === true && !!nb.d && nb.d.okuma === 'ok';
+    const out = liveReact(ctx.E, model.s, e, Date.now(), { hold: !!e.first, selfSell: nb.var === false, leaveSells: nobetci });
     model.saveLive();
     // Panel kuralın seçimini kayda yazar. Karar gerekiyorsa bunu ekranda da söyler.
     [...out.lines].reverse().forEach(l => ctx.E.log(model.s, out.win || '-', l, 'IKA'));

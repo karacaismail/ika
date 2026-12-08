@@ -38,6 +38,27 @@ test('kural: günlük kayıp sınırı geçince IKA yeni alımı kendisi durduru
   assert.equal(s.stops.length, 0);
 });
 
+test('kural: "selfSell" açıkken satış sorulmadan plana girer', () => {
+  const { s, evs } = step({}, { status: [{ ...TRADE, amount: 0.006 }] });
+  const out = liveReact(E, s, evs.find(e => e.ev === 'OVER_CAP'), NOW, { selfSell: true });
+  assert.deepEqual(paths(out.plan), ['POST /forceexit']); assert.equal(out.plan.who, 'IKA');
+  assert.ok(out.plan.calls[0].body.amount > 0 && out.plan.calls[0].body.amount < s.coins[0].trade.qty, 'kısmi satış bütün coini satmaz');
+  assert.equal(s.queue.length, 0);
+});
+
+test('kural: bağlanırken görülen olayda "selfSell" açık olsa da satış sorulur', () => {
+  const { s, evs } = step({}, { status: [{ ...TRADE, amount: 0.006 }] });
+  const out = liveReact(E, s, evs.find(e => e.ev === 'OVER_CAP'), NOW, { hold: true, selfSell: true });
+  assert.equal(out.plan, null); assert.equal(s.queue.length, 1);
+});
+
+test('kural: "leaveSells" açıkken satış ne gider ne sorulur, öbür işler gider', () => {
+  const { s, evs } = step({}, { status: [{ ...TRADE, amount: 0.006 }] });
+  const out = liveReact(E, s, evs.find(e => e.ev === 'OVER_CAP'), NOW, { leaveSells: true });
+  assert.equal(out.plan, null); assert.equal(s.queue.length, 0);
+  assert.ok(out.lines.some(l => /nöbetçi gönderir/.test(l)), out.lines.join(' | '));
+});
+
 test('kural: pay sınırı aşılınca IKA satışı kendi başına göndermez, önce sorar', () => {
   const { s, evs } = step({}, { status: [{ ...TRADE, amount: 0.006 }] });
   const ev = evs.find(e => e.ev === 'OVER_CAP');

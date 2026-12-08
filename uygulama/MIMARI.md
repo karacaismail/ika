@@ -280,6 +280,8 @@ Nöbetçi, kuralları sunucuda 7/24 çalıştırır. Kod `nobetci/` klasöründe
 
 - `nobetci/cekirdek.js` panelin `domain/` kodunu kullanır. Nöbetçi olayı `detectEvents` ile bulur ve kuralı `liveReact` ile seçer.
 - Nöbetçi `liveReact` işlevini `selfSell` seçeneğiyle çağırır. Böylece kuralın satışı sorulmadan plana girer ve `/forceexit` ile gider.
+- Panel nöbetçi yokken `selfSell` seçeneğini açar. Panel nöbetçi çalışırken `leaveSells` seçeneğini açar ve satışı nöbetçiye bırakır.
+- Panel nöbetçiyi henüz ararken iki seçeneği de açmaz. Bu durumda satış sorulur.
 - Nöbetçi `/start`, `/forceenter` ve `DELETE` isteği göndermez. Plan böyle bir iş taşırsa nöbetçi o işi atlar.
 - `nobetci/sunucu.js` iki adres verir: `GET /durum` ve `PUT /kayit`. Her istek Freqtrade oturum anahtarını taşır.
 - `domain/nobet.js` panel ile nöbetçinin ortak parçasıdır. Paketi kurar ve paketin imzasını hesaplar.
