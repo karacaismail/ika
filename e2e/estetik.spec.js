@@ -94,6 +94,10 @@ function denetle() {
   for (const m of hepsi('#dlg[open] .u-menu, #dlg[open] .u-row-acts')) { const z = new Set([...m.querySelectorAll('.btn:not(:disabled):not([aria-disabled="true"])')].filter(gorunur).map(b => getComputedStyle(b).color)); if (z.size > 1) boz('K20 menü satırları farklı renkte', m, [...z].join(' / ')); }
   // K21. Karar düzeyinin adı renk taşımaz. Bütün düzey adları aynı renktedir.
   { const z = new Set(hepsi('main .level').map(e => getComputedStyle(e).color)); if (z.size > 1) boz('K21 düzey adları renkli', null, [...z].join(' / ')); }
+  // K22. Geniş ekranda sayfa başlığının düğmesi satırın sağ ucundadır. Başlığa yapışmaz.
+  if (innerWidth >= 1024) for (const d of hepsi('main .u-pagehead > .btn')) { const t = d.closest('.u-pagetop').getBoundingClientRect(), r = d.getBoundingClientRect(); if (Math.abs(t.right - r.right) > 2) boz('K22 başlık düğmesi sağda değil', d, Math.round(t.right - r.right) + ' px'); }
+  // K23. Karar düzeyi kartlarının adları aynı renktedir.
+  { const z = new Set(hepsi('main .u-level-ad').map(e => getComputedStyle(e).color)); if (z.size > 1) boz('K23 düzey kartı adları renkli', null, [...z].join(' / ')); }
   // K16. İşaretli liste ile noktalı liste alt alta durmaz. İki liste aynı işaret sütununu kullanır.
   for (const l of hepsi('main ul.t-health')) for (const k of [l.previousElementSibling, l.nextElementSibling]) if (k && k.matches('ul.t-list') && gorunur(k)) boz('K16 karışık liste', k);
   // K17. Durum listesinde satır adları aynı sol kenardan başlar. Bazı satırlara eklenen küçük simge adı kaydırır.

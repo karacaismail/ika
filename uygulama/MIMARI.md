@@ -567,3 +567,6 @@ Sayfanın kodu `uygulama/src/features/vakalar/index.js` dosyasındadır. Sayfa "
 - "Özet" sayfasında dönem seçimi solda, görünüm seçimi sağda ve aynı satırdadır.
 - "Coinler" tablosunda coinin değeri adının altındadır.
 - Karar düzeyinin adı renk taşımaz. Menü penceresinde satırlar aynı renktedir. Bunlar K20 ve K21 kurallarıdır.
+- Geniş ekranda sayfa başlığının düğmesi satırın sağ ucundadır. Bu K22 kuralıdır. Karar düzeyi kartlarının adları tek renktir. Bu K23 kuralıdır.
+- Telefonda bildirim alt menünün üstünde durur.
+- Seçim rayı ".seg" eylem rengini kullanır. Renk denetimi iskelet rengini reddeder. "Siz yokken olanlar" kartının zemini testle korunur.

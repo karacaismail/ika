@@ -72,7 +72,7 @@ const olcu = (model, key) => { const m = OLCU[key] && new DurumViewModel(model).
 
 // Kilitli ve kopyalanamayan kuralda yapılacak iş yoktur. Geniş ekranda düğme çizilmez. Telefonda pencere kuralın sayfasına götürür.
 const ruleMenuBtn = (r, phone) => !phone && !ruleButtons(r).some(Boolean) ? html`<span class="small soft">Bu kural değiştirilemez.</span>`
-  : html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.id + ' ' + r.name, act: 'rule-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`;
+  : html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.id + ' ' + r.name, act: 'rule-menu', arg: r.id, dialog: true })}</div>`;
 
 function levelCards(vm) {
   return html`<p class="small soft">Düzey, kararı kimin vereceğini söyler. Bir düzeye basın. Liste o düzeyi gösterir.</p>

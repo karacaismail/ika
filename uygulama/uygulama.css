@@ -180,7 +180,6 @@ html { overscroll-behavior-y: contain; }
 .o-grafik-kap { width: 100%; height: 100%; }
 /* Olay akışı kart listesine benzemez. Yüzey koyudur ve solda düz bir zaman çizgisi vardır.
    Her kaydın noktası kaydı yapana göre renk alır. Kaydı yapanın adı yazıyla da verilir. */
-.t-block.u-akis { background: var(--color-canvas); }
 .o-akis { list-style: none; margin: 0; padding: 0; display: grid; }
 .o-akis li { --akis-renk: var(--color-warning); position: relative; display: grid; gap: var(--space-1); padding: 0 0 var(--space-5) var(--space-6); }
 .o-akis li[data-kim="ika"] { --akis-renk: var(--color-info); }
@@ -193,8 +192,9 @@ html { overscroll-behavior-y: contain; }
 .o-akis li:first-child::before { left: 0; top: .1875rem; width: 1.125rem; height: 1.125rem; box-shadow: inset 0 0 0 .25rem var(--color-canvas), 0 0 0 0 transparent; outline: 0; border: 2px solid var(--akis-renk); background: var(--akis-renk); box-sizing: border-box; }
 .o-akis-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--font-size-small); }
 .o-akis-saat { font-weight: var(--font-weight-strong); font-variant-numeric: tabular-nums; }
+.t-block.u-akis { background: var(--color-canvas); }
 .o-akis-kim, .o-akis-yeni { padding: .0625rem var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-raised); color: var(--color-ink); }
-.o-akis-yeni { background: var(--akis-renk); color: var(--color-on-data); font-weight: var(--font-weight-medium); }
+.o-akis-yeni { color: var(--akis-renk); font-weight: var(--font-weight-medium); }
 .o-akis p { margin: 0; }
 .o-akis li:first-child p { font-weight: var(--font-weight-medium); }
 @media (forced-colors: active) { .o-akis li::before { background: CanvasText; } .o-akis li::after { background: CanvasText; } }
@@ -388,3 +388,14 @@ table.data tbody tr:last-child th { border-bottom: 0; }
 .modal .u-row-acts + p { margin-top: var(--space-2); }
 /* Tablo satırındaki düğme hücrenin üstünde ve sağında durur. Öbür hücrelerin ilk satırıyla aynı hizadadır. */
 .u-table td .u-row-acts { display: flex; justify-content: flex-end; }
+
+/* ---------- Üçüncü göz turu ---------- */
+/* Geniş ekranda sayfa başlığı solda, açıklama ortada, düğme sağ uçtadır. */
+@media (min-width: 64rem) {
+  .u-pagetop:has(.u-pagehead > .btn) { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .u-pagetop:has(.u-pagehead > .btn) .u-pagehead { display: contents; }
+  .u-pagetop .u-pagehead > .btn { order: 3; }
+}
+.u-level-card .u-level-ad { color: var(--color-ink); }
+/* Telefonda bildirim alt menünün üstünde durur. Menüyü örtmez. */
+@media (max-width: 63.99rem) { .toast { bottom: calc(var(--t-tabs-h, 4rem) + var(--space-3) + env(safe-area-inset-bottom)); } }
