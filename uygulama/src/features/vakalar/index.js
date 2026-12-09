@@ -120,13 +120,21 @@ const kontrolListe = k => (k.liste.length ? html`<h3>Yeniden başlatmadan önce 
 /* Günlük: zaman üstte, olan iş altta. En yeni satır en üsttedir. */
 const gunlukHtml = k => html`${ui.Feed({ items: k.gunluk })}${k.eskiNot ? html`<p class="small soft">${k.eskiNot}</p>` : ''}`;
 
-const kartHtml = k => ui.Section({ id: 'vk-' + k.id, title: k.baslik, cls: 'u-vaka', body: html`
+/* Ayrıntı satırları. Kartta zaten yazan cümle burada yinelenmez. */
+const ayrinti = k => k.satirlar.filter(x => x !== k.olay && x !== k.durum);
+const satirHtml = k => html`<ul class="u-vaka-satir">${ayrinti(k).map(x => html`<li>${x}</li>`)}</ul>`;
+/* Geniş ekranda vaka tam satırdır. Sol sütun durum ve işler, sağ sütun ayrıntı ve günlüktür.
+   Telefonda ayrıntı ve günlük kapalı gruplardır. */
+const yanHtml = (k, wide) => wide
+  ? html`<div class="u-ask-sag">${ayrinti(k).length ? html`<h3>Vakanın ayrıntıları</h3>${satirHtml(k)}` : ''}${k.gunluk.length ? html`<h3>Vakanın günlüğü</h3>${gunlukHtml(k)}` : ''}</div>`
+  : html`${ayrinti(k).length ? ui.Disclosure({ group: 'vaka-' + k.id, title: 'Vakanın ayrıntıları', body: satirHtml(k) }) : ''}
+${k.gunluk.length ? ui.Disclosure({ group: 'vaka-g-' + k.id, title: 'Vakanın günlüğü', body: gunlukHtml(k) }) : ''}`;
+const kartHtml = (k, wide) => ui.Section({ id: 'vk-' + k.id, title: k.baslik, cls: 'u-vaka', body: html`<div class="u-ask-ic"><div class="u-ask-sol">
 <p class="u-vaka-ust">${ui.StateMark(k.isaret)}<span>${k.isaret.word}</span>${k.coin ? ui.CoinName({ id: k.coin, text: k.coin }) : ''}</p>
 ${k.olay ? html`<p>${k.olay}</p>` : ''}<p class="small soft">${k.durum}</p>
 ${kontrolListe(k)}
-${ui.ButtonRow({ items: [!k.ana ? null : k.ana.href ? ui.LinkButton({ label: k.ana.label, href: k.ana.href, variant: 'primary' }) : ui.Button({ label: k.ana.label, act: 'vaka-is', arg: k.id + '|' + k.ana.ad, variant: 'primary', dialog: !!IS[k.ana.ad].baslik }), k.baska.length ? ui.Button({ label: 'Başka bir iş', act: 'vaka-baska', arg: k.id, variant: 'quiet', dialog: true }) : null] })}
-${k.satirlar.length ? ui.Disclosure({ group: 'vaka-' + k.id, title: 'Vakanın ayrıntıları', body: html`<ul class="t-list">${k.satirlar.map(x => html`<li>${x}</li>`)}</ul>` }) : ''}
-${k.gunluk.length ? ui.Disclosure({ group: 'vaka-g-' + k.id, title: 'Vakanın günlüğü', body: gunlukHtml(k) }) : ''}` });
+${ui.ButtonRow({ items: [!k.ana ? null : k.ana.href ? ui.LinkButton({ label: k.ana.label, href: k.ana.href, variant: 'primary' }) : ui.Button({ label: k.ana.label, act: 'vaka-is', arg: k.id + '|' + k.ana.ad, variant: 'primary', dialog: !!IS[k.ana.ad].baslik }), k.baska.length ? ui.Button({ label: 'Başka bir iş', act: 'vaka-baska', arg: k.id, dialog: true }) : null] })}</div>
+${yanHtml(k, wide)}</div>` });
 
 /* Kapanan vakalar. Her vaka kapalı bir satırdır. Satır açılınca sonuç ve günlük okunur. */
 const kapaliHtml = vm => ui.Section({ id: 'vkkapali', title: 'Kapanan vakalar', cls: 'u-vaka-eski', body: html`
@@ -138,7 +146,7 @@ export function vakalarView(ctx, f, now = Date.now()) {
   const vm = new VakalarViewModel(f.veri(ctx, now));
   return html`${ui.PageHeader({ title: 'Vakalar', lead: html`<p>Vaka, sonucu izlenen bir olaydır. Bir vaka siz kapatana kadar açık kalır.</p>` })}
 ${ui.Section({ id: 'vk0', title: 'Şimdi ne var?', body: html`${ui.Answer(vm.cevap)}${vm.uyari ? html`<p>${vm.uyari}</p>` : ''}${sayilar(vm)}${vm.not ? html`<p class="small soft">${vm.not}</p>` : ''}` })}
-${vm.kartlar.length ? html`<div class="u-ask-grid">${vm.kartlar.map(kartHtml)}</div>` : ''}
+${vm.kartlar.length ? html`<div class="u-ask-grid">${vm.kartlar.map(k => kartHtml(k, ctx.wide))}</div>` : ''}
 ${vm.kapaliGoster ? kapaliHtml(vm) : ''}`;
 }
 

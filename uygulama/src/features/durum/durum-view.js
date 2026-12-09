@@ -7,7 +7,7 @@ import { DurumViewModel } from './durum-viewmodel.js';
 import { emergencyButtons } from '../acil/index.js';
 import { SonucViewModel, sonucSummary } from '../gecmis/sonuc.js';
 
-const healthList = vm => html`<ul class="t-facts t-health u-saglik">${vm.health.map(h => html`<li>${ui.StateMark({ state: h.state, word: h.word })}<span class="k">${h.glyph ? ui.glyph(h.glyph, 't-glyph') : ''}${h.label}</span><span${h.label === 'Fiyat verisi' ? html` data-age` : ''}>${h.value}</span></li>`)}</ul><p class="small soft">${vm.versions}</p>`;
+const healthList = vm => html`<ul class="t-facts t-health u-saglik">${vm.health.map(h => html`<li>${ui.StateMark({ state: h.state, word: h.word })}<span class="k">${h.label}</span><span${h.label === 'Fiyat verisi' ? html` data-age` : ''}>${h.value}</span></li>`)}</ul><p class="small soft">${vm.versions}</p>`;
 
 const sorunlar = vm => vm.health.filter(h => h.state === 'bad' || h.state === 'warn');
 const statusBody = (vm, liste) => html`${ui.Answer(vm.status)}${liste && sorunlar(vm).length ? html`<ul class="t-facts t-health u-saglik" data-sorun>${sorunlar(vm).map(h => html`<li>${ui.StateMark({ state: h.state, word: h.word })}<span class="k">${h.label}</span><span>${h.value}</span></li>`)}</ul>` : ''}
