@@ -10,7 +10,7 @@ import { liveReact } from '../uygulama/src/domain/live-rules.js';
 import { importLive } from '../uygulama/src/domain/live-store.js';
 import { imza } from '../uygulama/src/domain/nobet.js';
 import { kanitOku } from '../uygulama/src/domain/kanit.js';
-import { yeniDb, olayAc, eylem, tik, kart, ozet, sirala, kalp, yaklas, iyilesti } from '../uygulama/src/domain/vaka-motor.js';
+import { yeniDb, olayAc, eylem, tik, kart, liste, kalp, yaklas, iyilesti } from '../uygulama/src/domain/vaka-motor.js';
 import { TURLER, OLAY_TUR } from '../uygulama/src/domain/vaka-katalog.js';
 export { imza };
 
@@ -109,6 +109,7 @@ export class Nobetci {
       this.onayli = kalan;
       this.not(coin + ' coinini listeden çıkardınız. Açık işlem varsa Freqtrade o işlemi izlemeye devam eder.', 'Siz');
     } else return bad('Bu karar tanınmıyor.');
+    if (karar !== 'cikar') this.vakaKarar('K14', coin, karar === 'onayla' ? 'Coin listeye eklendi.' : 'Coin reddedildi.');
     this.kirli = true; this.sakla();
     return { ok: true };
   }
@@ -134,6 +135,18 @@ export class Nobetci {
       olayAc(db, { tur: id || e.ev, coin: e.coin, metin: e.text, sureDk: sure }, now);
     });
   }
+  /* Kararınız panelden gelince karar bekleyen vaka ilerler. Kararı siz verirsiniz. İşi IKA bitirir.
+     Bilgi vakası böylece kapanır. Öbür vaka "yapıldı" aşamasında kalır ve doğrulamanızı bekler. */
+  vakaKarar(tur, coin, secim) {
+    this.vakaIs(db => {
+      const now = this.now(), v = db.vakalar.find(x => x.tur === tur && x.coin === coin && (x.asama === 'karar' || (x.asama === 'beklemede' && x.onceki === 'karar')));
+      if (!v) return;
+      // Bekletilen vaka önce beklemeden çıkar.
+      if (v.asama === 'beklemede') eylem(db, v.id, 'surdur', { kim: 'siz' }, now);
+      if (!eylem(db, v.id, 'kararVer', { kim: 'siz', secim }, now).ok) return;
+      eylem(db, v.id, 'bitir', { kim: 'ika' }, now); eylem(db, v.id, 'kapat', { kim: 'ika', sonuc: 'basarili' }, now);
+    });
+  }
   /* Zamana bağlı işler: süre, susturma ve yükseltme. Motorun söylediği haber telefona gider. */
   vakaTik() {
     const etki = this.vakaIs(db => tik(db, this.now())) || [];
@@ -150,8 +163,7 @@ export class Nobetci {
   vakaDurum() {
     return this.vakaIs(db => {
       const now = this.now();
-      return { ozet: ozet(db, now), hata: this.vakaHata, kayit: this.vakaDepo ? this.vakaDepo.tur : 'bellek',
-        kartlar: sirala(db, now).slice(0, KART_MAX).map(v => ({ ...kart(v, now), asama: v.asama, ciddiyet: v.ciddiyet, sira: v.sira, coin: v.coin, acildi: v.acildi, son: v.son })) };
+      return { ...liste(db, now, KART_MAX), hata: this.vakaHata, kayit: this.vakaDepo ? this.vakaDepo.tur : 'bellek' };
     }) || { ozet: null, hata: this.vakaHata, kayit: 'yok', kartlar: [] };
   }
   /* Panelden gelen iş. İşi hesap sahibi yapmış sayılır. Motor izin vermediği işi reddeder. */

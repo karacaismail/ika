@@ -544,3 +544,40 @@ test('nöbetçi: günlük kayıp sınırın altına inince vaka "yapıldı" olur
   await n.tur();
   assert.equal(n.vdb.vakalar.find(v => v.tur === 'K04').asama, 'yapildi');
 });
+
+test('nöbetçi: vaka özeti ekranın okuduğu alanları taşır', async () => {
+  const st = sahte({ daily: { data: [{ rel_profit: -0.05 }] } }), n = kur(st);
+  await n.tur();
+  const k = n.durum().vaka.kartlar.find(x => x.tur === 'K04');
+  assert.equal(typeof k.metin, 'string'); assert.equal(k.sustu, false); assert.deepEqual(k.kontrol, {});
+});
+
+test('aday: kararınız coin vakasını kapatır', async () => {
+  const { n } = adayKur();
+  await n.tur();
+  const v = n.vdb.vakalar.find(x => x.tur === 'K14');
+  assert.ok(v, 'aday için vaka açılır'); assert.equal(v.asama, 'karar');
+  assert.equal(n.coinKarar('SOL', 'reddet').ok, true);
+  assert.equal(v.asama, 'kapandi'); assert.equal(v.secim, 'Coin reddedildi.'); assert.equal(v.sonuc, 'basarili');
+});
+
+test('aday: bekletilen coin vakası da kararınızla kapanır', async () => {
+  const { n } = adayKur();
+  await n.tur();
+  const v = n.vdb.vakalar.find(x => x.tur === 'K14');
+  assert.equal(n.vakaEylem(v.id, 'beklet', { neyi: 'bilgi', dk: 60 }).ok, true); assert.equal(v.asama, 'beklemede');
+  n.coinKarar('SOL', 'reddet');
+  assert.equal(v.asama, 'kapandi');
+});
+
+test('nöbetçi sunucusu: vaka işini alır, motorun reddini cümlesiyle döndürür', async t => {
+  const { iste, n } = await sunucu(t);
+  const { olayAc } = await import('./uygulama/src/domain/vaka-motor.js');
+  const v = olayAc(n.vdb, { tur: 'K03', metin: 'Binance yok.' }, Date.now()).vaka;
+  const put = govde => iste('/ika/vaka', { method: 'PUT', body: typeof govde === 'string' ? govde : JSON.stringify(govde) });
+  assert.equal((await put({ id: v.id, eylem: 'gor' })).status, 200); assert.equal(v.asama, 'goruldu');
+  const r = await put({ id: v.id, eylem: 'gor', veri: { kim: 'ika' } });
+  assert.equal(r.status, 400); assert.equal((await r.json()).error, 'Vaka zaten görüldü.');
+  assert.equal((await put({ id: v.id, eylem: '__proto__' })).status, 400);
+  assert.equal((await put('{bozuk')).status, 400); assert.equal((await put('null')).status, 400);
+});

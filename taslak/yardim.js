@@ -3,7 +3,7 @@
   // Alttaki beş sekme. Sıra, işin sıklığına göredir.
   const TABS = [['ozet', 'Özet'], ['kararlar', 'Kararlar'], ['coinler', 'Coinler'], ['kurallar', 'Kurallar'], ['diger', 'Diğer']];
   // Alt ekranlar bağlı oldukları sekmeyi seçili gösterir.
-  const PARENT = { durum: 'diger', coin: 'coinler', kural: 'kurallar', editor: 'kurallar', fiyat: 'diger', gecmis: 'diger', ayarlar: 'diger', rehber: 'diger', deneme: 'diger', baglanti: 'diger' };
+  const PARENT = { durum: 'diger', vakalar: 'diger', coin: 'coinler', kural: 'kurallar', editor: 'kurallar', fiyat: 'diger', gecmis: 'diger', ayarlar: 'diger', rehber: 'diger', deneme: 'diger', baglanti: 'diger' };
   const VIEWS = new Set([...TABS.map(t => t[0]), ...Object.keys(PARENT)]);
   const NEEDS_ID = { coin: 'coinler', kural: 'kurallar', editor: 'kurallar' };
 

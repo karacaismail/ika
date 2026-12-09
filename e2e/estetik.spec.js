@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const open = async (page, hash) => { await page.goto('/ika-panel.html#' + hash); await expect(page.locator('#h-ekran')).toBeVisible(); };
-const SAYFALAR = ['ozet', 'kararlar', 'coinler', 'coin/BTC', 'kurallar', 'kural/K01', 'durum', 'fiyat', 'gecmis', 'ayarlar', 'deneme', 'rehber', 'baglanti', 'diger'];
+const SAYFALAR = ['ozet', 'kararlar', 'coinler', 'coin/BTC', 'kurallar', 'kural/K01', 'durum', 'vakalar', 'fiyat', 'gecmis', 'ayarlar', 'deneme', 'rehber', 'baglanti', 'diger'];
 
 /* Sayfada çalışır. Bozulan kuralların listesini döndürür. */
 function denetle() {

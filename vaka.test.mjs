@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import * as K from './uygulama/src/domain/vaka-katalog.js';
-import { yeniDb, olayAc, eylem, tik, oncelik, sirala, mod, izin, kart, ozet, kalp, yaklas, olc, iyilesti, yonHesapla } from './uygulama/src/domain/vaka-motor.js';
+import { yeniDb, olayAc, eylem, tik, oncelik, sirala, mod, izin, kart, ozet, kalp, yaklas, olc, iyilesti, yonHesapla, isler, liste } from './uygulama/src/domain/vaka-motor.js';
 import { exportDb, importDb } from './uygulama/src/domain/vaka-depo.js';
 import { vakaDb, vakaDosya } from './nobetci/vaka-db.js';
 const require = createRequire(import.meta.url);
@@ -432,4 +432,55 @@ test('veri tabanı: açılıştaki hata dosya kaydına düşürür', async () =>
   const bozuk = { DatabaseSync: class { exec(sql) { if (/DELETE FROM boyut/.test(sql)) throw new Error('disk dolu'); } prepare() { return { run() {}, get: () => ({ x: 0 }), all: () => [] }; } close() {} } };
   const d = await vakaDb('x', { sqlite: bozuk, dosya: { oku: () => null, yaz: () => {} } });
   assert.equal(d.tur, 'dosya');
+});
+
+/* ---------- Panelin vaka ekranı için ---------- */
+
+test('işler: her aşamada sıradaki tek iş bellidir', () => {
+  const v = (asama, more = {}) => ({ tur: 'K03', ciddiyet: 'sorun', asama, ...more });
+  assert.equal(isler(v('yeni')).ana, 'gor'); assert.equal(isler(v('goruldu')).ana, 'basla');
+  assert.equal(isler(v('karar')).ana, 'kararVer'); assert.equal(isler(v('yapiliyor')).ana, 'bitir');
+  assert.equal(isler(v('beklemede')).ana, 'surdur'); assert.equal(isler(v('yapildi')).ana, 'dogrula');
+  assert.equal(isler(v('dogrulandi')).ana, 'kapat'); assert.equal(isler(v('kapandi')).ana, 'yenidenAc');
+  assert.equal(isler({ tur: 'yok', asama: 'yeni' }).ana, null);
+});
+
+test('işler: bilgi vakası görülünce doğrudan kapanır, öbür işler kurala uyar', () => {
+  assert.equal(isler({ tur: 'K14', ciddiyet: 'bilgi', asama: 'goruldu' }).ana, 'kapat');
+  assert.deepEqual(isler({ tur: 'K03', ciddiyet: 'sorun', asama: 'goruldu' }).diger, ['beklet', 'sustur', 'yanlisAlarm', 'not']);
+  // Kontrol listesi olan vaka yanlış alarmla kapanmaz. Kriz susturulmaz.
+  assert.deepEqual(isler({ tur: 'K05', ciddiyet: 'kriz', asama: 'goruldu' }).diger, ['beklet', 'not']);
+  assert.deepEqual(isler({ tur: 'K03', ciddiyet: 'sorun', asama: 'beklemede', sustu: true }).diger, ['susKaldir', 'yanlisAlarm', 'not']);
+});
+
+test('işler: motor ekranın önerdiği sıradaki işi kabul eder', () => {
+  const db = yeniDb(), v = ac(db, 'K03'), veri = { kararVer: { secim: 'x' }, dogrula: { nasil: 'x' }, kapat: { sonuc: 'basarili', ders: 'x' } };
+  const yol = [];
+  for (let i = 0; i < 8 && v.asama !== 'kapandi'; i++) { const ad = isler(v).ana; yol.push(ad); assert.equal(yap(db, v, ad, veri[ad] || {}).ok, true, ad); }
+  assert.deepEqual(yol, ['gor', 'basla', 'bitir', 'dogrula', 'kapat']);
+});
+
+test('liste: ekranın okuduğu kartlar olayı, susturmayı ve kontrol listesini taşır', () => {
+  const db = yeniDb(), a = ac(db, 'K05', { metin: 'Para tepeden düştü.' }), b = ac(db, 'K03');
+  yap(db, a, 'kontrol', { madde: 'neden' }); yap(db, b, 'sustur', { dk: 60 });
+  const l = liste(db, T0, 1);
+  assert.equal(l.ozet.acik, 2); assert.equal(l.kartlar.length, 1);
+  const k = liste(db, T0).kartlar;
+  assert.deepEqual(k.map(x => x.tur), ['K05', 'K03']);
+  assert.equal(k[0].metin, 'Para tepeden düştü.'); assert.deepEqual(k[0].kontrol, { neden: 'siz' }); assert.equal(k[0].sustu, false); assert.equal(k[1].sustu, true);
+  assert.ok(Array.isArray(k[0].satirlar) && k[0].baslik && k[0].asama === 'yeni');
+});
+
+test('motor: geri gelen vakada eski kontrol işaretleri silinir', () => {
+  const db = yeniDb(), v = ac(db, 'K05'); yap(db, v, 'gor'); yap(db, v, 'basla'); yap(db, v, 'bitir');
+  for (const m of K.KONTROL.baslat) yap(db, v, 'kontrol', { madde: m.id });
+  olayAc(db, { tur: 'K05', metin: 'Yine düştü.' }, T0 + DK);
+  assert.equal(v.asama, 'yeni'); assert.deepEqual(v.kontrol, {});
+});
+
+test('özet: doğrulanan ama kapatılmayan vaka sizi bekleyenlerde sayılır', () => {
+  const db = yeniDb(), v = ac(db, 'K13'); yap(db, v, 'gor'); yap(db, v, 'basla'); yap(db, v, 'bitir');
+  assert.equal(ozet(db, T0).sizde, 0); assert.equal(ozet(db, T0).dogrulanacak, 1);
+  yap(db, v, 'dogrula', { nasil: 'Baktım.' });
+  assert.equal(v.sira, 'siz'); assert.equal(ozet(db, T0).sizde, 1);
 });

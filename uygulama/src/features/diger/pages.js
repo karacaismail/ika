@@ -1,2 +1,2 @@
-/* "Diğer" bölümünün altı sayfası. Menü ve "Diğer" sayfası bu tek listeyi kullanır. */
-export const OTHER_PAGES = [['durum', 'Durum', 'Sistem ayrıntıları ve acil işlemler'], ['fiyat', 'Fiyat', 'Canlı fiyat grafiği'], ['gecmis', 'Geçmiş', 'Olaylar ve emirler'], ['ayarlar', 'Ayarlar', 'Sınırlar ve süreler'], ['deneme', 'Deneme', 'Örnek olayları çalıştırın'], ['rehber', 'Rehber', 'Sistem nasıl çalışır'], ['baglanti', 'Bağlantı', 'İşlem sunucusuna bağlanın']];
+/* "Diğer" bölümünün sayfaları. Menü ve "Diğer" sayfası bu tek listeyi kullanır. */
+export const OTHER_PAGES = [['durum', 'Durum', 'Sistem ayrıntıları ve acil işlemler'], ['vakalar', 'Vakalar', 'Sonucu izlenen olaylar'], ['fiyat', 'Fiyat', 'Canlı fiyat grafiği'], ['gecmis', 'Geçmiş', 'Olaylar ve emirler'], ['ayarlar', 'Ayarlar', 'Sınırlar ve süreler'], ['deneme', 'Deneme', 'Örnek olayları çalıştırın'], ['rehber', 'Rehber', 'Sistem nasıl çalışır'], ['baglanti', 'Bağlantı', 'İşlem sunucusuna bağlanın']];

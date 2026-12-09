@@ -41,9 +41,11 @@ class TabsC extends Component {
 class ChoiceGroupC extends Component {
   render() {
     const { act, items, current, labelledBy } = this.props;
+    // Hiçbir seçenek seçili değilse ilk seçilebilir seçenek Tab durağı olur. Böylece grup klavyeyle açılır.
+    const ilk = items.some(o => o.key === current) ? null : (items.find(o => !o.disabled) || {}).key;
     return html`<div class="choices" role="radiogroup" aria-labelledby="${labelledBy}">${items.map(o => {
       const on = o.key === current;
-      return html`<button type="button" class="choice" role="radio" aria-checked="${String(on)}" tabindex="${on ? 0 : -1}"${attr('aria-disabled', o.disabled ? 'true' : null)} data-act="${act}" data-arg="${o.key}"${attr('data-autofocus', on)}><span class="choice-title">${o.title}</span><span class="choice-text">${o.text}</span></button>`;
+      return html`<button type="button" class="choice" role="radio" aria-checked="${String(on)}" tabindex="${on || o.key === ilk ? 0 : -1}"${attr('aria-disabled', o.disabled ? 'true' : null)} data-act="${act}" data-arg="${o.key}"${attr('data-autofocus', on)}><span class="choice-title">${o.title}</span><span class="choice-text">${o.text}</span></button>`;
     })}</div>`;
   }
 }

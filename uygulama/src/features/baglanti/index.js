@@ -107,7 +107,7 @@ export class BaglantiFeature extends Feature {
   /* Bağlantının ve nöbetçinin özeti. "Özet" sayfası bu özeti okur. */
   state() {
     const nb = this.nb, d = nb.d;
-    return { down: this.down, connecting: this.connecting, nb: { var: nb.var, ...(nb.var === true && d ? { okuma: d.okuma, sonOkuma: d.sonOkuma, bekleyen: d.bekleyen || 0, ayni: d.imza === nb.imza, bildirim: d.bildirim || null, kanit: d.kanit || null, kayit: Array.isArray(d.kayit) ? d.kayit : [] } : {}) } };
+    return { down: this.down, connecting: this.connecting, nb: { var: nb.var, ...(nb.var === true && d ? { okuma: d.okuma, sonOkuma: d.sonOkuma, bekleyen: d.bekleyen || 0, ayni: d.imza === nb.imza, bildirim: d.bildirim || null, kanit: d.kanit || null, kayit: Array.isArray(d.kayit) ? d.kayit : [], vaka: d.vaka || null } : {}) } };
   }
   get working() { return this.sending || this.draining; }
   install(app) {
@@ -390,7 +390,7 @@ export class BaglantiFeature extends Feature {
     if (nb.busy || !model.live) return;
     const paket = nobetPaketi(ctx.E, model.s, this.client.base), im = imza(paket), now = Date.now();
     if (nb.esas === null) nb.esas = im;
-    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.kanit && nb.d.kanit.at, nb.d.bildirim && [nb.d.bildirim.acik, nb.d.bildirim.hata], nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday]]]), eski = gor();
+    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.kanit && nb.d.kanit.at, nb.d.bildirim && [nb.d.bildirim.acik, nb.d.bildirim.hata], nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday], nb.d.vaka && [nb.d.vaka.hata, nb.d.vaka.ozet, Array.isArray(nb.d.vaka.kartlar) && nb.d.vaka.kartlar.map(k => k && [k.id, k.asama, k.ciddiyet, k.sira, k.sustu, k.kontrol])]]]), eski = gor();
     if (!force && !changed && now - nb.at < NOBET_MS) { nb.imza = im; return; }
     nb.busy = true; nb.at = now;
     try {
@@ -405,6 +405,19 @@ export class BaglantiFeature extends Feature {
       if (force) ctx.toast(e && e.kind === 'http' && e.status === 400 ? 'Nöbetçi bu kuralları kabul etmedi.' + (e.detail ? ' Neden: ' + e.detail : '') : 'Nöbetçiye ulaşılamadı. Kurallar gönderilmedi.');
     } finally { nb.imza = im; nb.busy = false; }
     if (gor() !== eski) this.paint();
+  }
+  /* Bir vaka için yaptığınız iş nöbetçiye gider. Nöbetçi işi kabul etmezse nedenini yazar. */
+  async vaka(id, ad, veri) {
+    if (!this.app.model.live) return { ok: false, msg: 'Bu iş yalnız canlı bağlantıda gönderilir.' };
+    try { await this.client.side('PUT', '/ika/vaka', { id, eylem: ad, veri }); }
+    catch (e) {
+      const http = e && e.kind === 'http';
+      return { ok: false, msg: http && e.status === 400 && e.detail ? e.detail : http && e.status === 404 ? 'Sunucudaki nöbetçi bu işi tanımıyor.' : 'Nöbetçiye ulaşılamadı. İş kaydedilmedi.' };
+    }
+    // Süren bir okuma varsa önce o biter. Sonra panel yeni durumu okur. Böylece kart bayat kalmaz.
+    for (let i = 0; i < 50 && this.nb.busy; i++) await new Promise(r => setTimeout(r, 100));
+    this.nb.at = 0; await this.nobet();
+    return { ok: true };
   }
   async send(c) {
     // "side" isteği nöbetçiye gider. Öbür istekler Freqtrade'e gider.

@@ -43,7 +43,8 @@ const acikBul = (db, anahtar) => db.vakalar.find(v => v.anahtar === anahtar && a
 /* Sorun geri gelirse "yapıldı" ya da "doğrulandı" aşamasındaki vaka yeniden "yeni" olur. Böylece yeni arıza gizlenmez. */
 function geriGel(db, v, now) {
   if (!bitti(v)) return false;
-  Object.assign(v, { asama: 'yeni', gordu: null, yukselt: 0, yukAt: now, dogrulayan: null, nasil: '' });
+  // Eski kontrol işaretleri de silinir. Yeni arızada listeye yeniden bakılır.
+  Object.assign(v, { asama: 'yeni', gordu: null, yukselt: 0, yukAt: now, dogrulayan: null, nasil: '', kontrol: {} });
   yaz(db, v, 'geri-geldi', 'ika', now, {}); return true;
 }
 /* Sorun kalkınca vaka "yapıldı" olur. Vaka kapanmaz. Sonucu biri doğrular. */
@@ -349,8 +350,28 @@ export function kart(v, now) {
 /* Özet panelin ve haberin okuduğu kısa bilgidir. */
 export function ozet(db, now) {
   const liste = sirala(db, now), ilk = liste[0] || null;
-  return { mod: mod(db), acik: liste.length, sizde: liste.filter(v => v.sira === 'siz' && !['yapildi', 'dogrulandi'].includes(v.asama) && !susuyor(v, now)).length,
+  return { mod: mod(db), acik: liste.length, sizde: liste.filter(v => v.sira === 'siz' && v.asama !== 'yapildi' && !susuyor(v, now)).length,
     dogrulanacak: liste.filter(v => v.asama === 'yapildi').length, enOnemli: ilk ? kart(ilk, now) : null };
+}
+
+/* Ekranın okuduğu liste: özet ve bakılacak sırayla kartlar. Nöbetçi ve panel aynı listeyi kullanır. */
+export function liste(db, now, max = 50) {
+  return { ozet: ozet(db, now), kartlar: sirala(db, now).slice(0, max).map(v => ({ ...kart(v, now), asama: v.asama, ciddiyet: v.ciddiyet, sira: v.sira, coin: v.coin, acildi: v.acildi, son: v.son, metin: v.metin, sustu: susuyor(v, now), kontrol: { ...v.kontrol } })) };
+}
+
+/* Hesap sahibinin bir vakada yapabileceği işler. "ana" sıradaki tek iştir. Öbür işler "diger" listesindedir.
+   Bilgi vakası görülünce doğrudan kapanır. Kontrol listesi olan vaka yanlış alarmla kapanmaz. Kriz susturulmaz. */
+export function isler(v) {
+  if (!v || !var_mi(TURLER, v.tur) || !ASAMA.includes(v.asama)) return { ana: null, diger: [] };
+  if (v.asama === 'kapandi') return { ana: 'yenidenAc', diger: [] };
+  const listeli = !!KONTROL[TURLER[v.tur].kontrol], hafif = v.ciddiyet === 'bilgi' && !listeli;
+  const ANA = { yeni: 'gor', goruldu: hafif ? 'kapat' : 'basla', inceleniyor: hafif ? 'kapat' : 'basla', karar: 'kararVer', yapiliyor: 'bitir', beklemede: 'surdur', yapildi: 'dogrula', dogrulandi: 'kapat' };
+  const diger = [];
+  if (v.asama !== 'beklemede') diger.push('beklet');
+  if (v.sustu === true || (v.sus && typeof v.sus === 'object')) diger.push('susKaldir'); else if (SURE.susMax[v.ciddiyet]) diger.push('sustur');
+  if (!listeli) diger.push('yanlisAlarm');
+  diger.push('not');
+  return { ana: ANA[v.asama], diger };
 }
 
 export const _sinir = MAX;

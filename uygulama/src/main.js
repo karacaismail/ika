@@ -34,6 +34,7 @@ import { AyarlarFeature } from './features/ayarlar/index.js';
 import { DenemeFeature } from './features/deneme/index.js';
 import { RehberFeature } from './features/rehber/index.js';
 import { AcilFeature } from './features/acil/index.js';
+import { VakalarFeature } from './features/vakalar/index.js';
 
 const doc = document, $ = q => doc.querySelector(q);
 const storage = (() => { try { return localStorage; } catch (e) { return null; } })();
@@ -58,7 +59,7 @@ const ozet = new OzetFeature();
 const coinler = new CoinlerFeature(), editorler = new EditorlerFeature(), ayarlar = new AyarlarFeature(model), rehber = new RehberFeature();
 const registry = new FeatureRegistry();
 [new DurumFeature(), new KararlarFeature(), coinler, new KurallarFeature(), editorler, new DigerFeature(),
-  new GecmisFeature(), ayarlar, new DenemeFeature(), rehber, new AcilFeature(), baglanti, ozet].forEach(f => registry.register(f));
+  new GecmisFeature(), ayarlar, new DenemeFeature(), rehber, new AcilFeature(), new VakalarFeature({ gonder: (id, ad, veri) => baglanti.vaka(id, ad, veri) }), baglanti, ozet].forEach(f => registry.register(f));
 
 const app = new App({ model, store, registry, viewport, dialog, toast, packs, shell: new Shell(doc), routes: { parse: h => model.Y.route(h) } });
 app.ctx.conn = () => baglanti.state();

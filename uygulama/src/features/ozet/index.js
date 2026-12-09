@@ -7,6 +7,7 @@ import { html } from '../../core/html.js';
 import { nf, nf1 } from '../../core/format.js';
 import * as ui from '../../ui/index.js';
 import { DurumViewModel } from '../durum/durum-viewmodel.js';
+import { vakaCevap } from '../vakalar/index.js';
 import { kanitOku, kanitMetin } from '../../domain/kanit.js';
 import { PERIODS, donemOzet, ornekDonem } from '../../domain/donem.js';
 
@@ -47,6 +48,8 @@ export class OzetViewModel {
       if (!b || b.acik !== true) this.warnings.push('Telefon bildirimi kapalı. Nöbetçinin yaptığı işten haber almazsınız.');
       else if (b.hata) this.warnings.push('Telefon bildirimi açık ama son mesaj gönderilemedi.');
       if (nb.ayni === false) this.warnings.push('Nöbetçideki kurallar bu tarayıcıdaki kurallardan farklı. "Bağlantı" sayfasına bakın.');
+      const vc = vakaCevap(nb.vaka && nb.vaka.ozet);
+      if (vc.bekleyen) this.warnings.push(vc.text + ' "Vakalar" sayfasına bakın.');
       if (nb.bekleyen > 0) this.warnings.push('Nöbetçide ' + nb.bekleyen + ' karar bekliyor.');
     }
 

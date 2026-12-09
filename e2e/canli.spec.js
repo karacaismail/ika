@@ -598,8 +598,15 @@ async function nobetci(page, ilk = {}) {
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (req.headers().authorization !== 'Bearer A') return json(401, { error: 'Oturum geçerli değil.' });
     if (req.method() === 'PUT' && yol === '/ika/coin') { const p = req.postDataJSON(); (nb.coin = nb.coin || []).push(p); if (p.karar === 'onayla') { nb.onayli = [...(nb.onayli || []), p.coin]; if (nb.dis) nb.dis.aday = null; } if (p.karar === 'cikar') nb.onayli = (nb.onayli || []).filter(c => c !== p.coin); return json(200, { ok: true }); }
+    // Sahte nöbetçi vaka işini kaydeder. "gor" işi kartı "görüldü" aşamasına taşır. Öbür işi reddeder.
+    if (req.method() === 'PUT' && yol === '/ika/vaka') {
+      const p = req.postDataJSON(); (nb.vakaIs = nb.vakaIs || []).push(p);
+      const k = nb.vaka && nb.vaka.kartlar.find(x => x.id === p.id);
+      if (!k || p.eylem !== 'gor' || k.asama !== 'yeni') return json(400, { error: 'Vaka zaten görüldü.' });
+      k.asama = 'goruldu'; return json(200, { ok: true });
+    }
     if (req.method() === 'PUT' && yol === '/ika/kayit') { const p = req.postDataJSON(); nb.put.push(p); nb.imza = 'sunucu-' + nb.put.length; nb.son = p; return json(200, { ok: true, imza: nb.imza }); }
-    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, onayli: nb.onayli || [], kanit: nb.kanit || null, bildirim: nb.bildirim || { acik: false, son: 0, hata: false }, kayit: nb.kayit });
+    if (yol === '/ika/durum') return json(200, { v: 1, okuma: 'ok', sonOkuma: NOW, imza: nb.imza, kuralSurumu: 1, ayarSurumu: 1, sanal: true, bekleyen: 0, dis: nb.dis ? { ...nb.dis, at: Date.now() } : null, onayli: nb.onayli || [], kanit: nb.kanit || null, bildirim: nb.bildirim || { acik: false, son: 0, hata: false }, kayit: nb.kayit, ...(nb.vaka ? { vaka: nb.vaka } : {}) });
     return json(404, {});
   });
   return nb;
@@ -659,7 +666,7 @@ test('canlı: panel bağlanırken gördüğü sorunda kendi başına satış yap
 });
 
 // Koşullu düğme kapısı: canlıda çalışmayan düğme ekranda durmaz.
-const PAGES = ['durum', 'kararlar', 'coinler', 'coin/BTC', 'coin/ETH', 'fiyat', 'gecmis', 'kurallar', 'deneme', 'rehber', 'ayarlar', 'diger', 'baglanti'];
+const PAGES = ['durum', 'vakalar', 'kararlar', 'coinler', 'coin/BTC', 'coin/ETH', 'fiyat', 'gecmis', 'kurallar', 'deneme', 'rehber', 'ayarlar', 'diger', 'baglanti'];
 test('canlı: hiçbir sayfada çalışmayan düğme yoktur', async ({ page }) => {
   const { LIVE_ALLOWED, LIVE_COMMANDS } = await import('../uygulama/src/domain/live.js');
   await mock(page); await connect(page);
@@ -1131,4 +1138,39 @@ test('özet: alt menüdeki ilk sekme "Özet" sayfasıdır ve klavyeyle açılır
   await sekme.focus(); await page.keyboard.press('Enter');
   await expect(page.locator('#h-ekran')).toHaveText('Özet');
   await expect(sekme).toHaveAttribute('aria-current', 'page');
+});
+
+/* Vakalar sayfası canlı bağlantıda nöbetçinin kartlarını gösterir. */
+const VAKA = () => ({ hata: '', kayit: 'sqlite', ozet: { mod: 'kisitli', acik: 1, sizde: 0, dogrulanacak: 0, enOnemli: null },
+  kartlar: [{ id: 'v1', tur: 'K03', baslik: 'Binance bağlantısı yok', oncelik: 'P2', satirlar: ['Bu bir sorundur.', 'Vakaya henüz kimse bakmadı. Sıra Binance\'te.'], asama: 'yeni', ciddiyet: 'sorun', sira: 'borsa', coin: null, acildi: NOW, son: null, metin: 'Binance yanıt vermiyor.', sustu: false, kontrol: {} }] });
+
+test('canlı: vaka düğmesi işi nöbetçiye gönderir ve kart ilerler', async ({ page }) => {
+  await mock(page);
+  const nb = await nobetci(page, { vaka: VAKA() });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await page.evaluate(() => { location.hash = 'vakalar'; });
+  const k = page.locator('main section.u-vaka');
+  await expect(k).toHaveCount(1);
+  await expect(page.locator('main')).toContainText('1 açık vaka var. Şu an sıra sizde değil.');
+  await expect(page.locator('main')).not.toContainText('Bu vakalar örnektir.');
+  await k.getByRole('button', { name: 'Gördüm' }).click();
+  await expect(page.locator('[data-toast]')).toContainText('Vakayı gördünüz.');
+  expect(nb.vakaIs).toEqual([{ id: 'v1', eylem: 'gor', veri: {} }]);
+  await expect(k.getByRole('button', { name: 'İşe başladım' })).toBeVisible();
+  // Nöbetçinin reddi okunur.
+  await k.getByRole('button', { name: 'İşe başladım' }).click();
+  await expect(page.locator('[data-toast]')).toContainText('Vaka zaten görüldü.');
+  // Canlıda çalışmayan düğme yoktur.
+  const { LIVE_ALLOWED, LIVE_COMMANDS } = await import('../uygulama/src/domain/live.js');
+  const acts = await page.locator('main [data-act]:not([disabled])').evaluateAll(els => [...new Set(els.map(e => e.dataset.act))]);
+  expect(acts.filter(a => !LIVE_ALLOWED.has(a) && !LIVE_COMMANDS.has(a))).toEqual([]);
+});
+
+test('canlı: nöbetçi yoksa vakalar sayfası bunu söyler', async ({ page }) => {
+  await mock(page); await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await page.evaluate(() => { location.hash = 'vakalar'; });
+  await expect(page.locator('main')).toContainText('Sunucuda nöbetçi yok. Vakaları nöbetçi tutar.');
+  await expect(page.locator('main section.u-vaka')).toHaveCount(0);
 });

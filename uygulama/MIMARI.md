@@ -521,10 +521,23 @@ Yeni kural eklenince `vaka-katalog.js` dosyasına türü de eklenir. Tür eksiks
 
 Türlerin ciddiyeti, acelesi ve süreler geliştiricinin önerisidir. Hesap sahibi bu değerleri değiştirebilir.
 
+### Vakalar sayfası
+
+Sayfanın kodu `uygulama/src/features/vakalar/index.js` dosyasındadır. Sayfa "Diğer" bölümünün altındadır.
+
+- Canlı bağlantıda panel kartları nöbetçiden okur. Panel işi `PUT /ika/vaka` isteğiyle nöbetçiye gönderir.
+- Örnek veride panel üç örnek vakayı kendi belleğinde tutar. Sayfa bunların örnek olduğunu yazar.
+- Her kartta tek ana düğme vardır. Ana düğme sıradaki tek iştir. Bu işi motorun `isler` işlevi seçer.
+- Öbür işler "Başka bir iş" penceresindedir: bekletme, susturma, yanlış alarm ve not.
+- Girdi isteyen iş pencere açar. Motorun ret cümlesi pencerede okunur.
+- Kontrol listesi kartta durur. Liste yalnız iş yapıldıktan sonra görünür.
+- Nöbetçi ve panel kart listesini motorun aynı `liste` işleviyle üretir.
+- Panelden gelen coin kararı karar bekleyen coin vakasını kapatır. Bunu nöbetçideki `vakaKarar` yapar.
+
 ### Eksik kalanlar
 
-- Panelde vaka ekranı yoktur.
+- Sayfa kapanan vakaları ve vakanın günlüğünü göstermez.
+- Kural sorularının kararı vakayı ilerletmez. Yalnız coin kararı vakayı ilerletir.
 - Çalışma düzeni Freqtrade'e komut göndermez.
 - İkinci haber kanalı ve sunucu yöneticisine haber yolu yoktur. Motor yalnız bu haberi ister.
-- Nöbetçinin yeni sürümü sunucuya kurulmadı. Sunucudaki Node sürümünün SQLite modülünü açtığı doğrulanmadı.
 - Yazılımın dışındaki olaylar (`D` türleri) elle açılır. Panelde bunun düğmesi yoktur.
