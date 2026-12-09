@@ -358,7 +358,7 @@ table.data tbody tr:last-child th { border-bottom: 0; }
    Başlık olayın adıdır. Altında ciddiyet işareti, olay cümlesi ve sıradaki tek iş durur. */
 .t-block.u-vaka h2 { color: var(--color-ink); font-size: var(--font-size-title); font-weight: var(--font-weight-strong); }
 .u-vaka-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font-weight: var(--font-weight-medium); }
-.u-vaka h3, .u-vaka-grup h3 { font-size: var(--font-size-body); font-weight: var(--font-weight-strong); margin: 0; }
+.u-vaka h3, .u-vaka-grup h3, .u-vaka-eski h3 { font-size: var(--font-size-body); font-weight: var(--font-weight-strong); margin: 0; }
 .u-vaka-liste { list-style: none; margin: 0; padding: 0; display: grid; }
 .u-vaka-liste li { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
 .u-vaka-liste li:last-child { border-bottom: 0; }

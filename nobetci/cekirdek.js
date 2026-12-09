@@ -164,7 +164,7 @@ export class Nobetci {
     return this.vakaIs(db => {
       const now = this.now();
       return { ...liste(db, now, KART_MAX), hata: this.vakaHata, kayit: this.vakaDepo ? this.vakaDepo.tur : 'bellek' };
-    }) || { ozet: null, hata: this.vakaHata, kayit: 'yok', kartlar: [] };
+    }) || { ozet: null, hata: this.vakaHata, kayit: 'yok', kartlar: [], kapananlar: [], kapaliEski: 0 };
   }
   /* Panelden gelen iş. İşi hesap sahibi yapmış sayılır. Motor izin vermediği işi reddeder. */
   vakaEylem(id, ad, veri) {

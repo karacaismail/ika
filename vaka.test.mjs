@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import * as K from './uygulama/src/domain/vaka-katalog.js';
-import { yeniDb, olayAc, eylem, tik, oncelik, sirala, mod, izin, kart, ozet, kalp, yaklas, olc, iyilesti, yonHesapla, isler, liste } from './uygulama/src/domain/vaka-motor.js';
+import { yeniDb, olayAc, eylem, tik, oncelik, sirala, mod, izin, kart, ozet, kalp, yaklas, olc, iyilesti, yonHesapla, isler, liste, satirCumle } from './uygulama/src/domain/vaka-motor.js';
 import { exportDb, importDb } from './uygulama/src/domain/vaka-depo.js';
 import { vakaDb, vakaDosya } from './nobetci/vaka-db.js';
 const require = createRequire(import.meta.url);
@@ -483,4 +483,81 @@ test('özet: doğrulanan ama kapatılmayan vaka sizi bekleyenlerde sayılır', (
   assert.equal(ozet(db, T0).sizde, 0); assert.equal(ozet(db, T0).dogrulanacak, 1);
   yap(db, v, 'dogrula', { nasil: 'Baktım.' });
   assert.equal(v.sira, 'siz'); assert.equal(ozet(db, T0).sizde, 1);
+});
+
+/* ---------- Günlük ve kapanan vakalar ---------- */
+
+test('günlük: her işin okunur bir cümlesi vardır', () => {
+  const v = { tur: 'K05' };
+  const ornek = [
+    ['ac', 'ika', {}, 'IKA vakayı açtı.'], ['ac', 'siz', {}, 'Siz vakayı açtınız.'], ['yinele', 'ika', {}, 'Olay yeniden görüldü.'],
+    ['gor', 'siz', {}, 'Siz vakayı gördünüz.'], ['gor', 'vekil', {}, 'Vekil vakayı gördü.'], ['basla', 'siz', {}, 'Siz işe başladınız.'], ['bitir', 'ika', {}, 'IKA işi bitirdi.'],
+    ['kararVer', 'siz', { secim: 'Coin listeye eklendi.' }, 'Siz şu kararı verdiniz: Coin listeye eklendi.'],
+    ['dogrula', 'siz', { nasil: 'Binance sayfasına baktım' }, 'Siz sonucu doğruladınız. Kontrol şöyle yapıldı: Binance sayfasına baktım.'],
+    ['kapat', 'siz', { sonuc: 'basarili', ders: '' }, 'Siz vakayı kapattınız. Vaka şu sonuçla bitti: tam başarılı.'],
+    ['kapat', 'siz', { sonuc: 'kismen', ders: 'Sınır düşük kaldı.' }, 'Siz vakayı kapattınız. Vaka şu sonuçla bitti: kısmen başarılı. Öğrenilen şudur: Sınır düşük kaldı.'],
+    ['yanlisAlarm', 'siz', { neden: 'Borsa çalışıyordu.' }, 'Siz vakayı yanlış alarm diye kapattınız. Nedeni şudur: Borsa çalışıyordu.'],
+    ['beklet', 'siz', { neyi: 'zaman', dk: 1440 }, 'Siz vakayı beklemeye aldınız. Vaka zamanı bekliyor. Bekleme süresi 1 gündür.'],
+    ['sustur', 'siz', { dk: 60 }, 'Siz vakayı susturdunuz. Susturma süresi 1 saattir.'], ['susKaldir', 'siz', {}, 'Siz susturmayı kaldırdınız.'],
+    ['kontrol', 'siz', { madde: K.KONTROL.baslat[0].id }, 'Siz şu maddeye baktınız: ' + K.KONTROL.baslat[0].soru],
+    ['not', 'siz', { metin: 'Yarın bakacağım' }, 'Siz şu notu yazdınız: Yarın bakacağım.'],
+    ['devret', 'siz', { kime: 'yonetici' }, 'Siz işi devrettiniz. Sıra sunucu yöneticisinde.'],
+    ['ciddiyet', 'ika', { deger: 'kritik', neden: 'Kayıp büyüdü.' }, 'IKA ciddiyeti değiştirdi. Yeni ciddiyet şudur: kritik. Nedeni şudur: Kayıp büyüdü.'],
+    ['yenidenAc', 'siz', { neden: 'Sorun sürüyor.' }, 'Siz vakayı yeniden açtınız. Nedeni şudur: Sorun sürüyor.'],
+    ['geri-geldi', 'ika', {}, 'Sorun geri geldi. Vakaya yeniden bakılmalı.'], ['duzeldi', 'ika', {}, 'Sorun kalktı. Sonuç doğrulanmayı bekliyor.'],
+    ['sure-doldu', 'ika', {}, 'Karar süresi doldu. Güvenli seçenek geçerli kaldı.'], ['yon', 'ika', { yon: 'kotulesiyor' }, 'Durum kötüleşiyor.'],
+    ['yukselt', 'ika', { basamak: 2 }, 'Vakaya bakan olmadı. IKA 2. kez haber göndermek istedi.'],
+  ];
+  for (const [e, kim, veri, beklenen] of ornek) assert.equal(satirCumle({ eylem: e, kim, veri }, v), beklenen, e);
+  // Motorun yazdığı her işin cümlesi vardır. Tanınmayan işin cümlesi boştur.
+  for (const e of ['incele', 'kararIste', 'geriAc', 'surdur', 'guven', 'sus-bitti', 'bekleme-bitti']) assert.match(satirCumle({ eylem: e, kim: 'siz', veri: {} }, v), /[.]$/, e);
+  assert.equal(satirCumle({ eylem: 'bilinmeyen', kim: 'siz', veri: {} }, v), '');
+  assert.equal(satirCumle(null, v), '');
+  // Eksik ya da bozuk ek bilgi cümleyi bozmaz ve hata vermez.
+  assert.equal(satirCumle({ eylem: 'sustur', kim: 'siz', veri: {} }, v), 'Siz vakayı susturdunuz.');
+  assert.equal(satirCumle({ eylem: 'beklet', kim: 'siz', veri: { neyi: 'uydurma', dk: -1 } }, v), 'Siz vakayı beklemeye aldınız.');
+  assert.equal(satirCumle({ eylem: 'kapat', kim: 'siz' }, v), 'Siz vakayı kapattınız.');
+  assert.equal(satirCumle({ eylem: 'sustur', kim: 'siz', veri: { dk: 45 } }, v), 'Siz vakayı susturdunuz. Susturma süresi 45 dakikadır.');
+  // Söz noktayla ya da üç noktayla bitiyorsa ikinci nokta eklenmez.
+  assert.equal(satirCumle({ eylem: 'not', kim: 'siz', veri: { metin: 'Bakacağım…' } }, v), 'Siz şu notu yazdınız: Bakacağım…');
+  assert.equal(satirCumle({ eylem: 'not', kim: 'siz', veri: { metin: 'Dedi ki "tamam."' } }, v), 'Siz şu notu yazdınız: Dedi ki "tamam."');
+});
+
+test('liste: açık kart son günlük satırlarını taşır, en yeni satır en üsttedir', () => {
+  const db = yeniDb(), v = ac(db, 'K03');
+  yap(db, v, 'gor', {}, T0 + DK); yap(db, v, 'not', { metin: 'Birinci not.' }, T0 + 2 * DK);
+  const k = liste(db, T0 + 3 * DK).kartlar[0];
+  assert.deepEqual(k.gunluk, [{ at: T0 + 2 * DK, yazi: 'Siz şu notu yazdınız: Birinci not.' }, { at: T0 + DK, yazi: 'Siz vakayı gördünüz.' }, { at: T0, yazi: 'IKA vakayı açtı.' }]);
+  assert.equal(k.eski, 0);
+  // Kart en çok 8 satır taşır. Kalan satırın sayısı yazılır.
+  for (let i = 0; i < 9; i++) yap(db, v, 'not', { metin: 'Not ' + i }, T0 + (3 + i) * DK);
+  const u = liste(db, T0 + 20 * DK).kartlar[0];
+  assert.equal(u.gunluk.length, 8); assert.equal(u.eski, 4); assert.equal(u.gunluk[0].yazi, 'Siz şu notu yazdınız: Not 8.');
+  // Art arda yinelenen olay günlükte bir kez yazar. Böylece öbür satırlar görünür kalır.
+  const d2 = yeniDb(), w = ac(d2, 'K03'); yap(d2, w, 'gor', {}, T0 + DK);
+  for (let i = 0; i < 12; i++) olayAc(d2, { tur: 'K03', metin: 'Deneme olayı.' }, T0 + (2 + i) * DK);
+  const y = liste(d2, T0 + 30 * DK).kartlar[0];
+  assert.deepEqual(y.gunluk.map(x => x.yazi), ['Olay yeniden görüldü.', 'Siz vakayı gördünüz.', 'IKA vakayı açtı.']); assert.equal(y.eski, 0);
+  // Uzun söz pakette kısalır.
+  yap(d2, w, 'not', { metin: 'a'.repeat(480) }, T0 + 40 * DK);
+  assert.equal(liste(d2, T0 + 41 * DK).kartlar[0].gunluk[0].yazi.length, 300);
+});
+
+test('liste: kapanan vakalar sonucuyla gelir, en son kapanan en üsttedir', () => {
+  const db = yeniDb(), a = ac(db, 'K03'), b = ac(db, 'K10');
+  for (const ad of ['gor', 'basla', 'bitir']) yap(db, a, ad);
+  yap(db, a, 'dogrula', { nasil: 'Borsa sayfasına baktım.' }); yap(db, a, 'kapat', { sonuc: 'basarili', ders: 'Borsa bakımdaydı.' }, T0 + 5 * DK);
+  yap(db, b, 'yanlisAlarm', { neden: 'Emir gerçekleşti.' }, T0 + 9 * DK);
+  const l = liste(db, T0 + 10 * DK);
+  assert.equal(l.kartlar.length, 0);
+  assert.deepEqual(l.kapananlar.map(x => x.tur), ['K10', 'K03']);
+  const k = l.kapananlar[1];
+  assert.equal(k.baslik, 'Binance bağlantısı yok'); assert.equal(k.sonuc, 'basarili'); assert.equal(k.ders, 'Borsa bakımdaydı.');
+  assert.equal(k.acildi, T0); assert.equal(k.kapandi, T0 + 5 * DK); assert.equal(k.ciddiyet, 'sorun');
+  assert.equal(k.gunluk[0].yazi, 'Siz vakayı kapattınız. Vaka şu sonuçla bitti: tam başarılı. Öğrenilen şudur: Borsa bakımdaydı.');
+  assert.equal(k.gunluk[k.gunluk.length - 1].yazi, 'IKA vakayı açtı.');
+  // Liste en çok 20 kapanan vaka taşır. Kalan vakanın sayısı yazılır.
+  for (let i = 0; i < 22; i++) { const v = ac(db, 'K10', { coin: 'C' + i }, T0 + 20 * DK); yap(db, v, 'yanlisAlarm', { neden: 'Deneme.' }, T0 + (21 + i) * DK); }
+  const u = liste(db, T0 + 60 * DK);
+  assert.equal(u.kapananlar.length, 20); assert.equal(u.kapaliEski, 4); assert.equal(u.kapananlar[0].coin, 'C21');
 });

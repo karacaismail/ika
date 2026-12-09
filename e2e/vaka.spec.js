@@ -90,3 +90,42 @@ test('vakalar: pencere kapanınca odak pencereyi açan düğmeye döner', async 
   await page.keyboard.press('Escape');
   await expect(b).toBeFocused();
 });
+
+test('vakalar: kartın günlüğü yapılan işi tarihiyle gösterir', async ({ page }) => {
+  await open(page);
+  const k = kart(page, 'Binance bağlantısı yok');
+  await k.getByText('Vakanın günlüğü').click();
+  await expect(k.locator('.t-feed li')).toHaveCount(1);
+  await expect(k.locator('.t-feed')).toContainText('IKA vakayı açtı.');
+  // Tarih gün, ay adı, yıl ve gün adıyla yazılır.
+  await expect(k.locator('.t-feed li .soft').first()).toHaveText(/^\d{1,2} \p{L}+ \d{4} \p{L}+ günü, saat \d\d\.\d\d$/u);
+  await k.getByRole('button', { name: 'Gördüm' }).click();
+  // Sayfa yeniden çizilince açık bölüm açık kalır. Yeni satır en üsttedir.
+  await expect(k.locator('.t-feed li')).toHaveCount(2);
+  await expect(k.locator('.t-feed li').first()).toContainText('Siz vakayı gördünüz.');
+});
+
+test('vakalar: kapanan vaka sonucuyla ve günlüğüyle okunur', async ({ page }) => {
+  await open(page);
+  const b = page.locator('main section', { has: page.getByRole('heading', { name: 'Kapanan vakalar' }) });
+  await expect(b.locator('details')).toHaveCount(1);
+  const s = b.locator('details').first();
+  await expect(s.locator('summary')).toContainText('Alım emri tekrar tekrar gerçekleşmiyor, ETH,');
+  // Satır klavyeyle açılır.
+  await s.locator('summary').focus(); await page.keyboard.press('Enter');
+  await expect(s).toContainText('Tam başarılı'); await expect(s).toContainText('Alım fiyatı piyasadan uzaktı.');
+  await expect(s.locator('.t-feed li')).toHaveCount(6);
+  await expect(s.locator('.t-feed li').first()).toContainText('Siz vakayı kapattınız.');
+  // Yanlış alarmla kapanan vaka listeye geçer ve en üste gelir.
+  const k = kart(page, 'Binance bağlantısı yok'), d = page.locator('#dlg');
+  await k.getByRole('button', { name: 'Başka bir iş' }).click();
+  await d.getByRole('button', { name: 'Yanlış alarm' }).click();
+  await d.getByLabel('Neden').fill('Borsa çalışıyordu.');
+  await d.getByRole('button', { name: 'Yanlış alarm' }).click();
+  await expect(d).toBeHidden();
+  await expect(page.locator('main section.u-vaka')).toHaveCount(2);
+  await expect(b.locator('details')).toHaveCount(2);
+  await expect(b.locator('details').first().locator('summary')).toContainText('Binance bağlantısı yok,');
+  const r = await page.evaluate(() => ({ tasma: document.documentElement.scrollWidth - innerWidth, kucuk: [...document.querySelectorAll('main *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14).length }));
+  expect(r.tasma).toBeLessThanOrEqual(1); expect(r.kucuk).toBe(0);
+});

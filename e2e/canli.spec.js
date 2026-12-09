@@ -1169,6 +1169,40 @@ test('canlı: vaka düğmesi işi nöbetçiye gönderir ve kart ilerler', async 
   expect(acts.filter(a => !LIVE_ALLOWED.has(a) && !LIVE_COMMANDS.has(a))).toEqual([]);
 });
 
+test('canlı: kapanan vakalar ve günlük nöbetçiden okunur', async ({ page }) => {
+  await mock(page);
+  const v = VAKA();
+  v.kartlar[0].gunluk = [{ at: NOW, yazi: 'IKA vakayı açtı.' }]; v.kartlar[0].eski = 0;
+  v.kapananlar = [{ id: 'v0', tur: 'K10', baslik: 'Alım emri tekrar tekrar gerçekleşmiyor', coin: 'ETH', ciddiyet: 'uyari', acildi: NOW - 3600000, kapandi: NOW - 60000, sonuc: 'yanlis-alarm', ders: 'Emir gerçekleşti.',
+    gunluk: [{ at: NOW - 60000, yazi: 'Siz vakayı yanlış alarm diye kapattınız. Nedeni şudur: Emir gerçekleşti.' }, { at: NOW - 3600000, yazi: 'IKA vakayı açtı.' }], eski: 0 }];
+  v.kapaliEski = 3;
+  await nobetci(page, { vaka: v });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await page.evaluate(() => { location.hash = 'vakalar'; });
+  const k = page.locator('main section.u-vaka');
+  await expect(k).toHaveCount(1);
+  await k.getByText('Vakanın günlüğü').click();
+  await expect(k.locator('.t-feed')).toContainText('IKA vakayı açtı.');
+  const b = page.locator('main section', { has: page.getByRole('heading', { name: 'Kapanan vakalar' }) });
+  await expect(b.locator('details')).toHaveCount(1);
+  await b.locator('summary').click();
+  await expect(b).toContainText('Yanlış alarm'); await expect(b).toContainText('Emir gerçekleşti.');
+  await expect(b.locator('.t-feed li')).toHaveCount(2);
+  await expect(b).toContainText('Daha eski 3 kapanan vaka burada gösterilmez.');
+});
+
+test('canlı: eski nöbetçi kapanan vakaları göndermezse sayfa bunu söyler', async ({ page }) => {
+  await mock(page);
+  await nobetci(page, { vaka: VAKA() });
+  await connect(page);
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
+  await page.evaluate(() => { location.hash = 'vakalar'; });
+  await expect(page.locator('main section.u-vaka')).toHaveCount(1);
+  await expect(page.locator('main')).toContainText('Sunucudaki nöbetçi günlüğü ve kapanan vakaları göndermiyor.');
+  await expect(page.locator('main section.u-vaka')).not.toContainText('Vakanın günlüğü');
+});
+
 test('canlı: nöbetçi yoksa vakalar sayfası bunu söyler', async ({ page }) => {
   await mock(page); await connect(page);
   await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');

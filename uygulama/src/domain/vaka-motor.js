@@ -354,9 +354,83 @@ export function ozet(db, now) {
     dogrulanacak: liste.filter(v => v.asama === 'yapildi').length, enOnemli: ilk ? kart(ilk, now) : null };
 }
 
-/* Ekranın okuduğu liste: özet ve bakılacak sırayla kartlar. Nöbetçi ve panel aynı listeyi kullanır. */
+/* Günlük satırının okunur cümlesi. Özne başta, yüklem sonda durur. Tanınmayan işin cümlesi boştur.
+   "v" satırın vakasıdır. Kontrol maddesinin sorusu vakanın türünden bulunur. */
+const KISI = { ika: 'IKA', siz: 'Siz', yonetici: 'Sunucu yöneticisi', vekil: 'Vekil' };
+const kucuk = x => String(x).toLocaleLowerCase('tr');
+// Yazılan söz cümlenin sonuna gelir. Söz nokta ile bitmiyorsa nokta eklenir.
+const soz = x => { const t = kisa(x); return !t ? '' : /[.!?…]["”'’)]?$/.test(t) ? t : t + '.'; };
+const ek = (on, x) => (dolu(x) ? ' ' + on + ' ' + soz(x) : '');
+const sureAd = dk => (!sureOk(dk) ? '' : dk % 1440 === 0 ? dk / 1440 + ' gündür' : dk % 60 === 0 ? dk / 60 + ' saattir' : dk + ' dakikadır');
+// Her işin iki yüklemi vardır: başkası için ve "siz" için.
+const YUKLEM = {
+  ac: ['vakayı açtı', 'vakayı açtınız'], gor: ['vakayı gördü', 'vakayı gördünüz'], incele: ['vakayı incelemeye başladı', 'vakayı incelemeye başladınız'],
+  kararIste: ['karar istedi', 'karar istediniz'], basla: ['işe başladı', 'işe başladınız'], bitir: ['işi bitirdi', 'işi bitirdiniz'],
+  dogrula: ['sonucu doğruladı', 'sonucu doğruladınız'], geriAc: ['işi yeniden açtı', 'işi yeniden açtınız'], surdur: ['beklemeyi bitirdi', 'beklemeyi bitirdiniz'],
+  yenidenAc: ['vakayı yeniden açtı', 'vakayı yeniden açtınız'], kapat: ['vakayı kapattı', 'vakayı kapattınız'], yanlisAlarm: ['vakayı yanlış alarm diye kapattı', 'vakayı yanlış alarm diye kapattınız'],
+  beklet: ['vakayı beklemeye aldı', 'vakayı beklemeye aldınız'], sustur: ['vakayı susturdu', 'vakayı susturdunuz'], susKaldir: ['susturmayı kaldırdı', 'susturmayı kaldırdınız'],
+  devret: ['işi devretti', 'işi devrettiniz'], ciddiyet: ['ciddiyeti değiştirdi', 'ciddiyeti değiştirdiniz'], guven: ['bilginin güvenini değiştirdi', 'bilginin güvenini değiştirdiniz'],
+  kararVer: ['şu kararı verdi:', 'şu kararı verdiniz:'], kontrol: ['şu maddeye baktı:', 'şu maddeye baktınız:'], not: ['şu notu yazdı:', 'şu notu yazdınız:'],
+};
+const OLAY = {
+  yinele: 'Olay yeniden görüldü.', 'geri-geldi': 'Sorun geri geldi. Vakaya yeniden bakılmalı.', duzeldi: 'Sorun kalktı. Sonuç doğrulanmayı bekliyor.',
+  'sus-bitti': 'Susturma süresi bitti.', 'bekleme-bitti': 'Bekleme süresi bitti.', 'sure-doldu': 'Karar süresi doldu. Güvenli seçenek geçerli kaldı.',
+};
+export function satirCumle(g, v) {
+  if (!g || typeof g !== 'object' || typeof g.eylem !== 'string') return '';
+  const e = g.eylem, d = g.veri && typeof g.veri === 'object' ? g.veri : {};
+  if (var_mi(OLAY, e)) return OLAY[e];
+  if (e === 'yon') return var_mi(CUMLE.yon, d.yon) ? CUMLE.yon[d.yon] : '';
+  if (e === 'yukselt') return 'Vakaya bakan olmadı. IKA ' + (Number.isInteger(d.basamak) && d.basamak > 0 ? d.basamak + '. kez ' : 'yeniden ') + 'haber göndermek istedi.';
+  if (!var_mi(YUKLEM, e) || !var_mi(KISI, g.kim)) return '';
+  const bas = KISI[g.kim] + ' ' + YUKLEM[e][g.kim === 'siz' ? 1 : 0];
+  if (e === 'kararVer') return dolu(d.secim) ? bas + ' ' + soz(d.secim) : '';
+  if (e === 'not') return dolu(d.metin) ? bas + ' ' + soz(d.metin) : '';
+  if (e === 'kontrol') {
+    const m = v && var_mi(TURLER, v.tur) ? (KONTROL[TURLER[v.tur].kontrol] || []).find(x => x.id === d.madde) : null;
+    return m ? bas + ' ' + m.soru : '';
+  }
+  let s = bas + '.';
+  if (e === 'dogrula') s += ek('Kontrol şöyle yapıldı:', d.nasil);
+  else if (e === 'kapat') s += (var_mi(AD.sonuc, d.sonuc) ? ' Vaka şu sonuçla bitti: ' + kucuk(AD.sonuc[d.sonuc]) + '.' : '') + ek('Öğrenilen şudur:', d.ders);
+  else if (e === 'yanlisAlarm' || e === 'yenidenAc') s += ek('Nedeni şudur:', d.neden);
+  else if (e === 'beklet') s += (var_mi(AD.bekle, d.neyi) ? ' Vaka ' + kucuk(AD.bekle[d.neyi]) + '.' : '') + (sureAd(d.dk) ? ' Bekleme süresi ' + sureAd(d.dk) + '.' : '');
+  else if (e === 'sustur') s += sureAd(d.dk) ? ' Susturma süresi ' + sureAd(d.dk) + '.' : '';
+  else if (e === 'devret') s += var_mi(CUMLE.sira, d.kime) ? ' ' + CUMLE.sira[d.kime] : '';
+  else if (e === 'ciddiyet') s += (var_mi(AD.ciddiyet, d.deger) ? ' Yeni ciddiyet şudur: ' + kucuk(AD.ciddiyet[d.deger]) + '.' : '') + ek('Nedeni şudur:', d.neden);
+  else if (e === 'guven') s += var_mi(AD.guven, d.deger) ? ' Yeni değer şudur: ' + kucuk(AD.guven[d.deger]) + '.' : '';
+  return s;
+}
+
+/* Ekrana giden sınırlar: bir vakanın son günlük satırları ve son kapanan vakalar. */
+const EKRAN = { satir: 8, kapali: 20, yazi: 300 };
+/* İstenen vakaların günlüğü tek geçişte toplanır. Günlük en yeni satırdan başlar.
+   Sayım yalnız bellekteki satırları görür. Bellekten düşen satır veri tabanında durur. */
+function gunlukler(db, vakalar) {
+  const m = new Map(vakalar.map(v => [v.id, { v, gunluk: [], eski: 0 }]));
+  for (const g of db.gunluk) {
+    const k = m.get(g.vaka); if (!k) continue;
+    const yazi = satirCumle(g, k.v).slice(0, EKRAN.yazi); if (!yazi) continue;
+    // Art arda gelen aynı cümle bir kez yazılır. Böylece yinelenen olay öbür satırları örtmez.
+    if (k.son === yazi) continue;
+    k.son = yazi;
+    if (k.gunluk.length < EKRAN.satir) k.gunluk.push({ at: g.at, yazi }); else k.eski += 1;
+  }
+  return id => { const k = m.get(id); return { gunluk: k.gunluk, eski: k.eski }; };
+}
+
+/* Ekranın okuduğu liste: özet, bakılacak sırayla açık kartlar ve son kapanan vakalar. Nöbetçi ve panel aynı listeyi kullanır.
+   Her vaka son günlük satırlarını taşır. "eski" gösterilmeyen satırın sayısıdır. */
 export function liste(db, now, max = 50) {
-  return { ozet: ozet(db, now), kartlar: sirala(db, now).slice(0, max).map(v => ({ ...kart(v, now), asama: v.asama, ciddiyet: v.ciddiyet, sira: v.sira, coin: v.coin, acildi: v.acildi, son: v.son, metin: v.metin, sustu: susuyor(v, now), kontrol: { ...v.kontrol } })) };
+  const aciklar = sirala(db, now).slice(0, max);
+  const hepsi = db.vakalar.filter(v => !acik(v)).sort((a, b) => b.kapandi - a.kapandi || b.degisti - a.degisti), kapali = hepsi.slice(0, EKRAN.kapali);
+  const g = gunlukler(db, [...aciklar, ...kapali]);
+  return {
+    ozet: ozet(db, now),
+    kartlar: aciklar.map(v => ({ ...kart(v, now), asama: v.asama, ciddiyet: v.ciddiyet, sira: v.sira, coin: v.coin, acildi: v.acildi, son: v.son, metin: v.metin, sustu: susuyor(v, now), kontrol: { ...v.kontrol }, ...g(v.id) })),
+    kapananlar: kapali.map(v => ({ id: v.id, tur: v.tur, baslik: v.ad, coin: v.coin, ciddiyet: v.ciddiyet, acildi: v.acildi, kapandi: v.kapandi, sonuc: v.sonuc, ders: v.ders, ...g(v.id) })),
+    kapaliEski: hepsi.length - kapali.length,
+  };
 }
 
 /* Hesap sahibinin bir vakada yapabileceği işler. "ana" sıradaki tek iştir. Öbür işler "diger" listesindedir.

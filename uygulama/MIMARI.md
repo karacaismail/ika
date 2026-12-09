@@ -533,10 +533,18 @@ Sayfanın kodu `uygulama/src/features/vakalar/index.js` dosyasındadır. Sayfa "
 - Kontrol listesi kartta durur. Liste yalnız iş yapıldıktan sonra görünür.
 - Nöbetçi ve panel kart listesini motorun aynı `liste` işleviyle üretir.
 - Panelden gelen coin kararı karar bekleyen coin vakasını kapatır. Bunu nöbetçideki `vakaKarar` yapar.
+- Her kart vakanın son 8 günlük satırını gösterir. En yeni satır en üsttedir. Kalan satırın sayısı kartta yazar.
+- Günlük cümlesini motorun `satirCumle` işlevi kurar. Cümlede özne başta, yüklem sonda durur.
+- Sayfanın sonunda son 20 kapanan vaka durur. Her vaka kapalı bir satırdır. Satır açılınca sonuç ve günlük okunur.
+- Eski nöbetçi günlüğü ve kapanan vakaları göndermez. Sayfa bu durumu yazar.
+- Art arda gelen aynı günlük cümlesi bir kez yazılır. Bir cümle pakette en çok 300 harf olur.
+- Satır ve vaka sayımı yalnız nöbetçinin belleğini görür. Bellek 3000 günlük satırı ve 300 kapanan vaka tutar.
+- Tarih gün, ay adı, yıl ve gün adıyla yazılır. Saat tarayıcının saat dilimine göredir.
 
 ### Eksik kalanlar
 
-- Sayfa kapanan vakaları ve vakanın günlüğünü göstermez.
+- Kapanan vaka sayfadan yeniden açılamaz. Motor bu işi bilir, sayfada düğmesi yoktur.
+- Sayfa yalnız son 20 kapanan vakayı ve her vakanın son 8 günlük satırını gösterir. Daha eskisi veri tabanında durur.
 - Kural sorularının kararı vakayı ilerletmez. Yalnız coin kararı vakayı ilerletir.
 - Çalışma düzeni Freqtrade'e komut göndermez.
 - İkinci haber kanalı ve sunucu yöneticisine haber yolu yoktur. Motor yalnız bu haberi ister.

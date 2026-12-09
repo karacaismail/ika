@@ -1,7 +1,8 @@
 /* Vakalar modülü. Vaka, sonucu izlenen bir olaydır.
    Canlı bağlantıda vakaları sunucudaki nöbetçi tutar. Panel kartları nöbetçiden okur ve işi nöbetçiye gönderir.
    Örnek veride panel üç örnek vakayı kendi belleğinde tutar. Böylece ekran bağlantısız da denenir.
-   Her kartta tek ana düğme vardır. Öbür işler "Başka bir iş" penceresindedir. Böylece kart kalabalık olmaz. */
+   Her kartta tek ana düğme vardır. Öbür işler "Başka bir iş" penceresindedir. Böylece kart kalabalık olmaz.
+   Her vakanın günlüğü kapalı bir bölümde durur. Kapanan vakalar sayfanın sonundadır. */
 import { Feature } from '../../core/registry.js';
 import { esc, html } from '../../core/html.js';
 import { dialogHead } from '../../services/dialog.js';
@@ -15,6 +16,18 @@ const ISARET = { bilgi: 'na', uyari: 'warn', sorun: 'bad', kritik: 'bad', kriz: 
 const var_mi = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 // Vaka kimliği düğmenin değerinde ve öznitelikte taşınır. Bu yüzden yalnız harf, rakam, tire ve alt çizgi olur.
 const KIMLIK = /^[A-Za-z0-9_-]{1,40}$/;
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const iki = n => String(n).padStart(2, '0');
+const tarih = ms => { const d = Number.isFinite(ms) ? new Date(ms) : null; return d && !Number.isNaN(d.getTime()) ? d : null; };
+/* Tarih gün, ay adı ve yılla yazılır. Saat tarayıcının saat dilimine göredir. */
+const vakaGun = ms => { const d = tarih(ms); return d ? d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + d.getFullYear() : ''; };
+export const vakaZaman = ms => { const d = tarih(ms); return d ? vakaGun(ms) + ' ' + GUNLER[d.getDay()] + ' günü, saat ' + iki(d.getHours()) + '.' + iki(d.getMinutes()) : ''; };
+// Ekran bir vakanın en çok bu kadar günlük satırını çizer.
+const SATIR_MAX = 20;
+/* Günlük satırları denetlenir. Bozuk satır atılır. */
+const gunlukOku = x => (Array.isArray(x) ? x : []).filter(g => g && typeof g === 'object' && Number.isFinite(g.at) && typeof g.yazi === 'string' && g.yazi.trim()).slice(0, SATIR_MAX).map(g => ({ meta: vakaZaman(g.at), text: g.yazi.trim().slice(0, 700) }));
+const fazla = (n, ad) => (Number.isInteger(n) && n > 0 && n < 1e6 ? 'Daha eski ' + n + ' ' + ad + ' burada gösterilmez.' : '');
 
 /* Her işin düğme adı. Girdi isteyen işin penceresi de burada tanımlıdır.
    "yazi" yazılan bir alandır. "secim" ve "sure" seçilen bir alandır. */
@@ -54,7 +67,7 @@ export function vakaCevap(ozet) {
 /* Görünüm modeli. HTML üretmez. Bu yüzden tarayıcısız testte çalışır. */
 export class VakalarViewModel {
   constructor(veri) {
-    const { kaynak, ozet, kartlar, hata } = veri;
+    const { kaynak, ozet, kartlar, hata, kapananlar, kapaliEski } = veri;
     this.kaynak = kaynak;
     this.kartlar = (Array.isArray(kartlar) ? kartlar : []).filter(k => k && typeof k === 'object' && typeof k.id === 'string' && KIMLIK.test(k.id) && var_mi(TURLER, k.tur) && var_mi(AD.asama, k.asama) && k.asama !== 'kapandi' && var_mi(AD.ciddiyet, k.ciddiyet)).map(k => {
       const i = isler(k), tur = TURLER[k.tur], kontrol = k.kontrol && typeof k.kontrol === 'object' ? k.kontrol : {};
@@ -70,8 +83,23 @@ export class VakalarViewModel {
         liste: k.asama === 'yapildi' ? (KONTROL[tur.kontrol] || []).map(m => ({ id: m.id, soru: m.soru, tamam: !!kontrol[m.id] })) : [],
         dogrula: tur.dogrula,
         satirlar: (Array.isArray(k.satirlar) ? k.satirlar : []).filter(x => typeof x === 'string'),
+        gunluk: gunlukOku(k.gunluk), eskiNot: fazla(k.eski, 'satır'),
       };
     });
+    /* Kapanan vakalar. Eski nöbetçi bu listeyi göndermez. O zaman sayfa bunu söyler. */
+    const canli = kaynak === 'ornek' || kaynak === 'nobetci';
+    this.kapaliGoster = canli;
+    this.kapananlar = (Array.isArray(kapananlar) ? kapananlar : []).filter(k => k && typeof k === 'object' && typeof k.id === 'string' && KIMLIK.test(k.id) && var_mi(TURLER, k.tur) && vakaZaman(k.kapandi) && var_mi(AD.sonuc, k.sonuc)).map(k => {
+      const ad = typeof k.baslik === 'string' && k.baslik ? k.baslik.slice(0, 120) : TURLER[k.tur].ad, coin = typeof k.coin === 'string' && /^[A-Z0-9]{1,15}$/.test(k.coin) ? k.coin : '';
+      const ders = typeof k.ders === 'string' ? k.ders.trim().slice(0, 700) : '';
+      return {
+        id: k.id, baslik: ad + (coin ? ', ' + coin : '') + ', ' + vakaZaman(k.kapandi),
+        bilgi: [['Sonuç', AD.sonuc[k.sonuc]], vakaZaman(k.acildi) ? ['Açıldığı zaman', vakaZaman(k.acildi)] : null, ['Kapandığı zaman', vakaZaman(k.kapandi)], ders ? [k.sonuc === 'yanlis-alarm' ? 'Neden' : 'Öğrenilen', ders] : null].filter(Boolean),
+        gunluk: gunlukOku(k.gunluk), eskiNot: fazla(k.eski, 'satır'),
+      };
+    });
+    // Nöbetçi kaydı okuyamadıysa neden zaten yukarıda yazar. O zaman "eski nöbetçi" denmez.
+    this.kapaliNot = !canli ? '' : !Array.isArray(kapananlar) ? (typeof hata === 'string' && hata ? '' : 'Sunucudaki nöbetçi günlüğü ve kapanan vakaları göndermiyor. Nöbetçi yenilenince ikisi de görünür.') : fazla(kapaliEski, 'kapanan vaka');
     const o = ozet && typeof ozet === 'object' ? ozet : null, c = vakaCevap(o);
     this.cevap = kaynak === 'yok' ? { tone: 'warn', text: 'Sunucuda nöbetçi yok. Vakaları nöbetçi tutar.' }
       : kaynak === 'eski' ? { tone: 'warn', text: 'Sunucudaki nöbetçi eski. Bu nöbetçi vaka tutmuyor.' }
@@ -89,18 +117,29 @@ const kontrolListe = k => (k.liste.length ? html`<h3>Yeniden başlatmadan önce 
   ? html`<span class="u-vaka-tamam">${ui.StateMark({ state: 'ok', word: 'Bakıldı' })}Bakıldı</span>`
   : ui.Button({ label: 'Baktım, evet', act: 'vaka-is', arg: k.id + '|kontrol|' + m.id, describedBy: 'vk-m-' + k.id + '-' + m.id })}</li>`)}</ul>` : '');
 
+/* Günlük: zaman üstte, olan iş altta. En yeni satır en üsttedir. */
+const gunlukHtml = k => html`${ui.Feed({ items: k.gunluk })}${k.eskiNot ? html`<p class="small soft">${k.eskiNot}</p>` : ''}`;
+
 const kartHtml = k => ui.Section({ id: 'vk-' + k.id, title: k.baslik, cls: 'u-vaka', body: html`
 <p class="u-vaka-ust">${ui.StateMark(k.isaret)}<span>${k.isaret.word}</span>${k.coin ? ui.CoinName({ id: k.coin, text: k.coin }) : ''}</p>
 ${k.olay ? html`<p>${k.olay}</p>` : ''}<p class="small soft">${k.durum}</p>
 ${kontrolListe(k)}
 ${ui.ButtonRow({ items: [!k.ana ? null : k.ana.href ? ui.LinkButton({ label: k.ana.label, href: k.ana.href, variant: 'primary' }) : ui.Button({ label: k.ana.label, act: 'vaka-is', arg: k.id + '|' + k.ana.ad, variant: 'primary', dialog: !!IS[k.ana.ad].baslik }), k.baska.length ? ui.Button({ label: 'Başka bir iş', act: 'vaka-baska', arg: k.id, variant: 'quiet', dialog: true }) : null] })}
-${k.satirlar.length ? ui.Disclosure({ group: 'vaka-' + k.id, title: 'Vakanın ayrıntıları', body: html`<ul class="t-list">${k.satirlar.map(x => html`<li>${x}</li>`)}</ul>` }) : ''}` });
+${k.satirlar.length ? ui.Disclosure({ group: 'vaka-' + k.id, title: 'Vakanın ayrıntıları', body: html`<ul class="t-list">${k.satirlar.map(x => html`<li>${x}</li>`)}</ul>` }) : ''}
+${k.gunluk.length ? ui.Disclosure({ group: 'vaka-g-' + k.id, title: 'Vakanın günlüğü', body: gunlukHtml(k) }) : ''}` });
+
+/* Kapanan vakalar. Her vaka kapalı bir satırdır. Satır açılınca sonuç ve günlük okunur. */
+const kapaliHtml = vm => ui.Section({ id: 'vkkapali', title: 'Kapanan vakalar', cls: 'u-vaka-eski', body: html`
+${vm.kapananlar.length ? html`<p class="small soft">En son kapanan vaka en üsttedir. Bir vakayı okumak için satırına basın.</p>` : vm.kapaliNot ? '' : html`<p>Henüz kapanan vaka yok.</p>`}
+${vm.kapananlar.map(k => ui.Disclosure({ group: 'vaka-k-' + k.id, title: k.baslik, body: html`${ui.FactList({ items: k.bilgi })}${k.gunluk.length ? html`<h3>Vakanın günlüğü</h3>${gunlukHtml(k)}` : html`<p class="small soft">Bu vakanın günlüğü burada gösterilmez.</p>`}` }))}
+${vm.kapaliNot ? html`<p class="small soft">${vm.kapaliNot}</p>` : ''}` });
 
 export function vakalarView(ctx, f, now = Date.now()) {
   const vm = new VakalarViewModel(f.veri(ctx, now));
   return html`${ui.PageHeader({ title: 'Vakalar', lead: html`<p>Vaka, sonucu izlenen bir olaydır. Bir vaka siz kapatana kadar açık kalır.</p>` })}
 ${ui.Section({ id: 'vk0', title: 'Şimdi ne var?', body: html`${ui.Answer(vm.cevap)}${vm.uyari ? html`<p>${vm.uyari}</p>` : ''}${sayilar(vm)}${vm.not ? html`<p class="small soft">${vm.not}</p>` : ''}` })}
-${vm.kartlar.length ? html`<div class="u-ask-grid">${vm.kartlar.map(kartHtml)}</div>` : ''}`;
+${vm.kartlar.length ? html`<div class="u-ask-grid">${vm.kartlar.map(kartHtml)}</div>` : ''}
+${vm.kapaliGoster ? kapaliHtml(vm) : ''}`;
 }
 
 /* "Başka bir iş" penceresi. Her iş ayrı bir düğmedir. */
@@ -126,7 +165,7 @@ export class VakalarFeature extends Feature {
   /* "gonder" işi nöbetçiye taşır ve { ok, msg } döndürür. Yalnız canlı bağlantıda kullanılır. */
   constructor({ gonder = null } = {}) { super(); this.gonder = gonder; this.db = null; this.form = null; this.busy = false; }
   reset() { this.db = null; this.form = null; }
-  /* Örnek vakalar. Üç vaka üç ayrı aşamayı gösterir. */
+  /* Örnek vakalar. Üç açık vaka üç ayrı aşamayı gösterir. Bir vaka da kapanmıştır. */
   ornek(now) {
     if (this.db) return this.db;
     const db = yeniDb(), t = now - 20 * DK, siz = { kim: 'siz' };
@@ -135,13 +174,17 @@ export class VakalarFeature extends Feature {
     const v = olayAc(db, { tur: 'K05', metin: 'Toplam para tepeden yüzde 12 düştü. IKA durdu.' }, t).vaka;
     for (const ad of ['gor', 'basla', 'bitir']) eylem(db, v.id, ad, siz, t);
     eylem(db, v.id, 'kontrol', { ...siz, madde: 'neden' }, t);
+    // Kapanan örnek vaka iki gün önce açıldı ve aynı gün kapandı.
+    const e = now - 2 * 1440 * DK, k = olayAc(db, { tur: 'K10', coin: 'ETH', metin: 'ETH alım emri üç kez gerçekleşmedi.' }, e).vaka;
+    [['gor', {}], ['basla', {}], ['bitir', {}], ['dogrula', { nasil: 'Binance emir listesine baktım.' }], ['kapat', { sonuc: 'basarili', ders: 'Alım fiyatı piyasadan uzaktı.' }]]
+      .forEach(([ad, veri], i) => eylem(db, k.id, ad, { ...siz, ...veri }, e + (i + 1) * 10 * DK));
     this.db = db; return db;
   }
   /* Ekranın verisi ve verinin kaynağı: örnek, nöbetçi, eski nöbetçi, nöbetçi yok ya da aranıyor. */
   veri(ctx, now = Date.now()) {
     if (!ctx.model.live) return { kaynak: 'ornek', ...liste(this.ornek(now), now), hata: '' };
     const nb = (ctx.conn ? ctx.conn() : {}).nb || {};
-    if (nb.var === true && nb.vaka && typeof nb.vaka === 'object') return { kaynak: 'nobetci', ozet: nb.vaka.ozet, kartlar: nb.vaka.kartlar, hata: nb.vaka.hata };
+    if (nb.var === true && nb.vaka && typeof nb.vaka === 'object') return { kaynak: 'nobetci', ozet: nb.vaka.ozet, kartlar: nb.vaka.kartlar, hata: nb.vaka.hata, kapananlar: Array.isArray(nb.vaka.kapananlar) ? nb.vaka.kapananlar : null, kapaliEski: nb.vaka.kapaliEski };
     return { kaynak: nb.var === true ? 'eski' : nb.var === false ? 'yok' : 'ariyor', ozet: null, kartlar: [], hata: '' };
   }
   kart(ctx, id) { return new VakalarViewModel(this.veri(ctx)).kartlar.find(k => k.id === id) || null; }

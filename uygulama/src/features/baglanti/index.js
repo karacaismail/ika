@@ -390,7 +390,7 @@ export class BaglantiFeature extends Feature {
     if (nb.busy || !model.live) return;
     const paket = nobetPaketi(ctx.E, model.s, this.client.base), im = imza(paket), now = Date.now();
     if (nb.esas === null) nb.esas = im;
-    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.kanit && nb.d.kanit.at, nb.d.bildirim && [nb.d.bildirim.acik, nb.d.bildirim.hata], nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday], nb.d.vaka && [nb.d.vaka.hata, nb.d.vaka.ozet, Array.isArray(nb.d.vaka.kartlar) && nb.d.vaka.kartlar.map(k => k && [k.id, k.asama, k.ciddiyet, k.sira, k.sustu, k.kontrol])]]]), eski = gor();
+    const changed = im !== nb.esas, gor = () => JSON.stringify([nb.var, nb.imza, nb.d && [nb.d.imza, nb.d.okuma, Math.floor((nb.d.sonOkuma || 0) / 60000), nb.d.bekleyen, nb.d.kayit && nb.d.kayit[0], nb.d.onayli, nb.d.kanit && nb.d.kanit.at, nb.d.bildirim && [nb.d.bildirim.acik, nb.d.bildirim.hata], nb.d.dis && [nb.d.dis.exchUp, nb.d.dis.usdt, nb.d.dis.delist, nb.d.dis.keyOk, nb.d.dis.aday], nb.d.vaka && [nb.d.vaka.hata, nb.d.vaka.ozet, Array.isArray(nb.d.vaka.kartlar) && nb.d.vaka.kartlar.map(k => k && [k.id, k.asama, k.ciddiyet, k.sira, k.sustu, k.kontrol, Array.isArray(k.gunluk) && k.gunluk.length && k.gunluk[0].at, k.eski]), Array.isArray(nb.d.vaka.kapananlar) && nb.d.vaka.kapananlar.map(k => k && [k.id, k.kapandi]), nb.d.vaka.kapaliEski]]]), eski = gor();
     if (!force && !changed && now - nb.at < NOBET_MS) { nb.imza = im; return; }
     nb.busy = true; nb.at = now;
     try {
