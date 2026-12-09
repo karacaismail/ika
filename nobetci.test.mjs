@@ -457,3 +457,90 @@ test('nöbetçi: geçmiş denemenin özetini panele verir, bozuk özeti vermez',
   assert.equal(kur(sahte(), { okuKanit: () => { throw new Error('yok'); } }).durum().kanit, null);
   assert.equal(kur(sahte()).durum().kanit, null);
 });
+
+/* ---------- Vaka kaydı ---------- */
+
+test('nöbetçi: kural çalışınca vaka açılır ve çalışma düzeni değişir', async () => {
+  const st = sahte(), n = kur(st);
+  await n.tur();
+  assert.equal(n.durum().vaka.ozet.acik, 0); assert.equal(n.durum().vaka.ozet.mod, 'olagan');
+  st.d.daily = { data: [{ rel_profit: -0.05 }] };
+  await n.tur(); await n.tur();
+  const v = n.durum().vaka;
+  assert.equal(v.ozet.mod, 'kisitli');
+  assert.ok(v.kartlar.some(k => k.tur === 'K04'), JSON.stringify(v.kartlar));
+  // Aynı sorun sürerken ikinci bir vaka açılmaz.
+  await n.tur(); await n.tur();
+  assert.equal(n.durum().vaka.kartlar.filter(k => k.tur === 'K04').length, 1);
+});
+
+test('nöbetçi: günlük kayıp sınıra yaklaşınca uyarı vakası açılır', async () => {
+  const st = sahte({ daily: { data: [{ rel_profit: -0.017 }] } }), n = kur(st);
+  await n.tur();
+  assert.deepEqual(st.sent, []);
+  assert.ok(n.durum().vaka.kartlar.some(k => k.tur === 'Y01'));
+});
+
+test('nöbetçi: Freqtrade susunca üç dakika sonra vaka açılır', async () => {
+  let ileri = 0; const st = sahte(), n = kur(st, { now: () => Date.now() + ileri });
+  await n.tur();
+  st.down = true; ileri = 4 * 60000;
+  await n.tur();
+  const k = n.durum().vaka.kartlar.find(x => x.tur === 'D01');
+  assert.ok(k); assert.equal(n.durum().vaka.ozet.mod, 'bilinmiyor');
+});
+
+test('nöbetçi: panelden gelen iş vakaya uygulanır, yanlış iş reddedilir', async () => {
+  const st = sahte({ daily: { data: [{ rel_profit: -0.05 }] } }), n = kur(st);
+  await n.tur();
+  const k = n.durum().vaka.kartlar.find(x => x.tur === 'K04');
+  assert.equal(n.vakaEylem(k.id, 'gor', {}).ok, true);
+  assert.equal(n.vakaEylem(k.id, 'gor', {}).ok, false);
+  assert.equal(n.vakaEylem(k.id, 'kapat', { sonuc: 'basarili', kim: 'ika' }).ok, false);
+  assert.equal(n.vakaEylem('v999', 'gor', {}).ok, false);
+  assert.equal(n.vakaEylem(k.id, 'ucur', {}).ok, false);
+  assert.equal(n.durum().vaka.kartlar.find(x => x.id === k.id).asama, 'goruldu');
+});
+
+test('nöbetçi: vaka kaydının hatası nöbeti durdurmaz', async () => {
+  const bozuk = { tur: 'dosya', yukle() { throw new Error('okunamadı'); }, kaydet() { throw new Error('yazılamadı'); }, say: () => ({}), kapat() {} };
+  const st = sahte({ daily: { data: [{ rel_profit: -0.05 }] } }), n = kur(st, { vaka: bozuk });
+  await n.tur(); await n.tur();
+  assert.deepEqual(st.sent, ['POST /pause']);
+});
+
+test('nöbetçi: vaka kaydı yeniden açılışta geri gelir', async () => {
+  let metin = null; const { vakaDosya } = await import('./nobetci/vaka-db.js');
+  const depo = () => vakaDosya({ oku: () => metin, yaz: j => { metin = j; } });
+  const st = sahte({ daily: { data: [{ rel_profit: -0.05 }] } }), n = kur(st, { vaka: depo() });
+  await n.tur();
+  const n2 = kur(sahte(), { vaka: depo() });
+  assert.ok(n2.durum().vaka.kartlar.some(k => k.tur === 'K04'));
+});
+
+test('nöbetçi: okunamayan vaka kaydının üstüne yazılmaz', async () => {
+  let yazildi = 0;
+  const depo = { tur: 'sqlite', yukle() { throw new Error('okunamadı'); }, kaydet() { yazildi++; }, say: () => ({}), kapat() {} };
+  const st = sahte({ daily: { data: [{ rel_profit: -0.05 }] } }), n = kur(st, { vaka: depo });
+  await n.tur(); await n.tur();
+  assert.equal(yazildi, 0); assert.ok(n.durum().vaka.hata);
+  assert.ok(n.durum().vaka.kartlar.some(k => k.tur === 'K04'));
+});
+
+test('nöbetçi: Freqtrade dönünce Binance vakası düzeldi sayılmaz', async () => {
+  const { olayAc } = await import('./uygulama/src/domain/vaka-motor.js');
+  const st = sahte(), n = kur(st);
+  await n.tur();
+  olayAc(n.vdb, { tur: 'K03', metin: 'Binance yok.' }, Date.now()); olayAc(n.vdb, { tur: 'K02', metin: 'Freqtrade sessiz.' }, Date.now());
+  n.vakaOlay({ ev: 'RECOVERED', text: 'Freqtrade yeniden yanıt veriyor.' }, null);
+  const asama = t => n.vdb.vakalar.find(v => v.tur === t).asama;
+  assert.equal(asama('K02'), 'yapildi'); assert.equal(asama('K03'), 'yeni');
+});
+
+test('nöbetçi: günlük kayıp sınırın altına inince vaka "yapıldı" olur', async () => {
+  const st = sahte({ daily: { data: [{ rel_profit: -0.05 }] } }), n = kur(st);
+  await n.tur();
+  st.d.daily = { data: [{ rel_profit: -0.001 }] };
+  await n.tur();
+  assert.equal(n.vdb.vakalar.find(v => v.tur === 'K04').asama, 'yapildi');
+});

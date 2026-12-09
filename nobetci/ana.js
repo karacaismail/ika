@@ -7,6 +7,7 @@ import { Nobetci } from './cekirdek.js';
 import { httpSunucu, ftDogrula } from './sunucu.js';
 import { Goz } from './goz.js';
 import { Bildirim } from './bildirim.js';
+import { vakaDb } from './vaka-db.js';
 
 const env = process.env;
 const BASE = env.IKA_FT_ADRES || 'http://freqtrade:8080';
@@ -30,7 +31,13 @@ const bak = async () => { try { await goz.tazele(); } catch (e) { console.error(
 bak();
 /* Telefon bildirimi. Anahtar yoksa bildirim kapalıdır. Bildirimin hatası nöbeti durdurmaz. */
 const bildir = new Bildirim({ token: env.IKA_TELEGRAM_TOKEN || '', chat: env.IKA_TELEGRAM_CHAT || '' });
+// Vaka veri tabanı. SQLite açılamazsa kayıt düz dosyaya yazılır.
+const VAKA = env.IKA_VAKA || '/veri/vaka.sqlite';
+let vaka = null;
+try { vaka = await vakaDb(VAKA, { dosya: { oku: () => { try { return fs.readFileSync(VAKA + '.json', 'utf8'); } catch (e) { return null; } }, yaz: j => { fs.writeFileSync(VAKA + '.json.yeni', j, { mode: 0o600 }); fs.renameSync(VAKA + '.json.yeni', VAKA + '.json'); } } }); } catch (e) { console.error('Vaka kaydı açılamadı:', e && e.message); }
+console.log('Vaka kaydı:', vaka ? vaka.tur : 'yok');
 const nobetci = new Nobetci({
+  vaka,
   E: globalThis.IkaEngine, goz, bildir,
   client: { snapshot: async now => { if (!await giris()) throw Object.assign(new Error('auth'), { kind: 'auth' }); return client.snapshot(now); }, request: (...a) => client.request(...a) },
   oku: () => { try { return fs.readFileSync(DOSYA, 'utf8'); } catch (e) { return null; } },

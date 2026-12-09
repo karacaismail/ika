@@ -429,3 +429,102 @@ Bir kural bozulursa test düşer ve yayın durur.
 - K14: Menü penceresindeki satırlar aynı zemini taşır.
 
 Yeni bir görünüş kusuru bulunursa önce kapıya kuralı eklenir. Sonra kusur düzeltilir.
+
+## Vaka motoru
+
+Vaka, yaşam yolu izlenen bir olaydır. Örneğin "Günlük kayıp sınırı" olayı bir vakadır.
+
+Kural motoru bir olayda ne yapılacağını seçer. Vaka motoru o olayın sonra hangi durumda olduğunu izler.
+
+Vaka motoru iş yapmaz ve istek göndermez. Motor alım ve satım kararını değiştirmez.
+
+### Dosyalar
+
+- `domain/vaka-katalog.js` tanımları taşır: boyutlar, olay türleri, süreler ve kontrol listesi.
+- `domain/vaka-motor.js` motordur. Motor saf işlevlerden oluşur.
+- `domain/vaka-depo.js` kaydı denetleyerek okur. Bozuk vaka yüklenmez.
+- `nobetci/vaka-db.js` kaydı sunucuda SQLite dosyasına yazar.
+- Testler `vaka.test.mjs` dosyasındadır. Nöbetçi bağlantısının testleri `nobetci.test.mjs` dosyasındadır.
+
+### Bir vakanın taşıdığı bilgiler
+
+| Bilgi | Değerler |
+|---|---|
+| Ciddiyet | Bilgi, uyarı, sorun, kritik, kriz |
+| Acele | Bekleyebilir, bugün, acil |
+| Yön | İyileşiyor, sabit, kötüleşiyor, dalgalı, bilinmiyor |
+| Güven | Doğrulandı, doğrulanmadı, kaynaklar çelişiyor, bilgi eski |
+| Geri alma | Geri alınır, kısmen geri alınır, geri alınmaz |
+| Sıra | IKA, siz, sunucu yöneticisi, Binance |
+| Aşama | Yeni, görüldü, inceleniyor, karar bekliyor, yapılıyor, beklemede, yapıldı, doğrulandı, kapandı |
+
+Öncelik bu bilgilerden hesaplanır. Öncelik `P0` ile `P4` arasındadır. `P0` en öndedir.
+
+### Motorun kuralları
+
+- Aynı olay açık vakayı yineler. Motor ikinci bir vaka açmaz.
+- Tanınmayan olay `X00` türünü alır. Tanınmayan olay güvenli sayılmaz.
+- Reddedilen iş kaydı değiştirmez ve günlüğe yazmaz.
+- "Yapıldı" ile "doğrulandı" ayrı aşamalardır. Doğrulama yöntemi yazılmadan vaka doğrulanmaz.
+- IKA kritik bir vakayı kendi doğrulayamaz. Bu vakayı bir insan doğrular.
+- Kritik vaka ders yazılmadan kapanmaz.
+- Susturma bitiş zamanı ister. Kriz susturulamaz.
+- Karar süresi dolunca güvenli seçenek geçerli kalır. Vaka gecikmiş sayılır.
+- Görülmeyen vaka üç basamak yükselir: telefon, ikinci kanal ve sunucu yöneticisi.
+- Ölçü sınırın yüzde 80'ine gelince uyarı vakası açılır.
+- Bir kaynak 3 dakika susarsa `D01` vakası açılır.
+- Aynı anda 3 sorun açıksa `T01` vakası açılır.
+- Tepeden düşüş ve acil durdurma vakası yeniden başlatma listesi bitmeden doğrulanmaz.
+- Bu iki vaka yanlış alarmla da kapanmaz.
+- Sorun geri gelirse "yapıldı" aşamasındaki vaka yeniden "yeni" olur.
+- Her vaka yalnız kendi ölçüsüyle düzelir. Örneğin Freqtrade dönünce Binance vakası düzelmiş sayılmaz.
+- Bir süre en çok 30 gün olur.
+- Ölçüm dakikada en çok bir kez yazılır.
+
+### Çalışma düzeni
+
+Çalışma düzeni en kısıtlı açık vakadan gelir. Düzenler şunlardır: olağan çalışma, yeni alım kapalı, yalnız koruma, yalnız siz ve durum bilinmiyor.
+
+Doğrulanmayan vaka düzeni tutar. Bir engelin kalkması öbür engeli kaldırmaz.
+
+Çalışma düzeni bugün yalnız bilgidir. Düzen Freqtrade'e henüz komut göndermez.
+
+### Veri tabanı
+
+Dosya sunucuda `/veri/vaka.sqlite` yolundadır. Yol `IKA_VAKA` değişkeniyle değişir.
+
+| Tablo | İçerik |
+|---|---|
+| `vaka` | Her vakanın son durumu |
+| `gunluk` | Her değişikliğin satırı |
+| `tur` | Olay türleri |
+| `boyut` | Boyutların değerleri ve Türkçe adları |
+| `kalp` | Kaynakların son haber saati |
+| `sema` | Şema sürümü ve son vaka numarası |
+
+`gunluk` tablosuna yalnız satır eklenir. Veri tabanı satırı değiştirmeyi ve silmeyi reddeder.
+
+`acik_vaka` ve `sira_sizde` hazır görünümlerdir. Örneğin `SELECT * FROM sira_sizde` sizi bekleyen vakaları verir.
+
+SQLite açılamazsa kayıt `/veri/vaka.sqlite.json` dosyasına yazılır. Kayıt okunamazsa nöbetçi vakaları yalnız bellekte tutar ve eski kaydın üstüne yazmaz. Vaka kaydının hatası nöbeti durdurmaz.
+
+### Nöbetçi bağlantısı
+
+- `isle` her olaydan sonra `vakaOlay` yöntemini çağırır. Seçilen kural vakanın türü olur.
+- `tur` her turun sonunda `vakaTik` yöntemini çağırır. Motorun istediği haber telefona gider.
+- `GET /durum` yanıtındaki `vaka` alanı özeti ve açık vakaların kartlarını taşır.
+- `PUT /vaka` panelden gelen işi taşır. İşi hesap sahibi yapmış sayılır.
+
+### Kural
+
+Yeni kural eklenince `vaka-katalog.js` dosyasına türü de eklenir. Tür eksikse `vaka.test.mjs` testi düşer.
+
+Türlerin ciddiyeti, acelesi ve süreler geliştiricinin önerisidir. Hesap sahibi bu değerleri değiştirebilir.
+
+### Eksik kalanlar
+
+- Panelde vaka ekranı yoktur.
+- Çalışma düzeni Freqtrade'e komut göndermez.
+- İkinci haber kanalı ve sunucu yöneticisine haber yolu yoktur. Motor yalnız bu haberi ister.
+- Nöbetçinin yeni sürümü sunucuya kurulmadı. Sunucudaki Node sürümünün SQLite modülünü açtığı doğrulanmadı.
+- Yazılımın dışındaki olaylar (`D` türleri) elle açılır. Panelde bunun düğmesi yoktur.
