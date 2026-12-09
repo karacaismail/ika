@@ -90,6 +90,10 @@ function denetle() {
   }
   // K19. Zeminsiz bağlantının yazısı kutunun sol kenarından başlar. İç boşluk yazıyı içeri kaydırmaz.
   for (const b of hepsi('main a.btn-quiet')) if (parseFloat(getComputedStyle(b).paddingLeft) > 0) boz('K19 içeri kaymış bağlantı', b, getComputedStyle(b).paddingLeft);
+  // K20. Menü penceresinde satırlar aynı renkte yazılır. Yalnız kapalı satır soluktur.
+  for (const m of hepsi('#dlg[open] .u-menu, #dlg[open] .u-row-acts')) { const z = new Set([...m.querySelectorAll('.btn:not(:disabled):not([aria-disabled="true"])')].filter(gorunur).map(b => getComputedStyle(b).color)); if (z.size > 1) boz('K20 menü satırları farklı renkte', m, [...z].join(' / ')); }
+  // K21. Karar düzeyinin adı renk taşımaz. Bütün düzey adları aynı renktedir.
+  { const z = new Set(hepsi('main .level').map(e => getComputedStyle(e).color)); if (z.size > 1) boz('K21 düzey adları renkli', null, [...z].join(' / ')); }
   // K16. İşaretli liste ile noktalı liste alt alta durmaz. İki liste aynı işaret sütununu kullanır.
   for (const l of hepsi('main ul.t-health')) for (const k of [l.previousElementSibling, l.nextElementSibling]) if (k && k.matches('ul.t-list') && gorunur(k)) boz('K16 karışık liste', k);
   // K17. Durum listesinde satır adları aynı sol kenardan başlar. Bazı satırlara eklenen küçük simge adı kaydırır.

@@ -90,7 +90,7 @@ export class CoinViewModel {
   }
 }
 
-const rowMenu = r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, variant: 'quiet', dialog: true })}</div>`;
+const rowMenu = r => html`<div class="u-row-acts">${ui.Button({ label: 'İşlemler', ariaLabel: 'İşlemler: ' + r.name + ' (' + r.id + ')', act: 'coin-menu', arg: r.id, dialog: true })}</div>`;
 
 function listView(ctx) {
   const vm = new CoinlerViewModel(ctx.model);
@@ -98,9 +98,8 @@ function listView(ctx) {
   const table = ui.DataTable({
     caption: 'Portföydeki coinler', rows: vm.rows, rowKey: r => r.id, href: r => '#coin/' + encodeURIComponent(r.id),
     columns: [
-      { label: 'Coin', cell: r => ui.CoinName({ id: r.id, text: r.name + ' (' + r.id + ')' }) },
-      // Her sayı kendi sütunundadır ve sağa yaslıdır. Böylece okur sayıları alt alta karşılaştırır.
-      { label: 'Değer', align: 'r', cell: r => html`${nf(r.value)} <span class="unit">USDT</span>` },
+      // Coinin değeri adının altında, aynı sütundadır.
+      { label: 'Coin ve değer', cell: r => ui.CoinName({ id: r.id, text: html`<span class="u-cell-stack"><span>${r.name} (${r.id})</span><span class="small soft">${nf(r.value)} USDT</span></span>` }) },
       { label: 'Pay ve sınır', cell: r => html`<span class="u-cell-stack"><span>Yüzde ${nf1(r.share)}</span><span class="small soft">Üst sınır yüzde ${nf(r.cap)}</span>${r.cap > 0 ? ui.Meter({ value: r.share, limit: r.cap }) : ''}</span>` },
       { label: 'Açık işlemin sonucu', align: 'r', cell: r => html`<span class="u-cell-stack">${resultCell(r)}${r.money ? html`<span class="small ${r.gain ? 'gain' : 'loss'}">${r.money}</span>` : ''}</span>` },
       { label: 'Durum', size: 'name', cell: r => html`<span class="u-cell-stack"><span>${kisaDurum(r)}</span><span class="small soft">Koruyucu satış fiyatı: ${r.stop}</span>${r.stopGap ? html`<span class="small soft">${r.stopGap}</span>` : ''}</span>` },
@@ -188,7 +187,7 @@ ${ui.Section({ id: 'fy1', title: c.name + ' (' + c.id + ') canlı fiyatı', body
 function menuHtml(model, id) {
   const c = model.coin(id);
   return dialogHead(esc, c.name + ' (' + c.id + ')', 'Ne yapmak istiyorsunuz?') + coinButtons(coinOps(model, c), 'com-') +
-    html`<div class="u-menu u-menu-son">${ui.Button({ label: 'Vazgeç', act: 'dlg-close', variant: 'quiet' })}</div>`;
+    ui.ButtonRow({ items: [ui.Button({ label: 'Vazgeç', act: 'dlg-close' })] });
 }
 
 function sellHtml(model, id, kind) {

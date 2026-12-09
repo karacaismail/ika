@@ -668,7 +668,7 @@ test('canlı: panel bağlanırken gördüğü sorunda kendi başına satış yap
 });
 
 // Koşullu düğme kapısı: canlıda çalışmayan düğme ekranda durmaz.
-const PAGES = ['durum', 'vakalar', 'kararlar', 'coinler', 'coin/BTC', 'coin/ETH', 'fiyat', 'gecmis', 'kurallar', 'deneme', 'rehber', 'ayarlar', 'diger', 'baglanti'];
+const PAGES = ['ozet', 'durum', 'vakalar', 'kararlar', 'coinler', 'coin/BTC', 'coin/ETH', 'fiyat', 'gecmis', 'kurallar', 'deneme', 'rehber', 'ayarlar', 'diger', 'baglanti'];
 test('canlı: hiçbir sayfada çalışmayan düğme yoktur', async ({ page }) => {
   const { LIVE_ALLOWED, LIVE_COMMANDS } = await import('../uygulama/src/domain/live.js');
   await mock(page); await connect(page);
@@ -676,7 +676,8 @@ test('canlı: hiçbir sayfada çalışmayan düğme yoktur', async ({ page }) =>
   const bad = [];
   for (const h of PAGES) {
     await page.evaluate(x => { location.hash = x; }, h);
-    await expect(page).toHaveURL(new RegExp('#' + h + '$'));
+    // Geniş ekranda "Diğer" sayfası yoktur. Adres "Özet" sayfasına döner.
+    await expect(page).toHaveURL(new RegExp('#' + (h === 'diger' && page.viewportSize().width >= 1024 ? 'ozet' : h) + '$'));
     await page.waitForTimeout(150);
     const acts = await page.locator('main [data-act]:not([disabled])').evaluateAll(els => [...new Set(els.map(e => e.dataset.act))]);
     for (const a of acts) if (!LIVE_ALLOWED.has(a) && !LIVE_COMMANDS.has(a)) bad.push(h + ': ' + a);

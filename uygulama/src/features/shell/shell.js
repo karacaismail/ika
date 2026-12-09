@@ -1,5 +1,5 @@
 /* Uygulamanın iskeleti: üstteki durum işareti ve bölüm menüsü.
-   Telefonda menü alttaki beş sekmedir. Geniş ekranda menü soldadır ve "Diğer" bölümünün sayfaları da görünür. */
+   Telefonda menü alttaki beş sekmedir. Geniş ekranda menü soldadır ve tek seviyedir. Bütün sayfalar menüde aynı hizada durur. */
 import { html } from '../../core/html.js';
 import { BotPill, icon } from '../../ui/index.js';
 import { OTHER_PAGES as SUB } from '../diger/pages.js';
@@ -51,8 +51,8 @@ export class Shell {
     const current = k => k === route.view ? html` aria-current="page"` : k === cur ? html` aria-current="true"` : '';
     const tab = ([k, t]) => html`<li><a class="t-tab" href="#${k}"${current(k)}>${icon(k)}<span>${t}</span>${badge(k)}</a></li>`;
     if (!ctx.wide) { this.tabs.innerHTML = String(html`${Y.TABS.map(tab)}`); return; }
-    // Geniş ekran: "Diğer" bir başlıktır. Altındaki sayfalar doğrudan açılır.
+    // Geniş ekran: menü tek seviyedir. "Diğer" başlığı yoktur. Bütün sayfalar aynı hizada durur.
     const main = Y.TABS.filter(([k]) => k !== 'diger');
-    this.tabs.innerHTML = String(html`${main.map(tab)}<li class="u-nav-group"><a class="t-tab u-nav-head" href="#diger"${route.view === 'diger' ? html` aria-current="page"` : ''}>${icon('diger')}<span>Diğer</span></a><ul class="u-nav-sub">${SUB.map(([k, t]) => html`<li><a class="t-tab" href="#${k}"${k === route.view ? html` aria-current="page"` : ''}>${icon(k)}<span>${t}</span></a></li>`)}</ul></li>`);
+    this.tabs.innerHTML = String(html`${[...main, ...SUB].map(tab)}`);
   }
 }

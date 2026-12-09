@@ -59,8 +59,6 @@
 .u-tiles .t-row-title { display: flex; align-items: center; gap: var(--space-2); }
 
 /* Yan menüdeki alt sayfalar. Telefonda bu liste çizilmez. */
-.u-nav-group { display: grid; gap: var(--space-1); }
-.t-tabs .u-nav-sub { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); display: grid; gap: var(--space-1); }
 
 /* Satırın iş düğmeleri. Kural tablosunda alt alta durur. Coin tablosunda sığdığı kadar yan yana durur.
    Telefonda kartın altında tek düğme vardır. */
@@ -164,7 +162,9 @@ html { overscroll-behavior-y: contain; }
 }
 
 /* ---------- Özet: dönem, görünüm ve olay akışı ---------- */
-.o-araclar { display: grid; gap: var(--space-2); }
+/* Dönem seçimi solda, görünüm seçimi sağdadır. İkisi aynı satırdadır. Dar ekranda görünüm seçimi alt satırın sağına iner. */
+.o-araclar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.o-araclar .o-gorunum { margin-left: auto; }
 /* Mod ve tazelik satırı kart değildir. Sayfanın üstünde sessiz bir satırdır. Sorun varsa satırın işareti ve yazısı bunu söyler. */
 .t-block.u-ozet-strip { padding: 0; background: transparent; box-shadow: none; gap: var(--space-1); }
 .u-ozet-strip > .u-head { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -339,14 +339,12 @@ table.data tbody tr:last-child th { border-bottom: 0; }
 @media (max-width: 63.99rem) { .u-pagetop .u-lead { gap: var(--space-1); } }
 
 /* Görünüm seçimi bölüm başlığının sağındadır. Düğmeler yalnız ikondur. Adı ekran okuyucu ve ipucu söyler. */
-.t-block > .u-head:has(.o-gorunum) { align-items: center; flex-wrap: nowrap; }
 .o-gorunum .tabs { grid-auto-columns: var(--hit-min); max-width: none; }
 .o-gorunum .tabs [role="tab"] { display: grid; place-items: center; padding: 0; }
 /* İşlem penceresi bir menüdür. Satırlar eşittir, yazı soldadır, satırları çizgi ayırır. */
-.modal:has(.u-menu) { width: min(22rem, calc(100vw - 2 * var(--gutter))); }
+.modal:has(.u-menu, .u-row-acts) { width: min(22rem, calc(100vw - 2 * var(--gutter))); }
 .modal :is(.u-menu, .u-row-acts) { gap: 0; }
 .modal :is(.u-menu, .u-row-acts) .btn { width: 100%; justify-content: flex-start; text-align: start; background: transparent; box-shadow: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--color-line); padding-inline: var(--space-1); color: var(--color-ink); font-weight: var(--font-weight-medium); }
-.modal :is(.u-menu, .u-row-acts) .btn.btn-danger-soft, .modal :is(.u-menu, .u-row-acts) .btn.btn-danger { color: var(--color-danger); }
 .modal :is(.u-menu, .u-row-acts) .btn:disabled, .modal :is(.u-menu, .u-row-acts) .btn[aria-disabled="true"] { color: var(--color-disabled-ink); }
 .modal :is(.u-menu, .u-row-acts) > :last-child { border-bottom: 0; }
 .modal .u-menu-son .btn { justify-content: center; color: var(--color-action-ink); border-bottom: 0; }
@@ -381,3 +379,12 @@ table.data tbody tr:last-child th { border-bottom: 0; }
    Zeminsiz bağlantı bir yazı bağlantısıdır. Yazısı kutunun sol kenarından başlar. Üstüne gelince zemin değil, alt çizgi çıkar. */
 .t-main a.btn-quiet { padding-inline: 0; min-width: 0; background: transparent; }
 @media (hover: hover) { .t-main a.btn-quiet:hover { background: transparent; color: var(--color-action-ink); text-decoration: underline; text-underline-offset: .2em; } }
+
+/* ---------- Tek renk kuralı ----------
+   Karar düzeyinin adı renk taşımaz. Renk yalnız gerçek durum içindir: kazanç, zarar, uyarı ve sorun.
+   Menü penceresinde satırların hepsi aynı renkte yazılır. Yalnız kapalı satır soluktur. */
+.t-main .level, .modal .level { color: var(--color-ink); }
+.u-level-card .level { background: none; padding: 0; font-size: var(--font-size-body); font-weight: var(--font-weight-strong); }
+.modal .u-row-acts + p { margin-top: var(--space-2); }
+/* Tablo satırındaki düğme hücrenin üstünde ve sağında durur. Öbür hücrelerin ilk satırıyla aynı hizadadır. */
+.u-table td .u-row-acts { display: flex; justify-content: flex-end; }

@@ -9,8 +9,9 @@ const open = async (page, hash = 'vakalar') => { await page.goto('/ika-panel.htm
 const kart = (page, ad) => page.locator('main section.u-vaka', { has: page.getByRole('heading', { name: ad }) });
 
 test('vakalar: sayfa menüden açılır ve üç örnek vakayı gösterir', async ({ page }) => {
-  await open(page, 'diger');
-  await page.locator('main').getByRole('link', { name: /Vakalar/ }).click();
+  // Geniş ekranda "Diğer" sayfası yoktur. Sayfa yan menüden açılır. Telefonda "Diğer" sayfasından açılır.
+  if (page.viewportSize().width >= 1024) { await open(page, 'ozet'); await page.locator('.t-tabs').getByRole('link', { name: /Vakalar/ }).click(); }
+  else { await open(page, 'diger'); await page.locator('main').getByRole('link', { name: /Vakalar/ }).click(); }
   await expect(page.locator('#h-ekran')).toHaveText('Vakalar');
   await expect(page.locator('main section.u-vaka')).toHaveCount(3);
   await expect(page.locator('main')).toContainText('Bu vakalar örnektir.');

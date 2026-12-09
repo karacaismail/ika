@@ -91,7 +91,7 @@ test('coin satışı: önizleme, emir, odak ve borsa yanıtı', async ({ page })
   await expect(page.getByRole('button', { name: 'Yarısını sat' })).toBeDisabled();
   // Satış düğmesi kapandı. Odak sayfada kaybolmaz, başlığa gider.
   await expect(page.locator('#h-ekran')).toBeFocused();
-  await page.getByRole('link', { name: /Diğer/ }).first().click();
+  if (!(await isWide(page))) await page.getByRole('link', { name: /Diğer/ }).first().click();
   await page.getByRole('link', { name: /Geçmiş/ }).first().click();
   await ordersTab(page);
   const order = ORDER_ROW(page);
@@ -449,11 +449,14 @@ const isWide = page => page.evaluate(() => matchMedia('(min-width: 64rem)').matc
 test('düzen: telefonda alt sekme ve kart listesi, masaüstünde yan menü ve tablo', async ({ page }) => {
   await open(page, 'coinler');
   if (await isWide(page)) {
-    // Yan menüde "Diğer" sayfaları doğrudan görünür.
+    // Yan menü tek seviyedir. "Diğer" başlığı yoktur. Bütün sayfalar aynı sol kenardan başlar.
     await expect(page.locator('.t-tabs').getByRole('link', { name: 'Ayarlar' })).toBeVisible();
+    await expect(page.locator('.t-tabs').getByRole('link', { name: 'Diğer' })).toHaveCount(0);
+    expect(new Set(await page.locator('.t-tabs a.t-tab').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().left)))).size).toBe(1);
+    await page.goto('/ika-panel.html#diger'); await expect(page).toHaveURL(/#ozet$/); await page.goto('/ika-panel.html#coinler'); await expect(page.locator('#h-ekran')).toHaveText('Coinler');
     await expect(page.locator('main table.data')).toHaveCount(1);
     await expect(page.locator('main .t-rows')).toHaveCount(0);
-    await expect(page.locator('main table.data th[scope="col"]').first()).toHaveText('Coin');
+    await expect(page.locator('main table.data th[scope="col"]').first()).toHaveText('Coin ve değer');
   } else {
     await expect(page.locator('.t-tabs')).toHaveCSS('position', 'fixed');
     await expect(page.locator('.t-tabs').getByRole('link', { name: 'Ayarlar' })).toHaveCount(0);

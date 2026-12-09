@@ -563,3 +563,7 @@ Sayfanın kodu `uygulama/src/features/vakalar/index.js` dosyasındadır. Sayfa "
 - Geniş ekranda vaka kartı da tam satırdır. Ayrıntı ve günlük sağ sütunda açık durur.
 - Durum listesinde satır adları aynı sol kenardan başlar. Bu kural estetik kapısında K17 kuralıdır.
 - Adım adım anlatımda adım başlığı açıklamadan büyüktür. Adımların arasında çizgi vardır. Bu kural K18 kuralıdır.
+- Geniş ekranda yan menü tek seviyedir. "Diğer" başlığı ve "Diğer" sayfası yoktur. Telefonda "Diğer" sayfası kalır, çünkü alt menüde beş yer vardır.
+- "Özet" sayfasında dönem seçimi solda, görünüm seçimi sağda ve aynı satırdadır.
+- "Coinler" tablosunda coinin değeri adının altındadır.
+- Karar düzeyinin adı renk taşımaz. Menü penceresinde satırlar aynı renktedir. Bunlar K20 ve K21 kurallarıdır.

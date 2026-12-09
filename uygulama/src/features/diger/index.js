@@ -1,13 +1,14 @@
 /* Diğer modülü: daha az kullanılan altı sayfanın girişi.
-   Telefonda bir listedir. Geniş ekranda altı sayfa yan menüde de görünür. Bu sayfa kısa açıklamalı kartlar gösterir. */
+   Telefonda bir listedir. Geniş ekranda bu sayfa yoktur, sayfalar yan menüdedir. */
 import { Feature } from '../../core/registry.js';
 import { html } from '../../core/html.js';
 import * as ui from '../../ui/index.js';
 import { OTHER_PAGES as PAGES } from './pages.js';
 
+/* Geniş ekranda bu sayfa yoktur. Bütün sayfalar yan menüdedir. Adres yazılırsa "Özet" açılır. */
 function view(ctx) {
-  const list = ui.RowLinks({ items: PAGES.map(([k, t, sub]) => ({ key: k, href: '#' + k, title: ctx.wide ? html`${ui.icon(k)} ${t}` : t, sub })) });
-  return html`${ui.PageHeader({ title: 'Diğer' })}${ctx.wide ? html`<div class="u-tiles">${list}</div>` : list}`;
+  if (ctx.wide) { queueMicrotask(() => { if (location.hash === '#diger') location.replace('#ozet'); }); return ''; }
+  return html`${ui.PageHeader({ title: 'Diğer' })}${ui.RowLinks({ items: PAGES.map(([k, t, sub]) => ({ key: k, href: '#' + k, title: t, sub })) })}`;
 }
 
 export class DigerFeature extends Feature {
