@@ -8,6 +8,14 @@ import { timeText } from '../core/format.js';
 import { applyLive } from './live.js';
 import { liveKey, exportLive, importLive } from './live-store.js';
 
+/* Seçeneklerin riski tek cümlede yazar. Cümle düğmelerin altında bir kez durur.
+   Örnek: “Reddet” seçeneği güvenlidir. “Onayla” seçeneği riski artırır. */
+export function optionsNote(options) {
+  const ad = l => l.map(o => '“' + o.label + '”').join(' ve ') + (l.length > 1 ? ' seçenekleri ' : ' seçeneği ');
+  const g = options.filter(o => !o.risk), r = options.filter(o => o.risk);
+  if (!r.length) return options.length > 1 ? 'Seçeneklerin hepsi güvenlidir.' : 'Bu seçenek güvenlidir.';
+  return (g.length ? ad(g) + 'güvenlidir. ' : '') + ad(r) + 'riski artırır.';
+}
 export const LIVE_TIME_NOTE = 'Canlı bağlantıda karar süresi işlemez. Karar sizde bekler.';
 
 export class IkaModel {

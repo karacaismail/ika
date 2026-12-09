@@ -4,6 +4,7 @@
 import { Feature } from '../../core/registry.js';
 import { html } from '../../core/html.js';
 import * as ui from '../../ui/index.js';
+import { optionsNote } from '../../domain/ika-model.js';
 
 export class KararlarViewModel {
   constructor(model, tab) {
@@ -13,7 +14,9 @@ export class KararlarViewModel {
       const rule = E.ruleById(q.ruleId, s);
       return {
         id: q.id, coin: q.coin || '', title: q.title, body: q.body, ruleId: rule ? q.ruleId : '',
-        meta: 'Saat ' + q.created + '. Kural ' + q.ruleId + ': ' + (rule ? rule.name + '. ' + model.ruleLevelName(rule) + '.' : 'Bu kural silindi.'),
+        time: 'Saat ' + q.created,
+        ruleText: q.ruleId + ': ' + (rule ? rule.name : 'Bu kural silindi.'), level: rule ? model.ruleLevelName(rule) : '',
+        optNote: optionsNote(q.options),
         timeNote: model.decisionTimeNote(q),
         recheck: q.options.some(o => o.risk), hasTimeout: q.timeout != null && !model.live,
         // Güvenli seçenek önce yazılır. Seçeneğin sırası değişse de numarası değişmez.
@@ -25,20 +28,33 @@ export class KararlarViewModel {
 }
 
 const VARIANT = { 'btn-primary': 'primary', 'btn-danger': 'danger', 'btn-danger-soft': 'danger-soft', 'btn-quiet': 'quiet' };
-const askCard = q => ui.Section({ id: 'q-' + q.id, title: q.title, cls: 'u-ask', body: html`
-${q.coin ? ui.CoinName({ id: q.coin, text: q.coin }) : ''}<span class="small soft">${q.meta}</span>
-<div class="t-ask-body"><p>${q.body}</p><p class="small soft">${q.timeNote}</p>${q.recheck ? html`<p class="small soft">Onay verdiğiniz anda kurallar yeniden denetlenir.</p>` : ''}</div>
-<ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'on-' + q.id + '-' + o.i })}<span class="small opt-not ${o.risk ? 'is-risk' : 'is-safe'}" id="on-${q.id}-${o.i}">${o.note}</span></li>`)}</ul>
-${q.ruleId ? ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kural ' + q.ruleId + ' sayfasını aç', href: '#kural/' + q.ruleId, variant: 'quiet' })] }) : ''}` });
+/* Karar kartı sadedir: soru, açıklama, seçenekler ve tek risk cümlesi.
+   Süre gerçekten işliyorsa süre cümlesi kartta görünür. Öbür bilgi "Kararın ayrıntıları" bölümündedir. */
+const facts = q => ui.FactList({ items: [
+  ['Kural', q.ruleId ? html`<a href="#kural/${q.ruleId}">${q.ruleText}</a>` : q.ruleText],
+  ...(q.level ? [['Karar düzeyi', q.level]] : []),
+  ['Sorulduğu zaman', q.time],
+  // Süre işliyorsa süre cümlesi kartın kendisinde yazar. Aynı cümle burada yinelenmez.
+  ...(q.hasTimeout ? [] : [['Süre', q.timeNote]]),
+  ...(q.recheck ? [['Onaydan sonra', 'Onay verdiğiniz anda kurallar yeniden denetlenir.']] : []),
+] });
+// Geniş ekranda yer vardır. Ayrıntılar kartın sağ sütununda açık durur. Telefonda ayrıntılar kapalı bir gruptur.
+const askCard = (q, wide) => ui.Section({ id: 'q-' + q.id, title: q.title, cls: 'u-ask', body: html`<div class="u-ask-ic"><div class="u-ask-sol">
+${q.coin ? ui.CoinName({ id: q.coin, text: q.coin }) : ''}
+<p class="u-ask-yazi">${q.body}</p>
+${q.hasTimeout ? html`<p class="small soft">${q.timeNote}</p>` : ''}
+<ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'on-' + q.id })}</li>`)}</ul>
+<p class="small soft" id="on-${q.id}">${q.optNote}</p></div>
+${wide ? html`<div class="u-ask-sag"><h3>Kararın ayrıntıları</h3>${facts(q)}</div>` : ui.Disclosure({ group: 'karar-' + q.id, title: 'Kararın ayrıntıları', body: facts(q) })}</div>` });
 // Bu düğme yalnız örnek veride vardır. Gerçek karar kartında durmaz. Böylece okur düğmeyi bir seçenek sanmaz.
-const denemeBolumu = vm => { const list = vm.pending.filter(q => q.hasTimeout); return !list.length ? '' : ui.Section({ id: 'kr-dene', title: 'Örnek veride deneme', body: html`<p class="small soft">Bu düğmeler yalnız örnek veride görünür. Düğme, kararın süresi dolmuş gibi davranır.</p><ul class="u-dene">${list.map(q => html`<li><span>${q.title}</span>${ui.Button({ label: 'Süre dolmuş gibi dene', ariaLabel: 'Süre dolmuş gibi dene: ' + q.title, act: 'timeout', arg: q.id, variant: 'quiet' })}</li>`)}</ul>` }); };
+const denemeBolumu = vm => { const list = vm.pending.filter(q => q.hasTimeout); return !list.length ? '' : ui.Section({ id: 'kr-dene', title: 'Örnek veride deneme', body: html`<p class="small soft">Bu düğmeler yalnız örnek veride görünür. Düğme, kararın süresi dolmuş gibi davranır.</p><ul class="u-dene">${list.map(q => html`<li><span>${q.title}</span>${ui.Button({ label: 'Süre dolmuş gibi dene', ariaLabel: 'Süre dolmuş gibi dene: ' + q.title, act: 'timeout', arg: q.id })}</li>`)}</ul>` }); };
 
 function view(ctx, f) {
   const vm = new KararlarViewModel(ctx.model, f.tab);
   const tabs = ui.Segmented({ act: 'dec-tab', label: 'Kararları süz', current: vm.tab, items: [['bekleyen', 'Bekleyen (' + vm.pending.length + ')'], ['verilen', 'Verilen (' + vm.done.length + ')']] });
   let body;
   if (vm.tab === 'bekleyen') {
-    body = vm.pending.length ? html`<div class="u-ask-grid">${vm.pending.map(askCard)}</div>${denemeBolumu(vm)}` : ui.Section({ body: html`<p>Şu an sizden beklenen karar yok.</p>` });
+    body = vm.pending.length ? html`<div class="u-ask-grid">${vm.pending.map(q => askCard(q, ctx.wide))}</div>${denemeBolumu(vm)}` : ui.Section({ body: html`<p>Şu an sizden beklenen karar yok.</p>` });
   } else {
     body = vm.done.length ? ui.DataTable({
       caption: 'Verilen kararlar', rows: vm.done, rowKey: d => d.key, rowHeader: 1,

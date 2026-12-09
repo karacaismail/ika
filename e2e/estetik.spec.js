@@ -80,6 +80,18 @@ function denetle() {
 
   // K14. Menü penceresindeki satırlar aynı zemini taşır.
   for (const m of hepsi('#dlg[open] .u-menu, #dlg[open] .u-row-acts')) { const z = new Set([...m.querySelectorAll('.btn')].filter(gorunur).map(b => getComputedStyle(b).backgroundColor)); if (z.size > 1) boz('K14 menü satırları farklı zeminde', m, [...z].join(' | ')); }
+  // K15. Karar kartı sadedir. Düğmenin altında ayrı not durmaz. Art arda ikiden çok küçük soluk satır olmaz.
+  for (const k of hepsi('main .u-ask, main .u-karar')) {
+    for (const li of [...k.querySelectorAll('.t-opts > li')].filter(gorunur)) { const b = li.querySelector('.btn'); if (b && li.getBoundingClientRect().height - b.getBoundingClientRect().height > 1) boz('K15 düğmenin altında not', li); }
+    let art = 0;
+    for (const el of [...k.querySelectorAll('p, span')].filter(gorunur)) {
+      if (el.closest('.btn, .t-facts')) art = 0; else if (el.matches('.small.soft')) { art += 1; if (art > 2) { boz('K15 art arda küçük satır', el); break; } } else if (el.matches('p')) art = 0;
+    }
+    // Zeminsiz bağlantı düğmesi kartta durmaz. Düğmenin iç boşluğu yazıyı içeri kaydırır.
+    for (const b of [...k.querySelectorAll('a.btn-quiet')].filter(gorunur)) boz('K15 içeri kaymış bağlantı', b);
+  }
+  // K16. İşaretli liste ile noktalı liste alt alta durmaz. İki liste aynı işaret sütununu kullanır.
+  for (const l of hepsi('main ul.t-health')) for (const k of [l.previousElementSibling, l.nextElementSibling]) if (k && k.matches('ul.t-list') && gorunur(k)) boz('K16 karışık liste', k);
   return out;
 }
 

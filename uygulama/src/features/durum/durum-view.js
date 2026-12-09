@@ -24,8 +24,8 @@ const ilk = vm => (kararOnce(vm) ? ui.Section({ id: 'd2', title: 'Sizden beklene
 const beklenen = vm => (kararOnce(vm) ? '' : ui.Section({ id: 'd2', title: 'Sizden beklenen', body: pendingBody(vm) }));
 
 const VARIANT = { 'btn-primary': 'primary', 'btn-danger': 'danger', 'btn-danger-soft': 'danger-soft', 'btn-quiet': 'quiet' };
-// Her kararın seçenekleri kartta durur. Seçeneğin etkisi düğmenin altında yazar.
-const pendingItem = q => html`<li class="t-act u-karar"><div class="u-karar-yazi"><h3>${q.title}</h3><p class="small soft">${q.body}</p><p class="small soft">${q.timeNote}</p>${q.recheck ? html`<p class="small soft">Onay verdiğiniz anda kurallar yeniden denetlenir.</p>` : ''}</div><ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'dn-' + q.id + '-' + o.i })}<span class="small opt-not ${o.risk ? 'is-risk' : 'is-safe'}" id="dn-${q.id}-${o.i}">${o.note}</span></li>`)}</ul></li>`;
+// Her kararın seçenekleri kartta durur. Seçeneklerin riski düğmelerin altında tek cümlede yazar.
+const pendingItem = q => html`<li class="t-act u-karar"><div class="u-karar-yazi"><h3>${q.title}</h3><p>${q.body}</p>${q.hasTimeout ? html`<p class="small soft">${q.timeNote}</p>` : ''}</div><div class="u-karar-sec"><ul class="t-opts">${q.options.map(o => html`<li>${ui.Button({ label: o.label, act: 'karar', arg: q.id + '|' + o.i, variant: VARIANT[o.cls] || '', describedBy: 'dn-' + q.id })}</li>`)}</ul><p class="small soft" id="dn-${q.id}">${q.optNote}</p></div></li>`;
 const pendingBody = vm => vm.pending.count ? html`${ui.Answer({ tone: 'human', text: vm.pending.count + ' karar sizi bekliyor.' })}<ul class="u-pending">${vm.pending.items.map(pendingItem)}</ul>${vm.pending.more ? html`<p class="small soft">${vm.pending.more} karar daha var.</p>` : ''}${ui.ButtonRow({ items: [ui.LinkButton({ label: 'Kararların ayrıntısını aç', href: '#kararlar', variant: 'quiet' })] })}`
   : html`<p>Şu an sizden beklenen karar yok.</p>`;
 

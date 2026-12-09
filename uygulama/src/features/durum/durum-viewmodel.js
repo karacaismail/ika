@@ -22,6 +22,7 @@ function nextJob(s, q, liveStop, probs) {
   return { key: 'yok', tone: 'ok', text: 'Şu an yapılacak iş yok.', why: stopped ? 'Freqtrade durmuş. Alım ve satım yapılmıyor.' : liveStop === 'reload' ? 'Freqtrade ayarını yeniden okuyor.' : liveStop ? 'Yeni alım kapalı. Açık işlemler sürüyor.' : '', button: null };
 }
 
+import { optionsNote } from '../../domain/ika-model.js';
 export class DurumViewModel {
   constructor(model) {
     const { E, Y, s } = model, p = s.params, probs = E.openProblems(s), unmeasured = Object.values(s.health).filter(v => v === 'na').length;
@@ -43,7 +44,7 @@ export class DurumViewModel {
     const q = s.queue;
     // İlk üç karar seçenekleriyle birlikte gösterilir. Böylece karar bu sayfadan verilir.
     this.pending = { count: q.length, more: Math.max(0, q.length - 3),
-      items: q.slice(0, 3).map(x => ({ id: x.id, title: x.title, body: x.body, timeNote: model.decisionTimeNote(x), recheck: x.options.some(o => o.risk), options: x.options.map((o, i) => ({ i, risk: !!o.risk, label: o.label, ...Y.optionKind(o) })).sort((a, b) => a.risk - b.risk) })) };
+      items: q.slice(0, 3).map(x => ({ id: x.id, title: x.title, body: x.body, timeNote: model.decisionTimeNote(x), hasTimeout: x.timeout != null && !model.live, optNote: optionsNote(x.options), options: x.options.map((o, i) => ({ i, risk: !!o.risk, label: o.label, ...Y.optionKind(o) })).sort((a, b) => a.risk - b.risk) })) };
 
     this.next = nextJob(s, q, this.liveStop, probs.length);
 

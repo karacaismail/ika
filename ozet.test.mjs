@@ -196,3 +196,11 @@ test('özet: sayfa yedi parçadır, sistem ayrıntısı ve acil düğme bloğu i
   assert.ok(out.includes('href="#durum"'));
   assert.ok(out.includes('Bu sayfa yatırım tavsiyesi değildir.'));
 });
+
+test('karar: seçeneklerin riski tek cümlede yazar', async () => {
+  const { optionsNote } = await import('./uygulama/src/domain/ika-model.js');
+  assert.equal(optionsNote([{ label: 'Reddet' }, { label: 'Onayla', risk: true }]), '“Reddet” seçeneği güvenlidir. “Onayla” seçeneği riski artırır.');
+  assert.equal(optionsNote([{ label: 'Bekle' }, { label: 'Kapat' }, { label: 'Aç', risk: true }]), '“Bekle” ve “Kapat” seçenekleri güvenlidir. “Aç” seçeneği riski artırır.');
+  assert.equal(optionsNote([{ label: 'Bekle' }, { label: 'Kapat' }]), 'Seçeneklerin hepsi güvenlidir.');
+  assert.equal(optionsNote([{ label: 'Aç', risk: true }]), '“Aç” seçeneği riski artırır.');
+});

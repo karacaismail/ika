@@ -550,3 +550,13 @@ Sayfanın kodu `uygulama/src/features/vakalar/index.js` dosyasındadır. Sayfa "
 - Çalışma düzeni Freqtrade'e komut göndermez.
 - İkinci haber kanalı ve sunucu yöneticisine haber yolu yoktur. Motor yalnız bu haberi ister.
 - Yazılımın dışındaki olaylar (`D` türleri) elle açılır. Panelde bunun düğmesi yoktur.
+
+## Karar kartı
+
+- Karar kartı sadedir: soru, açıklama, seçenekler ve tek risk cümlesi.
+- Risk cümlesi düğmelerin altında bir kez yazar. Örneğin: “Reddet” seçeneği güvenlidir. “Onayla” seçeneği riski artırır.
+- Süre gerçekten işliyorsa süre cümlesi kartta görünür. Süre işlemiyorsa cümle "Kararın ayrıntıları" bölümündedir.
+- Telefonda "Kararın ayrıntıları" kapalı bir gruptur. Geniş ekranda ayrıntılar kartın sağ sütununda açık durur.
+- Geniş ekranda her karar tam satırdır. Kartın yanında boşluk kalmaz.
+- "Özet" sayfasında uyarılar durum satırlarıyla aynı işaret sütununda durur. Noktalı liste kullanılmaz.
+- Bu kurallar estetik kapısında K15 ve K16 kurallarıdır.

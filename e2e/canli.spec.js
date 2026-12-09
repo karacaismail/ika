@@ -1130,6 +1130,9 @@ test('özet: telefon bildirimi kapalıysa ve nöbetçi yoksa sayfa bunu söyler'
   await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   await open(page, 'ozet');
   await expect(page.locator('main [data-uyari]')).toContainText('Telefon bildirimi kapalı.');
+  // Uyarılar durum satırlarıyla aynı işaret sütununda durur. Noktalı liste kullanılmaz.
+  await expect(page.locator('main [data-uyari] li .t-mark').first()).toBeVisible();
+  expect(await page.locator('main ul.t-list[data-uyari]').count()).toBe(0);
 });
 
 test('özet: alt menüdeki ilk sekme "Özet" sayfasıdır ve klavyeyle açılır', async ({ page }) => {

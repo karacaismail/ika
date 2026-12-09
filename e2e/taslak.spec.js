@@ -316,8 +316,9 @@ test('durum: sistemin yedi parçası görünür, para Özet sayfasında ve dağ�
 test('kararlar: seçeneğin türü, karar saati ve güvenli seçenek yazılır', async ({ page }) => {
   await open(page, 'kararlar');
   const q = page.locator('main section.t-block').first();
-  await expect(q).toContainText('Bu seçenek');
+  await expect(q).toContainText('“Bekle” seçeneği güvenlidir. “Yeniden başlat” seçeneği riski artırır.');
   await expect(q).toContainText(/Saat \d/);
+  await expect(q.locator('.opt-not')).toHaveCount(0);
   await expect(q).toContainText('Süre dolarsa IKA');
   await page.locator('[data-act="timeout"]').first().click();
   await page.getByRole('button', { name: /^Verilen/ }).click();

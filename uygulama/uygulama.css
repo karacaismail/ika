@@ -203,7 +203,8 @@ html { overscroll-behavior-y: contain; }
   .t-main { max-width: 80rem; padding-bottom: var(--space-10); gap: var(--space-6); }
   .u-grid-main { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
   .u-grid-half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .u-ask-grid { grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); }
+  /* Geniş ekranda her karar tam satırdır. Sol sütun soru ve seçenekler, sağ sütun ayrıntılardır. Yanında boşluk kalmaz. */
+  .u-ask-ic { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-8); align-items: start; }
   .u-level-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .t-block { padding: var(--space-5); }
   .t-block.u-flush { padding: 0; }
@@ -228,15 +229,11 @@ html { overscroll-behavior-y: contain; }
 /* ---------- Karar kartı ----------
    Soru kartın en güçlü yazısıdır. Seçenekler aynı ağırlıktadır. Güvenli seçenek önce gelir. */
 .t-block.u-ask h2 { color: var(--color-ink); font-size: var(--font-size-title); font-weight: var(--font-weight-strong); }
-.u-ask .t-ask-body p { font-weight: var(--font-weight-regular, 400); }
+.u-ask-ic, .u-ask-sol, .u-ask-sag { display: grid; gap: var(--space-3); min-width: 0; }
+.u-ask .u-ask-yazi { font-weight: var(--font-weight-regular, 400); }
+.u-karar-sec { display: grid; gap: var(--space-2); min-width: 0; }
 .t-answer.is-warn { color: var(--color-warning); }
 
-/* Karar seçeneğinin notu. İşaret ve renk yalnız yazıdadır. Güvenli seçenek onay işareti, riskli seçenek uyarı işareti taşır. */
-.opt-not::before { display: inline-block; margin-right: var(--space-1); font-weight: var(--font-weight-strong); }
-.opt-not.is-safe { color: var(--color-success); }
-.opt-not.is-safe::before { content: "✓"; }
-.opt-not.is-risk { color: var(--color-warning); }
-.opt-not.is-risk::before { content: "!"; }
 /* Seçilemeyen seçenek soluk durur. */
 .choice[role="radio"][aria-disabled="true"] { background: var(--color-disabled-bg); color: var(--color-disabled-ink); cursor: not-allowed; }
 

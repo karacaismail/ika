@@ -139,7 +139,7 @@ export function ozetView(ctx, f = {}) {
     : p.rows.length ? html`<ul class="${p.gorunum === 'kutu' ? 'o-kutular' : 'o-liste'}" data-islemler="${p.gorunum}">${p.rows.map(coinRow)}</ul>` : html`<p class="small soft">Bu dönemde gösterilecek coin yok.</p>`;
   // Örnek veride üst şerit aynı cümleyi zaten söyler. Satır o zaman yalnız ekran okuyucuda kalır.
   const strip = ui.Section({ id: 'o1', title: 'Veri ve mod', cls: 'u-ozet-strip' + (vm.strip.mode === 'ornek' && !vm.warnings.length ? ' sr-only' : ''), body: html`<ul class="t-facts t-health" data-mod="${vm.strip.mode}" data-ton="${vm.strip.tone}">${vm.strip.rows.map(x => html`<li>${ui.StateMark({ state: x.state, word: x.word })}<span>${x.text}</span></li>`)}</ul>
-${vm.warnings.length ? html`<ul class="t-list" data-uyari>${vm.warnings.map(w => html`<li>${w}</li>`)}</ul>` : ''}` });
+${vm.warnings.length ? html`<ul class="t-facts t-health" data-uyari>${vm.warnings.map(w => html`<li>${ui.StateMark({ state: 'warn', word: 'Uyarı' })}<span>${w}</span></li>`)}</ul>` : ''}` });
   const next = ui.Section({ id: 'o2', title: 'Şimdi yapılacak iş', cls: 'u-next', body: nextBody(vm.next) });
   const money = ui.Section({ id: 'o3', title: 'Paranız', body: html`<p class="t-big">${nf(p.total)} <span class="unit">USDT</span></p>
 <p class="o-bugun" data-bugun-kisa>${p.today.chip ? html`<span class="o-bugun-sayi ${p.today.gain === true ? 'gain' : p.today.gain === false ? 'loss' : ''}">${p.today.chip}</span>` : ''}<span class="soft">${p.today.text}</span></p>
