@@ -70,7 +70,7 @@ export function yonHesapla(olcumler, iyi = 'asagi') {
 
 /* Olay bir vaka açar. Aynı olay açık vakayı yineler ve yeni vaka açmaz.
    Tanınmayan tür "X00" olur. Tanınmayan olay güvenli sayılmaz.
-   "sureDk" verilirse vaka karar bekler ve süre işlemeye başlar. */
+   "sureDk" verilirse vaka karar bekler ve süre işlemeye başlar. "karar" doğruysa vaka süresiz karar bekler. */
 export function olayAc(db, girdi, now) {
   const g = girdi || {};
   let id = g.tur, olay = null;
@@ -93,7 +93,7 @@ export function olayAc(db, girdi, now) {
   const v = {
     id: 'v' + db.seq, tur: id, anahtar, ad: t.ad, metin: kisa(g.metin), coin, olay,
     ciddiyet: t.ciddiyet, acele: t.acele, yon: 'bilinmiyor', guven: GUVEN.includes(g.guven) ? g.guven : t.guven || 'dogrulandi', geri: t.geri, sira: t.sira, kat: t.kat,
-    asama: sure ? 'karar' : 'yeni', onceki: null, acildi: now, degisti: now, son: sure ? now + sure * DK : null, gecikti: false,
+    asama: sure || g.karar === true ? 'karar' : 'yeni', onceki: null, acildi: now, degisti: now, son: sure ? now + sure * DK : null, gecikti: false,
     gordu: null, sus: null, bekle: null, tekrar: 1, siklik: once >= 3 ? 'surekli' : once ? 'ara-sira' : 'ilk',
     olcumler: [], kontrol: {}, dogrulayan: null, nasil: '', sonuc: null, ders: '', secim: '', kapandi: null, yukselt: 0, yukAt: now,
   };

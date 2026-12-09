@@ -32,6 +32,8 @@ export class Nobetci {
     this.vakaDepo = vaka; this.vdb = yeniDb(); this.vakaHata = '';
     if (vaka) { try { this.vdb = vaka.yukle(); } catch (e) { this.vakaHata = 'Vaka kaydı okunamadı. Nöbetçi vakaları yalnız bellekte tutuyor.'; this.vakaDepo = null; } }
     // Freqtrade hiç okunamazsa da susma vakası açılabilsin diye ilk kalp atışı açılışta yazılır.
+    // Eski sürüm karar bekleyen vakaya süre yazıyordu. Canlıda süre işlemez, bu yüzden süre açılışta kalkar.
+    for (const v of this.vdb.vakalar) if (v.asama === 'karar' && v.son) { v.son = null; if (!this.vdb.kirli.includes(v.id)) this.vdb.kirli.push(v.id); }
     kalp(this.vdb, 'freqtrade', now());
     this.okuKanit = okuKanit; this.bildir = bildir;
     this.E = E; this.client = client; this.goz = goz; this.yaz = yaz; this.yazOnay = yazOnay; this.now = now;
@@ -121,7 +123,7 @@ export class Nobetci {
     try { this.vakaDepo.kaydet(this.vdb); } catch (e) { this.vakaHata = 'Vaka kaydı yazılamadı.'; }
   }
   /* Olay vakaya çevrilir. Kural seçildiyse tür kuralın numarasıdır. Tanınmayan olay "X00" olur.
-     Kural size soruyorsa vaka karar bekler ve kuralın süresi işler. */
+     Kural size soruyorsa vaka karar bekler. Canlıda karar süresi işlemez, bu yüzden vakada da süre yoktur. */
   vakaOlay(e, out) {
     this.vakaIs(db => {
       const now = this.now();
@@ -131,8 +133,8 @@ export class Nobetci {
       const id = (out && out.win) || OLAY_TUR[e.ev];
       if (id === null) return;
       const kural = out && out.win ? this.E.ruleById(out.win, this.s) : null;
-      const sure = out && out.asks && out.asks.length && kural && kural.tkey ? this.s.params[kural.tkey] * (kural.tkey === 't14' ? 1440 : 1) : 0;
-      olayAc(db, { tur: id || e.ev, coin: e.coin, metin: e.text, sureDk: sure }, now);
+      const karar = !!(out && out.asks && out.asks.length && kural && kural.tkey && this.s.params[kural.tkey]);
+      olayAc(db, { tur: id || e.ev, coin: e.coin, metin: e.text, karar }, now);
     });
   }
   /* Kararınız panelden gelince karar bekleyen vaka ilerler. Kararı siz verirsiniz. İşi IKA bitirir.

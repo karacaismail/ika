@@ -581,3 +581,24 @@ test('nöbetçi sunucusu: vaka işini alır, motorun reddini cümlesiyle döndü
   assert.equal((await put({ id: v.id, eylem: '__proto__' })).status, 400);
   assert.equal((await put('{bozuk')).status, 400); assert.equal((await put('null')).status, 400);
 });
+
+test('aday: karar bekleyen vakada süre işlemez', async () => {
+  const { n } = adayKur();
+  await n.tur();
+  const v = n.vdb.vakalar.find(x => x.tur === 'K14');
+  assert.equal(v.asama, 'karar'); assert.equal(v.son, null);
+  const k = n.durum().vaka.kartlar.find(x => x.tur === 'K14');
+  assert.ok(!k.satirlar.some(s => /kaldı|süresi doldu/.test(s)), 'kart süre cümlesi yazmaz');
+});
+
+test('nöbetçi: eski kayıttaki karar süresi açılışta kalkar', async () => {
+  let metin = null; const { vakaDosya } = await import('./nobetci/vaka-db.js');
+  const { yeniDb, olayAc } = await import('./uygulama/src/domain/vaka-motor.js');
+  const depo = () => vakaDosya({ oku: () => metin, yaz: j => { metin = j; } });
+  const db = yeniDb(); olayAc(db, { tur: 'K14', coin: 'SOL', metin: 'Yeni coin adayı: SOL.', sureDk: 60 }, Date.now());
+  assert.ok(db.vakalar[0].son); depo().kaydet(db);
+  const n = kur(sahte(), { vaka: depo() });
+  assert.equal(n.vdb.vakalar[0].son, null); assert.equal(n.vdb.vakalar[0].asama, 'karar');
+  n.sakla();
+  assert.equal(depo().yukle().vakalar[0].son, null, 'değişiklik kayda yazılır');
+});

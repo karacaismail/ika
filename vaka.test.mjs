@@ -561,3 +561,11 @@ test('liste: kapanan vakalar sonucuyla gelir, en son kapanan en üsttedir', () =
   const u = liste(db, T0 + 60 * DK);
   assert.equal(u.kapananlar.length, 20); assert.equal(u.kapaliEski, 4); assert.equal(u.kapananlar[0].coin, 'C21');
 });
+
+test('olay: "karar" doğruysa vaka süresiz karar bekler', () => {
+  const db = yeniDb(), v = olayAc(db, { tur: 'K14', coin: 'SOL', metin: 'Yeni coin adayı: SOL.', karar: true }, T0).vaka;
+  assert.equal(v.asama, 'karar'); assert.equal(v.son, null);
+  tik(db, T0 + 40 * 24 * 60 * 60000);
+  assert.equal(v.asama, 'karar', 'süre olmadığı için vaka kendiliğinden ilerlemez');
+  assert.ok(!kart(v, T0).satirlar.some(s => /kaldı|süresi doldu/.test(s)));
+});

@@ -470,6 +470,7 @@ Vaka motoru iş yapmaz ve istek göndermez. Motor alım ve satım kararını de�
 - Kritik vaka ders yazılmadan kapanmaz.
 - Susturma bitiş zamanı ister. Kriz susturulamaz.
 - Karar süresi dolunca güvenli seçenek geçerli kalır. Vaka gecikmiş sayılır.
+- Nöbetçi karar bekleyen vakaya süre yazmaz. Canlı bağlantıda karar süresi işlemez ve karar sizde bekler.
 - Görülmeyen vaka üç basamak yükselir: telefon, ikinci kanal ve sunucu yöneticisi.
 - Ölçü sınırın yüzde 80'ine gelince uyarı vakası açılır.
 - Bir kaynak 3 dakika susarsa `D01` vakası açılır.
