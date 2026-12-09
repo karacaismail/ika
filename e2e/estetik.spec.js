@@ -97,6 +97,20 @@ function denetle() {
     const x = [...l.children].filter(gorunur).map(li => { const w = document.createTreeWalker(li, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(n); return Math.round(r.getBoundingClientRect().left); } return null; }).filter(v => v != null);
     if (x.length > 1 && Math.max(...x) - Math.min(...x) > 1) boz('K17 satır adları hizasız', l, x.join(','));
   }
+  // K18. Adım adım anlatımda adım başlığı açıklamadan büyüktür. Adımın yazıları başlıkla aynı sol kenardan başlar.
+  // İşaretli liste maddesi en çok 1,25 rem içeride durur. İşaret, başlığın sol kenarından dışarı taşmaz.
+  for (const li of hepsi('main .t-steps > li')) {
+    const h = li.querySelector(':scope > h3'); if (!h) continue;
+    const hx = h.getBoundingClientRect().left, hf = parseFloat(getComputedStyle(h).fontSize);
+    const p = li.querySelector(':scope > p'); if (p && parseFloat(getComputedStyle(p).fontSize) >= hf) boz('K18 adım başlığı açıklamayla aynı boyda', h, hf + ' px');
+    for (const el of [...li.querySelectorAll('p, li, span')].filter(gorunur)) {
+      if (el.closest('.btn') || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      const isaretli = el.matches('li') && getComputedStyle(el).listStyleType !== 'none';
+      const fark = el.getBoundingClientRect().left - hx;
+      if (el.parentElement.matches('.leaf') && el.previousElementSibling) continue;
+      if (isaretli ? (fark < .9 * rem || fark > 1.25 * rem + 1) : Math.abs(fark) > 1) { boz('K18 adımda girinti', el, Math.round(fark) + ' px'); break; }
+    }
+  }
   return out;
 }
 

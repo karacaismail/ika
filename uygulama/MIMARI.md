@@ -560,3 +560,6 @@ Sayfanın kodu `uygulama/src/features/vakalar/index.js` dosyasındadır. Sayfa "
 - Geniş ekranda her karar tam satırdır. Kartın yanında boşluk kalmaz.
 - "Özet" sayfasında uyarılar durum satırlarıyla aynı işaret sütununda durur. Noktalı liste kullanılmaz.
 - Bu kurallar estetik kapısında K15 ve K16 kurallarıdır.
+- Geniş ekranda vaka kartı da tam satırdır. Ayrıntı ve günlük sağ sütunda açık durur.
+- Durum listesinde satır adları aynı sol kenardan başlar. Bu kural estetik kapısında K17 kuralıdır.
+- Adım adım anlatımda adım başlığı açıklamadan büyüktür. Adımların arasında çizgi vardır. Bu kural K18 kuralıdır.

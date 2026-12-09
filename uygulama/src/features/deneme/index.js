@@ -29,8 +29,8 @@ function view(ctx, f) {
   const vm = new DenemeViewModel(ctx.model, f.dry ? f.dryRun : null), l = vm.last;
   const last = l ? ui.Section({ id: 'dn2', title: 'Son olay', body: html`${l.dry ? ui.NoteBox({ body: html`<p>Deneme modunda çalıştı. Örnek değişmedi.</p>` }) : ''}<p><strong>${l.ev}.</strong></p><p>${l.message}</p><p class="small soft">Bu olayı ${l.count} kural denetledi. ${l.winText}</p>
 ${ctx.wide ? html`<div class="t-act" data-group="iz"><h3>Kararın beş adımı</h3>${stepsHtml(ctx, l)}</div>` : ui.Disclosure({ group: 'iz', title: 'Kararın beş adımı', body: stepsHtml(ctx, l) })}
-${l.eventId && !ctx.s.live ? html`<div class="t-act"><p class="small soft">Telegram ya da borsa aynı mesajı iki kez gönderebilir. IKA aynı olayı ikinci kez işlemez. Bunu deneyebilirsiniz. Deneme kayda gerçek bir satır ekler.</p>${ui.ButtonRow({ items: [ui.Button({ label: 'Aynı olayı yeniden ilet', act: 'redeliver', arg: l.eventId })] })}</div>` : ''}
-${ui.ButtonRow({ items: [l.win ? ui.LinkButton({ label: 'Seçilen kuralı aç', href: '#kural/' + l.win }) : null, vm.hasQueue ? ui.LinkButton({ label: 'Kararları aç', href: '#kararlar', variant: 'primary' }) : null] })}` })
+${l.eventId && !ctx.s.live ? html`<div class="t-act"><p class="small soft">Telegram ya da borsa aynı mesajı iki kez gönderebilir. IKA aynı olayı ikinci kez işlemez. Bunu deneyebilirsiniz. Deneme kayda gerçek bir satır ekler.</p></div>` : ''}
+${ui.ButtonRow({ items: [vm.hasQueue ? ui.LinkButton({ label: 'Kararları aç', href: '#kararlar', variant: 'primary' }) : null, l.win ? ui.LinkButton({ label: 'Seçilen kuralı aç', href: '#kural/' + l.win }) : null, l.eventId && !ctx.s.live ? ui.Button({ label: 'Aynı olayı yeniden ilet', act: 'redeliver', arg: l.eventId }) : null] })}` })
     : ctx.wide ? ui.Section({ id: 'dn2', title: 'Son olay', body: html`<p>Henüz olay yok. Bir olay düğmesine basın. IKA kararı adım adım burada gösterir.</p>` }) : '';
   // Olay düğmeleri tek sütunlu bir listedir. Hepsi aynı genişliktedir.
   const simButtons = g => html`<div class="u-sim">${ui.ButtonRow({ label: g.name, items: g.sims.map(x => ui.Button({ label: x.label, act: 'sim', arg: x.key })) })}</div>`;
