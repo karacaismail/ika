@@ -420,6 +420,8 @@ test('canlı: veri yenilenirken yazılan değer silinmez', async ({ page }) => {
   await connect(page);
   await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   await open(page, 'ayarlar');
+  // Sayfa yeniden yüklenince panel yeniden bağlanır ve ekranı bir kez daha çizer. Test o çizimi bekler.
+  await expect(page.locator('[data-mode]')).toContainText('Canlı bağlantı.');
   const input = page.locator('main input[data-param]').first();
   await input.scrollIntoViewIfNeeded();
   if (!(await input.isVisible())) { await page.locator('main details[data-group] summary').first().click(); }
