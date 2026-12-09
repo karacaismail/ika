@@ -376,3 +376,8 @@ table.data tbody tr:last-child th { border-bottom: 0; }
 .t-steps ul { padding-left: 0; }
 .t-steps > li > ul:not(.t-facts) { list-style: disc; padding-left: 1.125rem; }
 .t-steps > li > ul:not(.t-facts) > li::marker { color: var(--color-ink-soft); }
+
+/* ---------- Zeminsiz bağlantı ----------
+   Zeminsiz bağlantı bir yazı bağlantısıdır. Yazısı kutunun sol kenarından başlar. Üstüne gelince zemin değil, alt çizgi çıkar. */
+.t-main a.btn-quiet { padding-inline: 0; min-width: 0; background: transparent; }
+@media (hover: hover) { .t-main a.btn-quiet:hover { background: transparent; color: var(--color-action-ink); text-decoration: underline; text-underline-offset: .2em; } }

@@ -87,9 +87,9 @@ function denetle() {
     for (const el of [...k.querySelectorAll('p, span')].filter(gorunur)) {
       if (el.closest('.btn, .t-facts')) art = 0; else if (el.matches('.small.soft')) { art += 1; if (art > 2) { boz('K15 art arda küçük satır', el); break; } } else if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) art = 0;
     }
-    // Zeminsiz bağlantı düğmesi kartta durmaz. Düğmenin iç boşluğu yazıyı içeri kaydırır.
-    for (const b of [...k.querySelectorAll('a.btn-quiet')].filter(gorunur)) boz('K15 içeri kaymış bağlantı', b);
   }
+  // K19. Zeminsiz bağlantının yazısı kutunun sol kenarından başlar. İç boşluk yazıyı içeri kaydırmaz.
+  for (const b of hepsi('main a.btn-quiet')) if (parseFloat(getComputedStyle(b).paddingLeft) > 0) boz('K19 içeri kaymış bağlantı', b, getComputedStyle(b).paddingLeft);
   // K16. İşaretli liste ile noktalı liste alt alta durmaz. İki liste aynı işaret sütununu kullanır.
   for (const l of hepsi('main ul.t-health')) for (const k of [l.previousElementSibling, l.nextElementSibling]) if (k && k.matches('ul.t-list') && gorunur(k)) boz('K16 karışık liste', k);
   // K17. Durum listesinde satır adları aynı sol kenardan başlar. Bazı satırlara eklenen küçük simge adı kaydırır.
